@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import type { Kondisi } from "@/lib/body/db.ts";
 import type { KomposisiBaca } from "@/lib/body/tanitaValid.ts";
+import { InputAngka } from "../_components/InputAngka.tsx";
 import { perkecilFoto } from "../_components/perkecilFoto.ts";
 import { PILIHAN } from "./FormTimbang.tsx";
 import { bacaTanitaApp, simpanTanitaApp } from "./tanitaActions.ts";
@@ -61,8 +62,8 @@ export function KartuTanita() {
     }
   }
 
-  function ubah(k: keyof KomposisiBaca, teks: string) {
-    setData((d) => (d ? { ...d, [k]: teks.trim() === "" ? null : Number(teks.replace(",", ".")) } : d));
+  function ubah(k: keyof KomposisiBaca, n: number | null) {
+    setData((d) => (d ? { ...d, [k]: n } : d));
   }
 
   function simpan() {
@@ -121,10 +122,9 @@ export function KartuTanita() {
             {KOLOM.map((k) => (
               <label key={k.kunci} className="block text-xs text-slate-400">
                 {k.label} {k.satuan && `(${k.satuan})`}
-                <input
-                  inputMode="decimal"
-                  value={(data[k.kunci] as number | null) ?? ""}
-                  onChange={(e) => ubah(k.kunci, e.target.value)}
+                <InputAngka
+                  value={data[k.kunci] as number | null}
+                  onChange={(n) => ubah(k.kunci, n)}
                   className="mt-1 w-full rounded-xl bg-black/30 px-3 py-2.5 text-base text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60"
                 />
               </label>

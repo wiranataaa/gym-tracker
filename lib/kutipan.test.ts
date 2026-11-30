@@ -17,7 +17,7 @@ test("semua kutipan berbahasa Inggris (permintaan pemilik): nggak ada kata Indon
 });
 
 test("nggak ada kata yang menyerang kelompok (SARA/slur) dan nggak menyuruh hal nggak sehat", () => {
-  const terlarang = /\b(nigg|fag|retard|spic|kike|chink|tranny|starve|stop eating|skip meals|purge|kill yourself|kys)\w*/i;
+  const terlarang = /\b(nigg|fag|retard|spic|kike|chink|tranny|starve|stop eating|skip meals|purge|kill yourself|kys|no days off|skip sleep|through the pain|steroid)\w*/i;
   for (const k of [...KUTIPAN, ...KUTIPAN_SELESAI]) assert.ok(!terlarang.test(k), `kutipan bermasalah: ${k}`);
 });
 

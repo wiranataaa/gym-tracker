@@ -6,10 +6,10 @@ import { Stepper } from "../_components/Stepper.tsx";
 import { simpanTimbangan } from "./actions.ts";
 
 export const PILIHAN: { nilai: Kondisi; judul: string; ket: string }[] = [
-  { nilai: "sebelum_latihan", judul: "Sebelum latihan (di gym)", ket: "Saran: timbang di gym hari latihan terakhir minggu ini, sebelum mulai. Kondisi yang sama tiap minggu." },
-  { nilai: "pagi_puasa", judul: "Pagi, belum makan/minum", ket: "Habis bangun dan ke toilet." },
-  { nilai: "setelah_olahraga", judul: "Setelah latihan", ket: "Berat bisa turun sementara karena keringat." },
-  { nilai: "lainnya", judul: "Kondisi lain", ket: "Tetap dicatat, tapi nggak dianggap standar." },
+  { nilai: "sebelum_latihan", judul: "Before training (at the gym)", ket: "Best: weigh at the gym on your last training day of the week, before you start. Same conditions every week." },
+  { nilai: "pagi_puasa", judul: "Morning, fasted", ket: "After waking up and using the toilet." },
+  { nilai: "setelah_olahraga", judul: "After training", ket: "Weight can dip temporarily from sweating." },
+  { nilai: "lainnya", judul: "Other", ket: "Still logged, but not counted as standard." },
 ];
 
 export function FormTimbang({ awal }: { awal: number }) {
@@ -31,9 +31,9 @@ export function FormTimbang({ awal }: { awal: number }) {
 
   return (
     <div className="space-y-4 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="font-medium">⚖️ Catat berat badan</p>
+      <p className="font-medium">⚖️ Log body weight</p>
       <Stepper
-        label="Berat"
+        label="Weight"
         unit="kg"
         value={berat}
         step={0.1}
@@ -46,7 +46,7 @@ export function FormTimbang({ awal }: { awal: number }) {
       />
 
       <fieldset className="space-y-2">
-        <legend className="mb-1 text-xs text-slate-400">Kondisi timbang</legend>
+        <legend className="mb-1 text-xs text-slate-400">Weigh-in condition</legend>
         {PILIHAN.map((p) => (
           <label key={p.nilai} className={`flex cursor-pointer items-start gap-3 rounded-xl p-3 text-sm ${kondisi === p.nilai ? "bg-emerald-500/15 ring-1 ring-emerald-400/40" : "bg-white/5"}`}>
             <input type="radio" name="kondisi" checked={kondisi === p.nilai} onChange={() => setKondisi(p.nilai)} className="mt-0.5 h-5 w-5 accent-emerald-500" />
@@ -59,14 +59,14 @@ export function FormTimbang({ awal }: { awal: number }) {
       </fieldset>
 
       {error && <p className="text-sm text-red-300">{error}</p>}
-      {tersimpan && <p className="text-sm text-emerald-300">✅ Tersimpan</p>}
+      {tersimpan && <p className="text-sm text-emerald-300">✅ Saved</p>}
 
       <button
         disabled={pending}
         onClick={simpan}
         className="w-full rounded-2xl bg-emerald-500 px-5 py-4 text-lg font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-60"
       >
-        {pending ? "Menyimpan…" : "Simpan timbangan"}
+        {pending ? "Saving…" : "Save weigh-in"}
       </button>
     </div>
   );

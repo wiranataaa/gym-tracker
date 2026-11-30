@@ -36,15 +36,15 @@ const ke = (n: number, k: number) => Math.round(n / k) * k;
  */
 export function bagiRamadan(kcal: number, proteinG: number): Porsi[] {
   const bagi = [
-    { nama: "Sahur", k: 0.35, p: 0.35, saran: "Protein cukup (telur, ayam, tempe/tahu, susu) + karbo kompleks (nasi, oat) supaya kenyang lebih lama. Minum air putih yang cukup." },
-    { nama: "Berbuka", k: 0.4, p: 0.3, saran: "Mulai dari air dan kurma, jeda sebentar, lalu makan utama. Hindari langsung banyak gorengan dan manis." },
-    { nama: "Setelah tarawih", k: 0.25, p: 0.35, saran: "Protein untuk pemulihan (telur, ikan, whey) dan camilan sehat. Minum air bertahap sampai tidur." },
+    { nama: "Suhoor", k: 0.35, p: 0.35, saran: "Enough protein (eggs, chicken, tempeh/tofu, milk) plus complex carbs (rice, oats) to stay full longer. Drink plenty of water." },
+    { nama: "Iftar", k: 0.4, p: 0.3, saran: "Start with water and dates, pause, then eat your main meal. Don’t dive straight into fried and sweet food." },
+    { nama: "After tarawih", k: 0.25, p: 0.35, saran: "Protein for recovery (eggs, fish, whey) and a healthy snack. Sip water until bedtime." },
   ];
   return bagi.map((b) => ({ nama: b.nama, kcal: ke(kcal * b.k, 10), proteinG: ke(proteinG * b.p, 5), saran: b.saran }));
 }
 
 export const SARAN_LATIHAN_RAMADAN =
-  "Latihan paling enak menjelang buka (versi singkat/ringan, lalu langsung buka) atau 1-2 jam setelah tarawih. Volume dikurangi dan fokus jaga kekuatan, bukan nambah beban.";
+  "Best training times: just before iftar (short/light version, then eat right away) or 1-2 hours after tarawih. Less volume, focus on keeping strength rather than adding weight.";
 
 /** Kurangi 1 set di gerakan non-inti yang setnya >= 3 (volume turun sedikit di mode Ramadan). */
 export function kurangiVolumeRamadan(sets: number, isCore: boolean): number {

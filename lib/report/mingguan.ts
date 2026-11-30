@@ -34,7 +34,7 @@ export type Laporan = {
   deload: StatusDeload;
 };
 
-const koma = (n: number) => String(n).replace(".", ",");
+const koma = (n: number) => String(n);
 const tanda = (n: number) => `${n >= 0 ? "+" : ""}${koma(n)}`;
 
 export async function hitungLaporan(hariMinggu: string): Promise<Laporan> {
@@ -139,63 +139,63 @@ export async function hitungLaporan(hariMinggu: string): Promise<Laporan> {
 
 export function formatLaporan(l: Laporan): string {
   const x: string[] = [];
-  x.push(`📊 Laporan mingguan (${tglSingkat(l.mingguMulai)} – ${tglSingkat(l.mingguSelesai)})`, "");
+  x.push(`📊 Weekly report (${tglSingkat(l.mingguMulai)} – ${tglSingkat(l.mingguSelesai)})`, "");
 
   // Latihan
-  x.push("🏋️ Latihan");
+  x.push("🏋️ Training");
   const flame = l.sesi.skor >= 100 ? " 🔥" : "";
-  x.push(`• ${l.sesi.selesai} dari ${l.sesi.target} sesi → konsistensi ${l.sesi.skor}%${flame}`);
-  if (l.sesi.streak > 0) x.push(`• Streak: ${l.sesi.streak} minggu berturut-turut sesuai target`);
-  else if (l.sesi.selesai === 0) x.push("• Minggu ini belum ada latihan. Nggak apa-apa, program tetap lanjut dari urutan terakhir.");
-  if (l.sesi.singkat > 0) x.push(`• ${l.sesi.singkat} sesi pakai versi singkat (tetap kehitung)`);
+  x.push(`• ${l.sesi.selesai} of ${l.sesi.target} sessions → consistency ${l.sesi.skor}%${flame}`);
+  if (l.sesi.streak > 0) x.push(`• Streak: ${l.sesi.streak} week${l.sesi.streak === 1 ? "" : "s"} in a row on target`);
+  else if (l.sesi.selesai === 0) x.push("• No training this week. That’s fine; the program picks up where it left off.");
+  if (l.sesi.singkat > 0) x.push(`• ${l.sesi.singkat} short-version sessions (they still count)`);
   x.push("");
 
   // Berat
-  x.push("⚖️ Berat badan");
+  x.push("⚖️ Body weight");
   const b = l.berat;
   if (b.rataSekarang == null) {
-    x.push("• Belum ada timbangan di 7 hari terakhir. Timbang pagi hari biar tren-nya kelihatan.");
+    x.push("• No weigh-ins in the last 7 days. Weigh in so the trend shows.");
   } else {
-    const dibanding = b.rataMingguLalu != null ? ` (minggu lalu ${fmtKg(b.rataMingguLalu)} → ${tanda(Math.round((b.rataSekarang - b.rataMingguLalu) * 100) / 100)} kg)` : "";
-    x.push(`• Rata-rata 7 hari: ${fmtKg(b.rataSekarang)} kg${dibanding}`);
+    const dibanding = b.rataMingguLalu != null ? ` (last week ${fmtKg(b.rataMingguLalu)} → ${tanda(Math.round((b.rataSekarang - b.rataMingguLalu) * 100) / 100)} kg)` : "";
+    x.push(`• 7-day average: ${fmtKg(b.rataSekarang)} kg${dibanding}`);
     if (b.hariLagi != null && b.hariLagi > 0) {
-      x.push(`• Target ${fmtKg(b.targetKg)} kg sebelum ${tglLengkap(b.targetTanggal)}: ${b.hariLagi} hari lagi${b.butuhPerMinggu != null ? `, butuh ±${fmtKg(b.butuhPerMinggu)} kg/minggu` : ""}`);
-      if (b.proyeksiKg != null) x.push(`• Kalau laju sekarang bertahan, perkiraan ${fmtKg(b.proyeksiKg)} kg di tanggal itu`);
+      x.push(`• Goal ${fmtKg(b.targetKg)} kg by ${tglLengkap(b.targetTanggal)}: ${b.hariLagi} days left${b.butuhPerMinggu != null ? `, needs ±${fmtKg(b.butuhPerMinggu)} kg/week` : ""}`);
+      if (b.proyeksiKg != null) x.push(`• At the current pace: about ${fmtKg(b.proyeksiKg)} kg by then`);
     }
   }
   x.push("");
 
   // PR dan stagnan
-  x.push("🏆 PR minggu ini");
-  if (l.pr.length === 0) x.push("• Belum ada PR minggu ini.");
-  for (const p of l.pr) x.push(`• ${p.nama}: estimasi 1RM ${fmtKg(p.e1rm)} kg (${fmtKg(p.kg)} × ${p.reps})`);
+  x.push("🏆 PRs this week");
+  if (l.pr.length === 0) x.push("• No PRs this week.");
+  for (const p of l.pr) x.push(`• ${p.nama}: estimated 1RM ${fmtKg(p.e1rm)} kg (${fmtKg(p.kg)} × ${p.reps})`);
   if (l.stagnan.length > 0) {
     x.push("");
-    x.push("😴 Gerakan stagnan (3 sesi terakhir nggak ada rekor baru)");
+    x.push("😴 Stalled exercises (no new best in the last 3 sessions)");
     for (const s of l.stagnan) x.push(`• ${s}`);
-    x.push("Saran: pastikan istirahat dan makan cukup, atau coba variasi rep/tempo sebelum nambah beban.");
+    x.push("Suggestion: make sure you sleep and eat enough, or vary reps/tempo before adding weight.");
   }
   x.push("");
 
   // Nutrisi
-  x.push("🍽️ Nutrisi");
+  x.push("🍽️ Nutrition");
   const n = l.nutrisi;
   if (n.hariTercatat === 0 || n.rataKcal == null) {
-    x.push("• Belum ada catatan makan minggu ini. Kirim foto makanan ke bot biar kalori dan protein kehitung.");
+    x.push("• No meals logged this week. Send food photos to the bot so calories and protein get counted.");
   } else {
-    x.push(`• ${n.hariTercatat} hari tercatat · rata-rata ${fmtInt(n.rataKcal)} kcal (target ${fmtInt(n.targetKcal)}) · protein ${n.rataProtein} g (target ${n.targetProtein})`);
-    x.push(`• Target protein tercapai ${n.hariProteinTercapai} dari ${n.hariTercatat} hari`);
+    x.push(`• ${n.hariTercatat} days logged · average ${fmtInt(n.rataKcal)} kcal (target ${fmtInt(n.targetKcal)}) · protein ${n.rataProtein} g (target ${n.targetProtein})`);
+    x.push(`• Protein target hit ${n.hariProteinTercapai} of ${n.hariTercatat} days`);
   }
   x.push("");
 
   // Kalori minggu depan
-  x.push("🔧 Target kalori minggu depan");
-  x.push(l.kalori.berubah ? `• ${fmtInt(l.kalori.sebelum)} → ${fmtInt(l.kalori.kcalBaru)} kcal. ${l.kalori.alasan}` : `• Tetap ${fmtInt(l.kalori.kcalBaru)} kcal. ${l.kalori.alasan}`);
+  x.push("🔧 Next week’s calorie target");
+  x.push(l.kalori.berubah ? `• ${fmtInt(l.kalori.sebelum)} → ${fmtInt(l.kalori.kcalBaru)} kcal. ${l.kalori.alasan}` : `• Stays at ${fmtInt(l.kalori.kcalBaru)} kcal. ${l.kalori.alasan}`);
 
   if (l.deload.aktif) {
-    x.push("", `🔋 Minggu deload lagi berjalan${l.deload.sampai ? ` sampai ${tglSingkat(l.deload.sampai)}` : ""}. Nikmatin pemulihannya.`);
+    x.push("", `🔋 Deload week in progress${l.deload.sampai ? ` until ${tglSingkat(l.deload.sampai)}` : ""}. Enjoy the recovery.`);
   } else if (l.deload.perlu) {
-    x.push("", "🔋 Saran deload (minggu ringan)", ...l.deload.alasan.map((a) => `• ${a}`), `${PANDUAN_DELOAD}`, "Mulai kapan pun lewat /deload mulai (atau di app → Pengaturan).");
+    x.push("", "🔋 Deload suggested (light week)", ...l.deload.alasan.map((a) => `• ${a}`), `${PANDUAN_DELOAD}`, "Start it any time with /deload start (or in the app → Settings).");
   }
   return x.join("\n");
 }

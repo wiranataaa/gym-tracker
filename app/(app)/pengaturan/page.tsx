@@ -10,9 +10,9 @@ import { KartuDeload } from "./KartuDeload.tsx";
 const KURS_IDR = 16500;
 
 const EKSPOR = [
-  { jenis: "latihan", judul: "🏋️ Riwayat latihan", ket: "Semua set: tanggal, gerakan, beban, reps, RPE" },
-  { jenis: "nutrisi", judul: "🍽️ Riwayat makan", ket: "Tiap makan: kalori, protein, karbo, lemak, item" },
-  { jenis: "timbangan", judul: "⚖️ Riwayat timbangan", ket: "Berat, body fat, otot, dan kondisi timbang" },
+  { jenis: "latihan", judul: "🏋️ Workout history", ket: "Every set: date, exercise, weight, reps, RPE" },
+  { jenis: "nutrisi", judul: "🍽️ Meal history", ket: "Every meal: calories, protein, carbs, fat, items" },
+  { jenis: "timbangan", judul: "⚖️ Weigh-in history", ket: "Weight, body fat, muscle, and weigh-in condition" },
 ];
 
 export default async function PengaturanPage() {
@@ -24,9 +24,9 @@ export default async function PengaturanPage() {
     <div className="space-y-4">
       <div>
         <Link href="/" className="text-sm text-slate-400">
-          ← Kembali
+          ← Back
         </Link>
-        <h1 className="text-2xl font-semibold">Pengaturan</h1>
+        <h1 className="text-2xl font-semibold">Settings</h1>
       </div>
 
       <KartuDeload aktif={deload.aktif} sampai={deload.sampai} perlu={deload.perlu} alasan={deload.alasan} />
@@ -34,12 +34,12 @@ export default async function PengaturanPage() {
       <FormPengaturan awal={awal} />
 
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <p className="font-medium">💸 Biaya AI bulan ini</p>
+        <p className="font-medium">💸 AI cost this month</p>
         <p className="text-2xl font-semibold">
           ${biaya.total.toFixed(3)} <span className="text-base font-normal text-slate-400">≈ Rp {fmtInt(biaya.total * KURS_IDR)}</span>
         </p>
         {biaya.fitur.length === 0 ? (
-          <p className="text-sm text-slate-400">Belum ada pemakaian AI bulan ini.</p>
+          <p className="text-sm text-slate-400">No AI usage this month yet.</p>
         ) : (
           <ul className="space-y-2 text-sm">
             {biaya.fitur.map((f) => (
@@ -47,7 +47,7 @@ export default async function PengaturanPage() {
                 <span>
                   {f.label}
                   <span className="block text-xs text-slate-500">
-                    {f.panggilan} panggilan · {fmtInt(f.tokenMasuk)} token masuk · {fmtInt(f.tokenKeluar)} keluar
+                    {f.panggilan} calls · {fmtInt(f.tokenMasuk)} tokens in · {fmtInt(f.tokenKeluar)} out
                   </span>
                 </span>
                 <span className="shrink-0">${f.usd.toFixed(3)}</span>
@@ -55,12 +55,12 @@ export default async function PengaturanPage() {
             ))}
           </ul>
         )}
-        <p className="text-xs text-slate-500">Perkiraan dari jumlah token (kurs kira-kira Rp {fmtInt(KURS_IDR)}/US$). Angka pasti ada di Anthropic Console → Usage.</p>
+        <p className="text-xs text-slate-500">Estimated from token counts (rate about Rp {fmtInt(KURS_IDR)}/US$). Exact figures are in Anthropic Console → Usage.</p>
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <p className="font-medium">📤 Export ke CSV (Google Sheets)</p>
-        <p className="text-xs text-slate-400">Unduh, lalu di Google Sheets pilih File → Import → Upload.</p>
+        <p className="font-medium">📤 Export to CSV (Google Sheets)</p>
+        <p className="text-xs text-slate-400">Download, then in Google Sheets choose File → Import → Upload.</p>
         <div className="space-y-2">
           {EKSPOR.map((e) => (
             <a key={e.jenis} href={`/api/export/${e.jenis}`} className="block rounded-xl bg-white/10 px-4 py-3 active:bg-white/20">

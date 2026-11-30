@@ -13,11 +13,11 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <span className="font-semibold">Gym Tracker</span>
         </div>
         <div className="flex items-center gap-1">
-          <Link href="/pengaturan" aria-label="Pengaturan" className="rounded-lg px-3 py-1.5 text-lg active:bg-white/10">
+          <Link href="/pengaturan" aria-label="Settings" className="rounded-lg px-3 py-1.5 text-lg active:bg-white/10">
             ⚙️
           </Link>
           <form action={keluar}>
-            <button className="rounded-lg px-3 py-1.5 text-sm text-slate-400 active:bg-white/10">Keluar</button>
+            <button className="rounded-lg px-3 py-1.5 text-sm text-slate-400 active:bg-white/10">Log out</button>
           </form>
         </div>
       </header>

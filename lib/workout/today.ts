@@ -152,7 +152,7 @@ async function buildRecap(session: SessionRow, today: string): Promise<Recap> {
     const menu = await buildMenu(today, session.mode, session.program_day_id);
     const selesai = hitungSet(working.map((r) => r.exercise_id));
     dilewati = skipped.map((id) =>
-      teksDilewati(names.get(id) ?? "Gerakan", selesai.get(id) ?? 0, menu?.items.find((p) => p.exercise.id === id)?.sets ?? null),
+      teksDilewati(names.get(id) ?? "Exercise", selesai.get(id) ?? 0, menu?.items.find((p) => p.exercise.id === id)?.sets ?? null),
     );
   }
 
@@ -170,11 +170,11 @@ async function buildRecap(session: SessionRow, today: string): Promise<Recap> {
       const pr = Math.max(...last.sets.filter((s) => s.weightKg === pw).map((s) => s.reps));
       prevText = `${pw} kg × ${pr}`;
     }
-    return { name: names.get(id) ?? "Gerakan", sets: list.length, bestWeightKg: bestW, bestReps: bestR, prevText };
+    return { name: names.get(id) ?? "Exercise", sets: list.length, bestWeightKg: bestW, bestReps: bestR, prevText };
   });
 
   return {
-    dayName: days.find((d) => d.id === session.program_day_id)?.name ?? "Latihan",
+    dayName: days.find((d) => d.id === session.program_day_id)?.name ?? "Workout",
     energy: session.energy,
     cardioMin: session.cardio_min,
     totalSets: working.length,

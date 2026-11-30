@@ -12,73 +12,73 @@ import { angkaTidakDikenal } from "./validasi.ts";
 export const MODEL = "claude-sonnet-5-5";
 
 const Kesimpulan = z.object({
-  berubah: z.string().describe("Apa yang berubah dibanding sesi sebelumnya. Maks 2 kalimat, sebut gerakan dan angka dari data."),
-  pertahankan: z.string().describe("Apa yang perlu dipertahankan. Maks 2 kalimat."),
-  perbaiki: z.array(z.string()).describe("1-2 poin konkret yang perlu diperbaiki. Kalau memang nggak ada, satu poin kecil yang realistis."),
-  nutrisi: z.string().describe("Status nutrisi hari ini dari data. Maks 2 kalimat."),
+  berubah: z.string().describe("What changed compared to the previous session. Max 2 sentences, name exercises and numbers from the data."),
+  pertahankan: z.string().describe("What to keep doing. Max 2 sentences."),
+  perbaiki: z.array(z.string()).describe("1-2 concrete things to improve. If there really are none, one small realistic point."),
+  nutrisi: z.string().describe("Today's nutrition status from the data. Max 2 sentences."),
   tidur: z
     .string()
-    .describe("Tidur dan istirahat: jam tidur, jam bangun, durasi, jam gym, dan apakah istirahatnya cukup, dari data. Maks 3 kalimat. Kalau data tidur null, bilang belum dicatat dan ajak catat besok pagi."),
-  besok: z.string().describe("Gambaran besok (latihan apa atau istirahat). Maks 1-2 kalimat."),
+    .describe("Sleep and rest: bedtime, wake time, duration, gym time, and whether rest was enough, from the data. Max 3 sentences. If sleep data is null, say it wasn't logged and ask him to log it tomorrow morning."),
+  besok: z.string().describe("Outlook for tomorrow (which workout, or rest). Max 1-2 sentences."),
 });
 type KesimpulanData = z.infer<typeof Kesimpulan>;
 
-const SYSTEM = `Kamu teman gym yang paham data, menulis kesimpulan latihan harian untuk Nata (27 tahun, lagi lean bulk, target naik berat badan pelan-pelan).
+const SYSTEM = `You are a gym buddy who knows the data, writing a daily workout summary for Nata (27, lean bulking, aiming to gain weight slowly).
 
-Aturan keras:
-- Pakai HANYA angka yang ada di DATA. Jangan menghitung, menebak, atau membulatkan angka baru. Kalau mau bilang selisih, hanya kalau selisihnya jelas dari dua angka di data.
-- Jangan mengklaim hal yang nggak ada di data: soal teknik/form, rasa di otot, stres, atau niat. Kamu cuma tahu isi DATA.
-- Bahasa Indonesia santai, singkat, langsung ke inti. Sebut nama gerakan dan angka spesifik.
-- Jujur: kalau stagnan atau rep turun, bilang jelas plus satu saran konkret. Jangan motivasi generik yang nggak nyambung ke data.
-- Kalau jumlah_makan_tercatat = 0, bilang belum ada catatan makan hari ini, jangan menebak kalori.
-- Kalau energi 1-2, kaitkan ke performa dengan hati-hati (jangan menyalahkan). Kalau mode "singkat", hargai bahwa tetap datang.
-- Tidak memberi saran medis. Kalau ada kata nyeri/cedera di data, sarankan istirahatkan bagian itu dan konsultasi ke tenaga kesehatan kalau berlanjut.
-- Beban di gym ini kelipatan 2 kg.
-- "gerakan_dilewati" = gerakan yang sisa setnya sengaja Nata lewati (bisa karena capek atau alatnya penuh; alasannya NGGAK diketahui, jangan ditebak). Sebut apa adanya tanpa menyalahkan.
-- "gerakan_diganti" = gerakan yang ditukar dengan gerakan lain di sesi ini (biasanya alatnya penuh). Itu bukan kekurangan; jangan bandingkan beban gerakan pengganti dengan gerakan yang diganti.
-- Soal tidur, pakai HANYA bagian "tidur" dan "jam_gym" di DATA. Tulis jam persis seperti di data (format HH:MM, contoh 23:30), jangan menulis ulang jadi "jam 11 malam". Sebut jam tidur, jam bangun, durasi, dan jam gym. Nilai cukup/kurang dari field "status" dan durasi_jam dibanding target_jam; jangan bikin patokan sendiri.
-- Kalau tidur kurang (status "kurang" atau "agak_kurang"), kaitkan ke performa/energi hari itu dengan hati-hati: itu kemungkinan, bukan kepastian. Kalau tidur cukup tapi performa turun, jangan menyalahkan tidur.
-- "catatan_nata" adalah cerita Nata sendiri soal tidurnya; boleh dikutip singkat. Kalau dia cerita sering susah tidur, kasih satu saran tidur umum yang ringan (jam tidur konsisten, kurangi layar sebelum tidur), bukan saran medis.
-- Kalau ada "tidur_lain", hari itu Nata tidur lebih dari sekali: durasi_jam dan durasi_teks sudah TOTAL; jam_tidur/jam_bangun itu tidur yang terlama.
-- Kalau tidur null, JANGAN menebak jam tidur atau durasinya.`;
+Hard rules:
+- Use ONLY numbers that appear in DATA. Don't calculate, guess, or round new numbers. Only mention a difference when it's obvious from two numbers in the data.
+- Don't claim anything that isn't in the data: technique/form, muscle feel, stress, or intentions. You only know DATA.
+- Write in casual English, short and to the point. Name specific exercises and numbers. Write numbers in English format (2,700 and 62.5). Never mention data field names or phrases like "status is"; just say it naturally.
+- Be honest: if progress stalled or reps dropped, say so plainly with one concrete suggestion. No generic motivation unrelated to the data.
+- If jumlah_makan_tercatat = 0, say no meals were logged today; don't guess calories.
+- If energy is 1-2, link it to performance carefully (no blaming). If mode is "short" (30-minute version), credit him for showing up.
+- No medical advice. If the data mentions pain or injury, suggest resting that part and seeing a health professional if it persists.
+- Weights at this gym go in steps of 2 kg.
+- "gerakan_dilewati" = exercises whose remaining sets Nata skipped on purpose (tired or equipment taken; the reason is UNKNOWN, don't guess). State it without blaming.
+- "gerakan_diganti" = exercises swapped for others this session (usually equipment taken). That's not a weakness; don't compare the swapped exercise's weight with the original's.
+- For sleep, use ONLY the "tidur" and "jam_gym" parts of DATA. Write times exactly as in the data (HH:MM, e.g. 23:30), never as "11 pm". Mention bedtime, wake time, duration, and gym time. Judge enough/not enough from "status" and durasi_jam vs target_jam; don't invent your own threshold.
+- If sleep was short (status "too little" or "a bit short"), link it to that day's performance/energy carefully: it's a possibility, not a fact. If sleep was enough but performance dropped, don't blame sleep.
+- "catatan_nata" is Nata's own note about his sleep (may be in Indonesian); you may quote it briefly. If he often struggles to sleep, give one light general sleep tip (consistent bedtime, less screen time before bed), not medical advice.
+- If "tidur_lain" exists, he slept more than once that day: durasi_jam and durasi_teks are the TOTAL; jam_tidur/jam_bangun are the longest sleep.
+- If tidur is null, do NOT guess bedtime or duration.`;
 
 function formatKesimpulan(hari: string, k: KesimpulanData): string {
   return [
-    `🧠 Kesimpulan ${hari}`,
+    `🧠 ${hari} summary`,
     "",
-    "📈 Yang berubah",
+    "📈 What changed",
     k.berubah,
     "",
-    "✅ Pertahankan",
+    "✅ Keep doing",
     k.pertahankan,
     "",
-    "🔧 Perbaiki",
+    "🔧 Improve",
     ...k.perbaiki.slice(0, 2).map((p) => `• ${p}`),
     "",
-    "🍽️ Nutrisi",
+    "🍽️ Nutrition",
     k.nutrisi,
     "",
-    "😴 Tidur & istirahat",
+    "😴 Sleep & rest",
     k.tidur,
     "",
-    "➡️ Besok",
+    "➡️ Tomorrow",
     k.besok,
   ].join("\n");
 }
 
-const kg = (n: number) => String(n).replace(".", ",");
+const kg = (n: number) => String(n);
 
 /** Kalimat tidur murni dari data (dipakai di cadangan tanpa AI). */
 export function tidurCadangan(i: SummaryInput): string {
   const t = i.tidur;
-  const gym = `Gym mulai ${i.jam_gym.mulai}${i.jam_gym.selesai ? `, selesai ${i.jam_gym.selesai}` : ""}.`;
-  if (!t) return `Tidur semalam belum dicatat. ${gym} Catat besok pagi ya (app atau /tidur 23:30 6:00) biar kelihatan istirahatmu cukup atau nggak.`;
-  const status = t.status === "cukup" ? "cukup" : t.status === "agak_kurang" ? "agak kurang" : "kurang";
-  const cerita = t.catatan_nata ? ` Katamu: “${t.catatan_nata}”.` : "";
+  const gym = `Gym started ${i.jam_gym.mulai}${i.jam_gym.selesai ? `, ended ${i.jam_gym.selesai}` : ""}.`;
+  if (!t) return `Last night's sleep isn't logged. ${gym} Log it tomorrow morning (app or /sleep 23:30 6:00) so we can see if you're resting enough.`;
+  const status = t.status === "cukup" ? "enough" : t.status === "agak_kurang" ? "a bit short" : "too little";
+  const cerita = t.catatan_nata ? ` You said: “${t.catatan_nata}”.` : "";
   const jam = t.tidur_lain?.length
-    ? `Tidur ${[{ jam_tidur: t.jam_tidur, jam_bangun: t.jam_bangun }, ...t.tidur_lain].map((x) => `${x.jam_tidur} sampai ${x.jam_bangun}`).join(" dan ")}, total ${t.durasi_teks}`
-    : `Tidur ${t.jam_tidur} sampai bangun ${t.jam_bangun} (${t.durasi_teks})`;
-  return `${jam}, ${status} dari target ${t.target_jam} jam. ${gym}${cerita}`;
+    ? `Slept ${[{ jam_tidur: t.jam_tidur, jam_bangun: t.jam_bangun }, ...t.tidur_lain].map((x) => `${x.jam_tidur} to ${x.jam_bangun}`).join(" and ")}, ${t.durasi_teks} total`
+    : `Slept ${t.jam_tidur} to ${t.jam_bangun} (${t.durasi_teks})`;
+  return `${jam}, ${status} against a ${t.target_jam}-hour target. ${gym}${cerita}`;
 }
 
 /** Cadangan tanpa AI kalau panggilan gagal atau angkanya ketahuan mengarang. Murni dari data. */
@@ -91,25 +91,32 @@ export function kesimpulanCadangan(i: SummaryInput): KesimpulanData {
   return {
     berubah:
       naik.length > 0
-        ? `Naik di ${naik.map((g) => `${g.nama} (${kg(g.terbaik_kg)} kg × ${g.terbaik_reps})`).join(", ")}.${pr.length ? ` PR: ${pr.map((g) => g.nama).join(", ")}.` : ""}`
-        : `${i.total_set_kerja} set tercatat, belum ada gerakan yang naik dibanding sesi lalu.`,
-    pertahankan: `Konsisten datang: ${i.total_set_kerja} set, volume ${i.total_volume_kg.toLocaleString("id-ID")} kg di ${i.program_hari}.`,
+        ? `Up on ${naik.map((g) => `${g.nama} (${kg(g.terbaik_kg)} kg × ${g.terbaik_reps})`).join(", ")}.${pr.length ? ` PR: ${pr.map((g) => g.nama).join(", ")}.` : ""}`
+        : `${i.total_set_kerja} sets logged, nothing up compared to last session yet.`,
+    pertahankan: `You showed up: ${i.total_set_kerja} sets, ${i.total_volume_kg.toLocaleString("en-US")} kg volume in ${i.program_hari}.`,
     perbaiki: [
       turun.length > 0
-        ? `Cek ${turun.map((g) => g.nama).join(", ")}: hasilnya di bawah sesi lalu.`
-        : "Pertahankan teknik yang rapi sebelum nambah beban.",
-      ...(i.gerakan_dilewati.length > 0 ? [`Tadi dilewati: ${i.gerakan_dilewati.map((g) => g.nama).join(", ")}. Coba tuntasin di sesi berikutnya.`] : []),
+        ? `Check ${turun.map((g) => g.nama).join(", ")}: below your last session.`
+        : "Keep your technique clean before adding weight.",
+      ...(i.gerakan_dilewati.length > 0 ? [`Skipped today: ${i.gerakan_dilewati.map((g) => g.nama).join(", ")}. Try to finish them next session.`] : []),
     ],
     nutrisi:
       n.jumlah_makan_tercatat === 0
-        ? "Belum ada catatan makan hari ini."
-        : `${n.kcal.toLocaleString("id-ID")} dari ${n.target_kcal.toLocaleString("id-ID")} kcal, protein ${n.protein_g} dari ${n.target_protein_g} g.`,
+        ? "No meals logged today."
+        : `${n.kcal.toLocaleString("en-US")} of ${n.target_kcal.toLocaleString("en-US")} kcal, protein ${n.protein_g} of ${n.target_protein_g} g.`,
     tidur: tidurCadangan(i),
-    besok: i.besok.jenis === "latihan" ? `Besok ${i.besok.hari}: ${i.besok.nama_program ?? "latihan"}.` : `Besok ${i.besok.hari} istirahat. Berikutnya ${i.besok.nama_program ?? "latihan"}.`,
+    besok: i.besok.jenis === "latihan" ? `Tomorrow (${i.besok.hari}): ${i.besok.nama_program ?? "workout"}.` : `Tomorrow (${i.besok.hari}) is a rest day. Next up: ${i.besok.nama_program ?? "workout"}.`,
   };
 }
 
 type Hasil = { text: string; pakaiAi: boolean };
+
+/** Kode internal di data diterjemahkan sebelum dikirim ke AI, supaya nggak bocor ke teksnya. */
+const KODE: Record<string, string> = {
+  cukup: "enough", agak_kurang: "a bit short", kurang: "too little", singkat: "short", latihan: "workout", istirahat: "rest",
+  beban_naik: "weight up", rep_naik: "reps up", rep_turun: "reps down", lebih_ringan: "lighter", sama: "same", pertama: "first time",
+};
+const keInggris = (_kunci: string, nilai: unknown) => (typeof nilai === "string" ? (KODE[nilai] ?? nilai) : nilai);
 
 async function tanyaAi(input: SummaryInput, tambahan?: string): Promise<KesimpulanData | null> {
   const client = new Anthropic({ timeout: 25_000, maxRetries: 1 });
@@ -121,7 +128,7 @@ async function tanyaAi(input: SummaryInput, tambahan?: string): Promise<Kesimpul
     messages: [
       {
         role: "user",
-        content: `DATA (hasil hitungan kode):\n${JSON.stringify(input, null, 2)}${tambahan ? `\n\n${tambahan}` : ""}\n\nTulis kesimpulannya.`,
+        content: `DATA (calculated by code):\n${JSON.stringify(input, keInggris, 2)}${tambahan ? `\n\n${tambahan}` : ""}\n\nWrite the summary.`,
       },
     ],
   });
@@ -142,15 +149,15 @@ export async function tulisKesimpulan(input: SummaryInput): Promise<Hasil> {
     if (k) {
       let asing = angkaTidakDikenal(semuaTeks(k), input, turunan);
       if (asing.length > 0) {
-        console.warn("Kesimpulan AI memuat angka di luar data, coba ulang:", asing);
-        k = await tanyaAi(input, `Tulisan sebelumnya memuat angka yang TIDAK ada di data: ${asing.join(", ")}. Tulis ulang tanpa angka itu; pakai hanya angka dari DATA.`);
+        console.warn("AI summary used numbers outside the data, retrying:", asing);
+        k = await tanyaAi(input, `Your previous text contained numbers that are NOT in the data: ${asing.join(", ")}. Rewrite without them; use only numbers from DATA.`);
         asing = k ? angkaTidakDikenal(semuaTeks(k), input, turunan) : [1];
         if (asing.length > 0) k = null;
       }
       if (k) return { text: formatKesimpulan(input.hari, k), pakaiAi: true };
     }
   } catch (err) {
-    console.error("Kesimpulan AI gagal:", err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : String(err));
+    console.error("AI summary failed:", err instanceof Anthropic.APIError ? `${err.status} ${err.message}` : String(err));
   }
   return { text: formatKesimpulan(input.hari, kesimpulanCadangan(input)), pakaiAi: false };
 }

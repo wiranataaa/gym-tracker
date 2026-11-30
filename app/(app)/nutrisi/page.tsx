@@ -17,7 +17,7 @@ export const maxDuration = 60;
 const SUMBER: Record<string, string> = { foto: "foto", teks: "teks", favorit: "favorit", manual: "manual" };
 
 function jamWIB(iso: string): string {
-  return new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso)).replace(".", ":");
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
 }
 
 export default async function NutrisiPage({ searchParams }: { searchParams: Promise<{ d?: string }> }) {
@@ -41,7 +41,7 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
   const views: MakanView[] = meals.map((m) => ({
     id: m.id,
     jam: jamWIB(m.eatenAt),
-    deskripsi: m.description ?? "Makanan",
+    deskripsi: m.description ?? "Meal",
     foto: m.photoPath ? (fotos.get(m.photoPath) ?? null) : null,
     status: m.status,
     sumber: SUMBER[m.source] ?? m.source,
@@ -69,16 +69,16 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Nutrisi</h1>
+        <h1 className="text-2xl font-semibold">Nutrition</h1>
         <div className="flex items-center gap-1 text-sm">
-          <Link href={`/nutrisi?d=${addDays(date, -1)}`} className="rounded-lg bg-white/10 px-3 py-2" aria-label="Hari sebelumnya">
+          <Link href={`/nutrisi?d=${addDays(date, -1)}`} className="rounded-lg bg-white/10 px-3 py-2" aria-label="Previous day">
             ‹
           </Link>
-          <span className="min-w-24 text-center">{isToday ? "Hari ini" : tglPendek(date)}</span>
+          <span className="min-w-24 text-center">{isToday ? "Today" : tglPendek(date)}</span>
           {isToday ? (
             <span className="rounded-lg px-3 py-2 text-slate-600">›</span>
           ) : (
-            <Link href={`/nutrisi?d=${addDays(date, 1)}`} className="rounded-lg bg-white/10 px-3 py-2" aria-label="Hari berikutnya">
+            <Link href={`/nutrisi?d=${addDays(date, 1)}`} className="rounded-lg bg-white/10 px-3 py-2" aria-label="Next day">
               ›
             </Link>
           )}
@@ -86,21 +86,21 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
       </div>
 
       <div className="space-y-4 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <Bar judul="Kalori" nilai={`${fmtInt(totals.kcal)} / ${fmtInt(settings.target_kcal)} kcal`} pct={kcalPct} warna="bg-emerald-400" />
+        <Bar judul="Calories" nilai={`${fmtInt(totals.kcal)} / ${fmtInt(settings.target_kcal)} kcal`} pct={kcalPct} warna="bg-emerald-400" />
         <Bar judul="Protein" nilai={`${fmtKg(totals.proteinG)} / ${settings.target_protein_g} g`} pct={protPct} warna="bg-sky-400" />
         <p className="text-sm text-slate-300">
           {sisa(totals.kcal, settings.target_kcal) > 0 || sisa(totals.proteinG, settings.target_protein_g) > 0
-            ? `Sisa: ${fmtInt(sisa(totals.kcal, settings.target_kcal))} kcal · protein ${fmtKg(sisa(totals.proteinG, settings.target_protein_g))} g`
-            : "🎉 Target hari ini tercapai"}
+            ? `Left: ${fmtInt(sisa(totals.kcal, settings.target_kcal))} kcal · protein ${fmtKg(sisa(totals.proteinG, settings.target_protein_g))} g`
+            : "🎉 Today’s target hit"}
         </p>
         <p className="text-xs text-slate-500">
-          Karbo {fmtKg(totals.carbsG)} g · Lemak {fmtKg(totals.fatG)} g · {totals.count} kali makan tersimpan
+          Carbs {fmtKg(totals.carbsG)} g · Fat {fmtKg(totals.fatG)} g · {totals.count} meals saved
         </p>
       </div>
 
       {settings.ramadan_aktif && (
         <div className="space-y-2 rounded-2xl border border-indigo-300/20 bg-indigo-400/10 p-4 text-sm">
-          <p className="font-medium">🌙 Mode Ramadan: target maintenance {fmtInt(settings.target_kcal)} kcal</p>
+          <p className="font-medium">🌙 Ramadan mode: maintenance target {fmtInt(settings.target_kcal)} kcal</p>
           {bagiRamadan(settings.target_kcal, settings.target_protein_g).map((p) => (
             <p key={p.nama} className="text-slate-200">
               <b>{p.nama}</b>: ±{fmtInt(p.kcal)} kcal · protein ±{p.proteinG} g
@@ -112,22 +112,22 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
 
       {avg && (
         <p className="px-1 text-sm text-slate-400">
-          7 hari terakhir (hari yang ada catatan): rata-rata {fmtInt(avg.kcal)} kcal · protein {avg.protein} g · target protein tercapai {avg.hariProtein}/{recent.length} hari
+          Last 7 days (logged days): average {fmtInt(avg.kcal)} kcal · protein {avg.protein} g · protein target hit {avg.hariProtein}/{recent.length} days
         </p>
       )}
 
       <div>
-        <p className="mb-2 px-1 text-sm font-medium text-slate-300">Makan</p>
+        <p className="mb-2 px-1 text-sm font-medium text-slate-300">Meals</p>
         {views.length === 0 ? (
           <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm text-slate-400">
-            Belum ada makanan tercatat.{" "}
+            No meals logged yet.{" "}
             {isToday && (
               <>
-                Kirim <b className="text-slate-200">foto makanan</b> ke bot Telegram{" "}
+                Send a <b className="text-slate-200">food photo</b> to the Telegram bot{" "}
                 <a href="https://t.me/gym_tracker_nata_bot" className="text-emerald-300 underline">
                   @gym_tracker_nata_bot
                 </a>
-                , ketik di kotak bawah, atau catat dari favorit.
+                , type it in the box below, or log a favorite.
               </>
             )}
           </div>
@@ -143,7 +143,7 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
       {isToday && <FormMakanTeks />}
 
       <div>
-        <p className="mb-2 px-1 text-sm font-medium text-slate-300">💊 Suplemen</p>
+        <p className="mb-2 px-1 text-sm font-medium text-slate-300">💊 Supplements</p>
         <PanelSuplemen
           bisaCatat={isToday}
           items={suplemen.map((s) => ({
@@ -161,12 +161,12 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
       </div>
 
       <div>
-        <p className="mb-2 px-1 text-sm font-medium text-slate-300">⭐ Favorit</p>
+        <p className="mb-2 px-1 text-sm font-medium text-slate-300">⭐ Favorites</p>
         <PanelFavorit favs={favs.map((f) => ({ id: f.id, name: f.name, kcal: f.kcal, proteinG: f.proteinG }))} bisaCatat={isToday} />
       </div>
 
       <p className="px-1 text-xs text-slate-500">
-        Estimasi dari foto bisa meleset ±20–30%. Yang penting konsistensi tren, bukan presisi per piring. Koreksi porsi atau simpan ke favorit supaya makin akurat.
+        Photo estimates can be off by ±20–30%. What matters is a consistent trend, not per-plate precision. Fix portions or save favorites to get more accurate.
       </p>
     </div>
   );

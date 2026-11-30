@@ -2,12 +2,12 @@
 // hasil hitungan kode. Angka kecil (< 10, bilangan bulat) dibebaskan karena sering dipakai
 // sebagai kata biasa ("2 poin", "1 hal", skala energi).
 
-/** Ambil semua angka dari teks. Mengerti format Indonesia: 1.234 (ribuan) dan 62,5 (desimal). */
+/** Ambil semua angka dari teks berformat Inggris: 1,234 (ribuan) dan 62.5 (desimal). */
 export function ekstrakAngka(teks: string): number[] {
   const out: number[] = [];
-  for (const m of teks.matchAll(/\d+(?:\.\d{3})*(?:,\d+)?|\d+(?:\.\d+)?/g)) {
+  for (const m of teks.matchAll(/\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?/g)) {
     const raw = m[0];
-    const normal = /^\d{1,3}(?:\.\d{3})+(?:,\d+)?$/.test(raw) ? raw.replace(/\./g, "").replace(",", ".") : raw.replace(",", ".");
+    const normal = raw.replace(/,/g, "");
     const n = Number(normal);
     if (Number.isFinite(n)) out.push(n);
   }
@@ -19,7 +19,8 @@ export function angkaDiData(data: unknown): number[] {
   const out: number[] = [];
   const jalan = (v: unknown) => {
     if (typeof v === "number" && Number.isFinite(v)) out.push(v);
-    else if (typeof v === "string") out.push(...ekstrakAngka(v));
+    // Cerita Nata bisa pakai koma desimal ("2,5"), jadi dibaca dua cara
+    else if (typeof v === "string") out.push(...ekstrakAngka(v), ...ekstrakAngka(v.replace(/(\d),(\d{1,2})(?!\d)/g, "$1.$2")));
     else if (Array.isArray(v)) v.forEach(jalan);
     else if (v && typeof v === "object") Object.values(v).forEach(jalan);
   };

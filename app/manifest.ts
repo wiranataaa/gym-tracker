@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Gym Tracker",
     short_name: "Gym Tracker",
-    description: "Catatan latihan, nutrisi, dan progres pribadi",
+    description: "Personal workout, nutrition, and progress log",
     start_url: "/",
     scope: "/",
     display: "standalone",

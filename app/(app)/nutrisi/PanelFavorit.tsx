@@ -14,7 +14,7 @@ export function PanelFavorit({ favs, bisaCatat }: { favs: FavView[]; bisaCatat: 
   if (favs.length === 0) {
     return (
       <p className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm text-slate-400">
-        Belum ada favorit. Buka makanan lalu tap <b className="text-slate-200">⭐ Jadikan favorit</b>, nanti bisa dicatat sekali tap di sini.
+        No favorites yet. Open a meal and tap <b className="text-slate-200">⭐ Add to favorites</b>, then log it here with one tap.
       </p>
     );
   }
@@ -52,16 +52,16 @@ export function PanelFavorit({ favs, bisaCatat }: { favs: FavView[]; bisaCatat: 
                 }
                 className="rounded-xl bg-red-500/15 px-3 py-3 text-sm text-red-300"
               >
-                Hapus
+                Delete
               </button>
             )}
           </li>
         ))}
       </ul>
       <div className="flex items-center justify-between px-1 text-xs text-slate-500">
-        <span>{bisaCatat ? "Tap buat dicatat sebagai makan hari ini" : "Pindah ke hari ini buat mencatat favorit"}</span>
+        <span>{bisaCatat ? "Tap to log it as a meal today" : "Go to today to log a favorite"}</span>
         <button onClick={() => setEdit(!edit)} className="text-slate-400">
-          {edit ? "Selesai" : "Kelola"}
+          {edit ? "Done" : "Manage"}
         </button>
       </div>
     </div>

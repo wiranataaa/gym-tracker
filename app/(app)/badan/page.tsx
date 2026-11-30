@@ -11,7 +11,7 @@ import { GrafikBerat } from "./GrafikBerat.tsx";
 import { KartuFoto, type BandingView, type GrupView } from "./KartuFoto.tsx";
 import { KartuTanita } from "./KartuTanita.tsx";
 
-const SUMBER: Record<string, string> = { manual: "app", telegram: "Telegram", foto_tanita: "foto Tanita" };
+const SUMBER: Record<string, string> = { manual: "app", telegram: "Telegram", foto_tanita: "Tanita photo" };
 
 export default async function BadanPage() {
   await requireOwner();
@@ -30,13 +30,13 @@ export default async function BadanPage() {
     SUDUT.map(({ nilai }) => {
       const b = bandingkan(fotoGrup, nilai);
       if (!b) return [nilai, null];
-      const berat = b.selisihKg == null ? "" : `, berat ${b.selisihKg >= 0 ? "+" : ""}${fmtKg(b.selisihKg)} kg`;
+      const berat = b.selisihKg == null ? "" : `, weight ${b.selisihKg >= 0 ? "+" : ""}${fmtKg(b.selisihKg)} kg`;
       return [
         nilai,
         {
           awal: { tglTeks: tglSingkat(b.awal.tanggal), url: fotoUrl.get(b.awal.path) ?? "", beratTeks: beratTeks(b.awal.beratKg) },
           terbaru: { tglTeks: tglSingkat(b.terbaru.tanggal), url: fotoUrl.get(b.terbaru.path) ?? "", beratTeks: beratTeks(b.terbaru.beratKg) },
-          ringkas: `Jarak ${b.hari} hari${berat}. Bandingin bentuk, bukan cuma angka timbangan.`,
+          ringkas: `${b.hari} days apart${berat}. Compare your shape, not just the scale.`,
         } satisfies BandingView,
       ];
     }),
@@ -54,7 +54,7 @@ export default async function BadanPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Badan</h1>
+      <h1 className="text-2xl font-semibold">Body</h1>
 
       <FormTimbang awal={terakhir?.weightKg ?? 71} />
 
@@ -64,67 +64,67 @@ export default async function BadanPage() {
 
       {terakhir && o && (
         <div className="grid grid-cols-3 gap-2 text-center">
-          <Kotak judul="Terakhir" nilai={`${fmtKg(terakhir.weightKg)}`} catatan={`kg · ${tglSingkat(terakhir.date)}`} />
-          <Kotak judul="Rata-rata 7 hari" nilai={fmtKg(o.currentAvg)} catatan="kg" />
-          <Kotak judul="Per minggu" nilai={rate == null ? "-" : signed(rate)} catatan="kg/minggu" />
+          <Kotak judul="Latest" nilai={`${fmtKg(terakhir.weightKg)}`} catatan={`kg · ${tglSingkat(terakhir.date)}`} />
+          <Kotak judul="7-day average" nilai={fmtKg(o.currentAvg)} catatan="kg" />
+          <Kotak judul="Per week" nilai={rate == null ? "-" : signed(rate)} catatan="kg/week" />
         </div>
       )}
 
       {harian.length > 0 && (
         <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-          <p className="mb-2 text-sm font-medium text-slate-300">Grafik berat</p>
+          <p className="mb-2 text-sm font-medium text-slate-300">Weight chart</p>
           <GrafikBerat harian={harian} rata7={rata7} targetKg={t.targetKg} targetDate={t.lebaranDate} hariIni={today} />
         </div>
       )}
 
       {o && (
         <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm">
-          <p className="font-medium">🎯 Target {fmtKg(t.targetKg)} kg sebelum {tglLengkap(t.lebaranDate)}</p>
+          <p className="font-medium">🎯 Goal: {fmtKg(t.targetKg)} kg by {tglLengkap(t.lebaranDate)}</p>
           <ul className="mt-2 space-y-1 text-slate-300">
             <li>
-              {o.daysLeft > 0 ? `${o.daysLeft} hari lagi (±${Math.round(o.weeksLeft)} minggu)` : "Tanggal target sudah lewat"}
+              {o.daysLeft > 0 ? `${o.daysLeft} days left (±${Math.round(o.weeksLeft)} weeks)` : "The target date has passed"}
             </li>
-            {o.neededPerWeek != null && <li>Butuh naik ±{fmtKg(o.neededPerWeek)} kg/minggu dari rata-rata sekarang</li>}
+            {o.neededPerWeek != null && <li>Needs ±{fmtKg(o.neededPerWeek)} kg/week gain from the current average</li>}
             {o.projectedKg != null ? (
               <li>
-                Kalau laju sekarang ({signed(rate ?? 0)} kg/minggu) bertahan, perkiraan <b>{fmtKg(o.projectedKg)} kg</b> di tanggal itu
+                If the current pace ({signed(rate ?? 0)} kg/week) holds, you’ll be about <b>{fmtKg(o.projectedKg)} kg</b> by then
               </li>
             ) : (
-              <li className="text-slate-400">Butuh timbangan di dua minggu berturut-turut buat ngitung laju dan proyeksi.</li>
+              <li className="text-slate-400">Need weigh-ins in two consecutive weeks to calculate pace and projection.</li>
             )}
           </ul>
           <p className="mt-3 text-xs text-slate-500">
-            Laju ideal buat lean bulk ±0,3–0,4 kg/minggu. Target lanjutan {fmtKg(t.stretchKg)} kg setelah Lebaran. Ramadan mulai ±{tglLengkap(t.ramadanStart)}: fokus jaga berat.
+            Ideal lean-bulk pace is ±0.3–0.4 kg/week. Next goal: {fmtKg(t.stretchKg)} kg after Eid. Ramadan starts around {tglLengkap(t.ramadanStart)}: focus on holding weight.
           </p>
         </div>
       )}
 
       {komposisi && (
         <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-          <p className="mb-3 text-sm font-medium text-slate-300">Komposisi badan ({tglSingkat(komposisi.date)})</p>
+          <p className="mb-3 text-sm font-medium text-slate-300">Body composition ({tglSingkat(komposisi.date)})</p>
           <div className="grid grid-cols-3 gap-2 text-center">
             <Kotak judul="Body fat" nilai={`${fmtKg(komposisi.bodyFatPct!)}%`} />
-            <Kotak judul="Otot" nilai={komposisi.muscleMassKg != null ? `${fmtKg(komposisi.muscleMassKg)} kg` : "-"} />
+            <Kotak judul="Muscle" nilai={komposisi.muscleMassKg != null ? `${fmtKg(komposisi.muscleMassKg)} kg` : "-"} />
             <Kotak judul="Visceral" nilai={komposisi.visceralFat != null ? fmtKg(komposisi.visceralFat) : "-"} />
-            <Kotak judul="Air" nilai={komposisi.bodyWaterPct != null ? `${fmtKg(komposisi.bodyWaterPct)}%` : "-"} />
-            <Kotak judul="Tulang" nilai={komposisi.boneMassKg != null ? `${fmtKg(komposisi.boneMassKg)} kg` : "-"} />
+            <Kotak judul="Water" nilai={komposisi.bodyWaterPct != null ? `${fmtKg(komposisi.bodyWaterPct)}%` : "-"} />
+            <Kotak judul="Bone" nilai={komposisi.boneMassKg != null ? `${fmtKg(komposisi.boneMassKg)} kg` : "-"} />
             <Kotak judul="BMR" nilai={komposisi.bmrKcal != null ? `${komposisi.bmrKcal}` : "-"} catatan="kcal" />
           </div>
-          <p className="mt-3 text-xs text-slate-500">Hasil timbangan BIA dipengaruhi hidrasi. Bandingin cuma yang kondisinya sama (pagi, belum makan/minum).</p>
+          <p className="mt-3 text-xs text-slate-500">BIA scale results depend on hydration. Only compare readings taken in the same conditions (morning, fasted).</p>
         </div>
       )}
 
       {laporan && (
         <details className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-          <summary className="cursor-pointer text-sm font-medium text-slate-300">📊 Laporan mingguan terakhir ({tglSingkat(laporan.week_end)})</summary>
+          <summary className="cursor-pointer text-sm font-medium text-slate-300">📊 Latest weekly report ({tglSingkat(laporan.week_end)})</summary>
           <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{laporan.report_text}</p>
         </details>
       )}
 
       <div>
-        <p className="mb-2 px-1 text-sm font-medium text-slate-300">Riwayat timbangan</p>
+        <p className="mb-2 px-1 text-sm font-medium text-slate-300">Weigh-in history</p>
         {list.length === 0 ? (
-          <p className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm text-slate-400">Belum ada timbangan. Catat yang pertama di atas.</p>
+          <p className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm text-slate-400">No weigh-ins yet. Log your first one above.</p>
         ) : (
           <ul className="space-y-2">
             {list.slice(0, 20).map((m) => (

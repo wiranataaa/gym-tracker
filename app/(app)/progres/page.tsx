@@ -15,11 +15,11 @@ export default async function ProgresPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Progres</h1>
+      <h1 className="text-2xl font-semibold">Progress</h1>
 
       {!selected || !progress ? (
         <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-5 text-center text-sm text-slate-400">
-          Belum ada data. Catat beberapa latihan dulu, nanti grafik beban dan estimasi 1RM muncul di sini.
+          No data yet. Log a few workouts and the weight and estimated 1RM charts show up here.
         </div>
       ) : (
         <>
@@ -37,35 +37,35 @@ export default async function ProgresPage({ searchParams }: { searchParams: Prom
 
           <div className="grid grid-cols-2 gap-2">
             <Kotak
-              judul="🏆 Estimasi 1RM terbaik"
+              judul="🏆 Best estimated 1RM"
               nilai={progress.bestE1rm ? `${fmtKg(progress.bestE1rm.value)} kg` : "-"}
               catatan={progress.bestE1rm ? `${fmtKg(progress.bestE1rm.weightKg)} × ${progress.bestE1rm.reps} · ${tglSingkat(progress.bestE1rm.date)}` : ""}
             />
             <Kotak
-              judul="💪 Beban terberat"
+              judul="💪 Heaviest weight"
               nilai={progress.heaviest ? `${fmtKg(progress.heaviest.weightKg)} kg` : "-"}
               catatan={progress.heaviest ? `× ${progress.heaviest.reps} · ${tglSingkat(progress.heaviest.date)}` : ""}
             />
           </div>
 
-          <Kartu judul="Beban terbaik per sesi">
+          <Kartu judul="Best weight per session">
             <GrafikGaris titik={progress.points.map((p) => ({ label: tglSingkat(p.date), value: p.bestWeightKg }))} />
           </Kartu>
 
-          <Kartu judul="Estimasi 1RM per sesi">
+          <Kartu judul="Estimated 1RM per session">
             <GrafikGaris warna="#38bdf8" titik={progress.points.map((p) => ({ label: tglSingkat(p.date), value: p.e1rm }))} />
           </Kartu>
 
           <details className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm">
-            <summary className="cursor-pointer font-medium text-slate-300">Apa itu estimasi 1RM?</summary>
+            <summary className="cursor-pointer font-medium text-slate-300">What is estimated 1RM?</summary>
             <p className="mt-2 leading-relaxed text-slate-300">
-              1RM = beban maksimal yang bisa lo angkat <b>1 kali</b>. Di sini bukan hasil tes beneran, tapi perkiraan dari set terbaik tiap sesi pakai rumus Epley: <b>beban × (1 + reps ÷ 30)</b>. Contoh: 18 kg × 12 = 18 × (1 + 12/30) = 25,2 kg.
+              1RM is the most you could lift <b>once</b>. This isn’t a real test; it’s estimated from your best set each session with the Epley formula: <b>weight × (1 + reps ÷ 30)</b>. Example: 18 kg × 12 = 18 × (1 + 12/30) = 25.2 kg.
             </p>
             <p className="mt-2 leading-relaxed text-slate-400">
-              Gunanya biar kekuatan antar sesi bisa dibandingin walau jumlah repsnya beda (misalnya 60 kg × 8 vs 55 kg × 12), dan buat deteksi PR. Garisnya naik = lo makin kuat. Makin tinggi repsnya, makin kasar perkiraannya.
+              It lets you compare strength across sessions even with different reps (say 60 kg × 8 vs 55 kg × 12), and detects PRs. Line going up means you’re getting stronger. The higher the reps, the rougher the estimate.
             </p>
           </details>
-          <p className="px-1 text-xs text-slate-500">{progress.points.length} sesi tercatat.</p>
+          <p className="px-1 text-xs text-slate-500">{progress.points.length} sessions logged.</p>
         </>
       )}
     </div>

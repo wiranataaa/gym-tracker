@@ -121,7 +121,7 @@ export async function buildMenu(today: string, mode: "normal" | "singkat", force
       sets: i.sets,
       repMin: i.repMin,
       repMax: i.repMax,
-      gantiDari: i.gantiDari == null ? null : { id: i.gantiDari, name: namaAsal.get(i.gantiDari) ?? "gerakan lain" },
+      gantiDari: i.gantiDari == null ? null : { id: i.gantiDari, name: namaAsal.get(i.gantiDari) ?? "another exercise" },
       target: targetGerakan(history.get(i.exercise.id) ?? [], i, i.exercise, today),
     })),
   };
@@ -134,19 +134,19 @@ export function targetGerakan(riwayat: ExerciseSession[], skema: { sets: number;
 
 export function targetLine(p: PlannedExercise): string {
   const reps = `${p.sets} × ${p.repMin}-${p.repMax}`;
-  if (p.exercise.is_bodyweight) return `${reps} · berat badan sendiri, target ${p.target.reps} rep`;
-  if (p.target.weightKg == null) return `${reps} · pilih beban sendiri`;
+  if (p.exercise.is_bodyweight) return `${reps} · bodyweight, target ${p.target.reps} reps`;
+  if (p.target.weightKg == null) return `${reps} · pick your own weight`;
   return `${reps} · target ${fmtKg(p.target.weightKg)} kg × ${p.target.reps}`;
 }
 
 export function labelJenis(jenis: JenisHari): string {
-  return jenis === "bonus" ? "bonus (variasi)" : "utama";
+  return jenis === "bonus" ? "bonus (variety)" : "main";
 }
 
 export function formatMenu(menu: TodayMenu, today: string, settings: Settings): string {
   const lines: string[] = [];
-  lines.push(`🏋️ ${menu.day.name}${menu.mode === "singkat" ? " (versi singkat ±30 menit)" : ""}`);
-  lines.push(`${namaHari(today)}, ${today} · menu ${labelJenis(menu.jenis)}`);
+  lines.push(`🏋️ ${menu.day.name}${menu.mode === "singkat" ? " (short version ±30 min)" : ""}`);
+  lines.push(`${namaHari(today)}, ${today} · ${labelJenis(menu.jenis)} workout`);
   lines.push("");
   menu.items.forEach((p, i) => {
     lines.push(`${i + 1}. ${p.exercise.name}`);
@@ -154,13 +154,13 @@ export function formatMenu(menu: TodayMenu, today: string, settings: Settings): 
     lines.push(`   ↳ ${p.target.note}`);
   });
   lines.push("");
-  lines.push(`🚶 Kardio: ${menu.kardio.deskripsi}${menu.kardio.alasan ? ` (${menu.kardio.alasan})` : ""}`);
+  lines.push(`🚶 Cardio: ${menu.kardio.deskripsi}${menu.kardio.alasan ? ` (${menu.kardio.alasan})` : ""}`);
   lines.push("");
-  lines.push(`🎯 Hari ini: ${fmtInt(settings.target_kcal)} kcal${menu.ramadan ? " (maintenance, mode Ramadan)" : ""} · protein ${settings.target_protein_g} g`);
+  lines.push(`🎯 Today: ${fmtInt(settings.target_kcal)} kcal${menu.ramadan ? " (maintenance, Ramadan mode)" : ""} · protein ${settings.target_protein_g} g`);
   if (menu.deload) lines.push(`🔋 ${PANDUAN_DELOAD}`);
   if (menu.ramadan) lines.push(`🌙 ${SARAN_LATIHAN_RAMADAN}`);
   lines.push("");
-  lines.push("Log set tinggal ketik, contoh: bench 60x10x3. Mau menu lain? Ketik /menu.");
+  lines.push("Log sets by typing, e.g. bench 60x10x3. Want a different workout? Send /menu.");
   return lines.join("\n");
 }
 

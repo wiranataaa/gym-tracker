@@ -15,6 +15,6 @@ test("hariLatihanBerikutnya: pengaturan kosong -> besok", () => {
 });
 
 test("labelKapan", () => {
-  assert.equal(labelKapan("2026-11-26", "2026-11-27"), "Besok (Jumat)");
-  assert.equal(labelKapan("2026-11-27", "2026-11-30"), "Senin, 30 Nov");
+  assert.equal(labelKapan("2026-11-26", "2026-11-27"), "Tomorrow (Friday)");
+  assert.equal(labelKapan("2026-11-27", "2026-11-30"), "Monday, 30 Nov");
 });

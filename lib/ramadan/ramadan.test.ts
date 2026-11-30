@@ -32,7 +32,7 @@ test("hariKeRamadan: hitung mundur, null kalau sudah mulai", () => {
 
 test("bagiRamadan: tiga waktu makan, totalnya mendekati target", () => {
   const p = bagiRamadan(2450, 135);
-  assert.deepEqual(p.map((x) => x.nama), ["Sahur", "Berbuka", "Setelah tarawih"]);
+  assert.deepEqual(p.map((x) => x.nama), ["Suhoor", "Iftar", "After tarawih"]);
   const kcal = p.reduce((a, x) => a + x.kcal, 0);
   const prot = p.reduce((a, x) => a + x.proteinG, 0);
   assert.ok(Math.abs(kcal - 2450) <= 30, `kcal ${kcal}`);

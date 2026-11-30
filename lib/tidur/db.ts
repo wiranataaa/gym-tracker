@@ -90,9 +90,9 @@ const label = (t: { tanggalTidur: string; jamTidur: string }) => `${namaHari(t.t
 
 function pesanGagal(error: { message: string } | null): string {
   const m = error?.message ?? "";
-  if (/sleep_logs/.test(m) && /does not exist|schema cache/i.test(m)) return "Tabel tidur belum dibuat. Jalankan file supabase/009_tidur.sql di Supabase dulu.";
-  if (/null value in column|sleep_logs_wake_date_key/.test(m)) return "Fitur tidur baru belum aktif. Jalankan file supabase/013_tidur_fleksibel.sql di Supabase dulu.";
-  return "Gagal menyimpan tidur, coba lagi.";
+  if (/sleep_logs/.test(m) && /does not exist|schema cache/i.test(m)) return "The sleep table doesn’t exist yet. Run supabase/009_tidur.sql in Supabase first.";
+  if (/null value in column|sleep_logs_wake_date_key/.test(m)) return "The new sleep feature isn’t active yet. Run supabase/013_tidur_fleksibel.sql in Supabase first.";
+  return "Couldn’t save the sleep log, try again.";
 }
 
 const kualitasSah = (k: number | null | undefined) => k == null || (Number.isInteger(k) && k >= 1 && k <= 5);
@@ -110,10 +110,10 @@ export async function mulaiTidur(tanggal: string, jam: string): Promise<{ ok: tr
   const w = susunMulaiTidur(tanggal, jam);
   if (!w.ok) return w;
   const sudah = await tidurAktif();
-  if (sudah) return { ok: false, error: `Masih ada tidur yang belum ditutup (${label(sudah)}). Tap "udah bangun" atau batalin dulu.` };
+  if (sudah) return { ok: false, error: `There’s still an open sleep (${label(sudah)}). Tap "I’m awake" or cancel it first.` };
   const semenit = new Date(Date.parse(w.sleptAt) + 60_000).toISOString();
   const bentrok = cariBentrok(await sekitar(w.sleptAt, semenit), w.sleptAt, semenit);
-  if (bentrok) return { ok: false, error: `Jam segitu lo tercatat masih tidur (${label(bentrok)} → ${bentrok.jamBangun}).` };
+  if (bentrok) return { ok: false, error: `You’re logged as asleep then (${label(bentrok)} → ${bentrok.jamBangun}).` };
   const { error } = await db().from("sleep_logs").insert({ slept_at: w.sleptAt, woke_at: null, wake_date: null, duration_min: null });
   if (error) return { ok: false, error: pesanGagal(error) };
   const aktif = await tidurAktif();
@@ -146,7 +146,7 @@ export async function simpanTidur(args: {
   const tanggalTidur = args.tanggalTidur ?? tebakTanggalTidur(args.tanggalBangun, args.jamTidur, args.jamBangun);
   const w = susunWaktuTidurTanggal({ tanggalTidur, jamTidur: args.jamTidur, tanggalBangun: args.tanggalBangun, jamBangun: args.jamBangun });
   if (!w.ok) return w;
-  if (!kualitasSah(args.kualitas)) return { ok: false, error: "Kualitas tidur harus 1-5" };
+  if (!kualitasSah(args.kualitas)) return { ok: false, error: "Sleep quality must be 1-5" };
   const { sleptAt, wokeAt, durasiMenit } = w.waktu;
 
   const tetangga = await sekitar(sleptAt, wokeAt);
@@ -155,10 +155,10 @@ export async function simpanTidur(args: {
   const id = args.id ?? kembar?.id ?? null;
 
   const bentrok = cariBentrok(tetangga, sleptAt, wokeAt, id);
-  if (bentrok) return { ok: false, error: `Jamnya tumpang tindih sama catatan lain: ${label(bentrok)} → ${bentrok.jamBangun}. Ubah catatan itu dari tabel kalau memang salah.` };
+  if (bentrok) return { ok: false, error: `Those times overlap another log: ${label(bentrok)} → ${bentrok.jamBangun}. Edit that one from the table if it’s wrong.` };
   const aktif = await tidurAktif();
   if (aktif && aktif.id !== id && Date.parse(aktif.sleptAt) < Date.parse(wokeAt)) {
-    return { ok: false, error: `Masih ada tidur yang belum ditutup (${label(aktif)}). Tap "udah bangun" atau batalin dulu.` };
+    return { ok: false, error: `There’s still an open sleep (${label(aktif)}). Tap "I’m awake" or cancel it first.` };
   }
 
   const isi: Record<string, unknown> = { wake_date: args.tanggalBangun, slept_at: sleptAt, woke_at: wokeAt, duration_min: durasiMenit, updated_at: new Date().toISOString() };
@@ -168,14 +168,14 @@ export async function simpanTidur(args: {
   const q = id ? db().from("sleep_logs").update(isi).eq("id", id) : db().from("sleep_logs").insert(isi);
   const { data, error } = await q.select(COLS).maybeSingle();
   if (error) return { ok: false, error: pesanGagal(error) };
-  if (!data) return { ok: false, error: "Catatan tidurnya nggak ketemu." };
+  if (!data) return { ok: false, error: "Sleep log not found." };
   return { ok: true, tidur: toTidur(data as Row) };
 }
 
 /** "Udah bangun": tutup tidur yang aktif. */
 export async function selesaiTidur(args: { tanggalBangun: string; jamBangun: string; kualitas?: number | null; catatan?: string | null }): Promise<HasilSimpanTidur> {
   const aktif = await tidurAktif();
-  if (!aktif) return { ok: false, error: "Nggak ada catatan tidur yang lagi jalan." };
+  if (!aktif) return { ok: false, error: "No sleep is being tracked right now." };
   return simpanTidur({ ...args, id: aktif.id, tanggalTidur: aktif.tanggalTidur, jamTidur: aktif.jamTidur });
 }
 

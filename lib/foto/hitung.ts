@@ -6,9 +6,9 @@ import { isoWeekday } from "../time.ts";
 
 export type Sudut = "depan" | "samping" | "belakang";
 export const SUDUT: { nilai: Sudut; label: string }[] = [
-  { nilai: "depan", label: "Depan" },
-  { nilai: "samping", label: "Samping" },
-  { nilai: "belakang", label: "Belakang" },
+  { nilai: "depan", label: "Front" },
+  { nilai: "samping", label: "Side" },
+  { nilai: "belakang", label: "Back" },
 ];
 export const sudutValid = (s: unknown): s is Sudut => SUDUT.some((x) => x.nilai === s);
 
@@ -63,7 +63,7 @@ export function hariSejakFoto(today: string, tanggalTerakhir: string | null): nu
 
 export const JEDA_FOTO_HARI = 28;
 
-const TIPS = "Tipsnya: pagi sebelum latihan, cahaya dan jarak kamera sama tiap bulan, pose rileks (jangan flex), pakai bawahan yang sama.";
+const TIPS = "Tips: morning before training, same light and camera distance every month, relaxed pose (no flexing), same shorts.";
 
 /**
  * Pengingat foto progres di pesan pagi. Hari kerja saja:
@@ -78,10 +78,10 @@ export function pengingatFoto(today: string, tanggalTerakhir: string | null): st
 
   if (sejak == null) {
     if (![1, 3, 5].includes(hari)) return null;
-    return ["", `📸 Belum ada foto progres. Ambil foto awal (depan, samping, belakang) hari ini, biar bulan depan kelihatan bedanya. ${TIPS}`];
+    return ["", `📸 No progress photos yet. Take your baseline (front, side, back) today so next month shows the difference. ${TIPS}`];
   }
   if (hari === 5 && sejak >= JEDA_FOTO_HARI) {
-    return ["", `📸 Udah ${sejak} hari sejak foto progres terakhir. Waktunya foto bulanan. ${TIPS}`];
+    return ["", `📸 ${sejak} days since your last progress photo. Time for the monthly set. ${TIPS}`];
   }
   return null;
 }

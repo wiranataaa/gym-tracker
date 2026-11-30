@@ -106,7 +106,7 @@ export async function uploadPhoto(bytes: Uint8Array, contentType: string): Promi
   const d = todayWIB();
   const path = `${d.slice(0, 4)}/${d.slice(5, 7)}/${randomUUID()}.${ext}`;
   const { error } = await db().storage.from(BUCKET).upload(path, bytes, { contentType, upsert: false });
-  if (error) throw new Error(`Upload foto gagal: ${error.message}`);
+  if (error) throw new Error(`Photo upload failed: ${error.message}`);
   return path;
 }
 
@@ -316,14 +316,14 @@ export async function listFavorites(): Promise<Favorite[]> {
 export async function addFavoriteFromMeal(mealId: number): Promise<Favorite | null> {
   const meal = await getMeal(mealId);
   if (!meal) return null;
-  const name = (meal.description ?? meal.items.map((i) => i.name).join(", ")).slice(0, 80) || "Makanan favorit";
+  const name = (meal.description ?? meal.items.map((i) => i.name).join(", ")).slice(0, 80) || "Favorite meal";
   const row = must(
     await db()
       .from("favorite_foods")
       .upsert(
         {
           name,
-          portion_desc: meal.factor === 1 ? null : `porsi ${meal.factor}x`,
+          portion_desc: meal.factor === 1 ? null : `portion ${meal.factor}x`,
           kcal: meal.kcal,
           protein_g: meal.proteinG,
           carbs_g: meal.carbsG,

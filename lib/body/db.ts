@@ -11,11 +11,11 @@ export const KONDISI_STANDAR: Kondisi[] = ["pagi_puasa", "sebelum_latihan"];
 export const isStandar = (k: Kondisi) => KONDISI_STANDAR.includes(k);
 
 export const LABEL_KONDISI: Record<Kondisi, string> = {
-  sebelum_latihan: "sebelum latihan (gym)",
-  pagi_puasa: "pagi, belum makan",
-  setelah_olahraga: "setelah latihan",
-  setelah_makan: "setelah makan",
-  lainnya: "kondisi lain",
+  sebelum_latihan: "before training (gym)",
+  pagi_puasa: "morning, fasted",
+  setelah_olahraga: "after training",
+  setelah_makan: "after eating",
+  lainnya: "other",
 };
 
 export type Measurement = {
@@ -100,7 +100,7 @@ export async function simpanKomposisi(
   kondisi: Kondisi,
   source: Measurement["source"] = "foto_tanita",
 ): Promise<{ id: number | null; duplikat: boolean; measuredAt: string }> {
-  if (d.beratKg == null) throw new Error("Berat wajib ada");
+  if (d.beratKg == null) throw new Error("Weight is required");
   const measuredAt = waktuUkur(d);
   const awal = new Date(new Date(measuredAt).getTime() - 60_000).toISOString();
   const akhir = new Date(new Date(measuredAt).getTime() + 60_000).toISOString();

@@ -1,3 +1,4 @@
+import { namaProgram } from "../label.ts";
 import { estimate1RM } from "../program/pr.ts";
 import { db, must } from "../supabase.ts";
 
@@ -25,7 +26,7 @@ type SessionBase = {
 
 async function dayNames(): Promise<Map<number, string>> {
   const days = must(await db().from("program_days").select("id,name")) as { id: number; name: string }[];
-  return new Map(days.map((d) => [d.id, d.name]));
+  return new Map(days.map((d) => [d.id, namaProgram(d.name)]));
 }
 
 export async function listSessions(limit = 40): Promise<SessionSummary[]> {
@@ -57,7 +58,7 @@ export async function listSessions(limit = 40): Promise<SessionSummary[]> {
     return {
       id: s.id,
       date: s.session_date,
-      dayName: (s.program_day_id && names.get(s.program_day_id)) || "Latihan",
+      dayName: (s.program_day_id && names.get(s.program_day_id)) || "Workout",
       mode: s.mode,
       status: s.status,
       energy: s.energy,
@@ -127,7 +128,7 @@ export async function getSessionDetail(id: number): Promise<SessionDetail | null
     id: s.id,
     date: s.session_date,
     programDayId: s.program_day_id,
-    dayName: (s.program_day_id && names.get(s.program_day_id)) || "Latihan",
+    dayName: (s.program_day_id && names.get(s.program_day_id)) || "Workout",
     mode: s.mode,
     status: s.status,
     energy: s.energy,

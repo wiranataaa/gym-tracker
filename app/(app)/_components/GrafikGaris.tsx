@@ -14,7 +14,7 @@ const W = 320;
 const H = 170;
 const PAD = { l: 38, r: 12, t: 14, b: 26 };
 
-const fmt = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
+const fmt = (n: number) => String(Math.round(n * 10) / 10);
 
 // Grafik garis sederhana (SVG). Tap titik buat lihat angkanya.
 export function GrafikGaris({ titik, satuan = "kg", warna = "#34d399" }: Props) {

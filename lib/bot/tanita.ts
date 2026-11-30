@@ -13,7 +13,7 @@ const MAKS_BYTE = 5 * 1024 * 1024;
 
 export function kondisiDariCaption(caption: string | undefined): Kondisi {
   const c = (caption ?? "").toLowerCase();
-  if (/\bpagi\b/.test(c)) return "pagi_puasa";
+  if (/\bpagi\b|\bmorning\b/.test(c)) return "pagi_puasa";
   if (/\bsetelah\b|\bhabis\b/.test(c)) return "setelah_olahraga";
   return "sebelum_latihan"; // rencana: timbang di gym sebelum latihan
 }
@@ -22,29 +22,29 @@ const baris = (label: string, nilai: number | null, satuan = "") => `• ${label
 
 export function formatKomposisi(d: KomposisiBaca): string[] {
   return [
-    baris("Berat", d.beratKg, " kg"),
+    baris("Weight", d.beratKg, " kg"),
     baris("Body fat", d.bodyFatPct, "%"),
-    baris("Massa otot", d.muscleMassKg, " kg"),
+    baris("Muscle mass", d.muscleMassKg, " kg"),
     baris("Muscle score", d.muscleScore),
     baris("BMI", d.bmi),
     baris("Muscle quality", d.muscleQuality),
     baris("Visceral fat", d.visceralFat),
-    baris("Massa tulang", d.boneMassKg, " kg"),
+    baris("Bone mass", d.boneMassKg, " kg"),
     baris("Body water", d.bodyWaterPct, "%"),
     baris("BMR", d.bmrKcal, " kcal"),
-    baris("Usia metabolik", d.metabolicAge),
+    baris("Metabolic age", d.metabolicAge),
   ];
 }
 
 export async function handleTanita(ctx: Ctx, fileId: string, caption?: string): Promise<void> {
-  await ctx.send("⚖️ Lagi baca layar Tanita…");
+  await ctx.send("⚖️ Reading the Tanita screen…");
   const file = ctx.downloadPhoto ? await ctx.downloadPhoto(fileId) : null;
   if (!file) {
-    await ctx.send("Fotonya nggak bisa diunduh 😅 Coba kirim ulang.");
+    await ctx.send("Couldn’t download the photo 😅 Send it again.");
     return;
   }
   if (file.bytes.byteLength > MAKS_BYTE) {
-    await ctx.send("Fotonya kebesaran (maks 5 MB). Kirim ulang sebagai foto biasa, bukan file.");
+    await ctx.send("That photo is too big (5 MB max). Resend it as a normal photo, not a file.");
     return;
   }
 
@@ -59,20 +59,20 @@ export async function handleTanita(ctx: Ctx, fileId: string, caption?: string): 
   const id = await buatDraftTanita(hasil.data, kondisi);
 
   const lines = [
-    `⚖️ Hasil baca layar Tanita${hasil.data.tanggal ? ` (${tglLengkap(hasil.data.tanggal)}${hasil.data.jam ? ` ${hasil.data.jam}` : ""})` : ""}`,
+    `⚖️ Tanita reading${hasil.data.tanggal ? ` (${tglLengkap(hasil.data.tanggal)}${hasil.data.jam ? ` ${hasil.data.jam}` : ""})` : ""}`,
     "",
     ...formatKomposisi(hasil.data),
     "",
-    `Kondisi dicatat: ${LABEL_KONDISI[kondisi]}. (Mau beda? Kirim ulang dengan kata 'pagi' atau 'setelah' di caption.)`,
+    `Condition: ${LABEL_KONDISI[kondisi]}. (Different? Resend with 'morning' or 'after' in the caption.)`,
   ];
-  if (v.masalah.length > 0) lines.push("", "⚠️ Ada angka yang mencurigakan:", ...v.masalah.map((m) => `• ${m}`), "Kirim ulang foto yang lebih jelas, atau koreksi lewat app (tab Badan → Baca dari foto).");
+  if (v.masalah.length > 0) lines.push("", "⚠️ Some numbers look suspicious:", ...v.masalah.map((m) => `• ${m}`), "Send a clearer photo, or fix it in the app (Body tab → Read from photo).");
   if (v.peringatan.length > 0) lines.push("", ...v.peringatan.map((p) => `ℹ️ ${p}`));
-  if (hasil.catatan) lines.push("", `Catatan pembaca: ${hasil.catatan}`);
+  if (hasil.catatan) lines.push("", `Reader note: ${hasil.catatan}`);
 
   const kb: Keyboard = [
     v.masalah.length > 0
-      ? [{ text: "⚠️ Tetap simpan", data: `tn:s:${id}` }, { text: "❌ Batal", data: `tn:b:${id}` }]
-      : [{ text: "✅ Simpan", data: `tn:s:${id}` }, { text: "❌ Batal", data: `tn:b:${id}` }],
+      ? [{ text: "⚠️ Save anyway", data: `tn:s:${id}` }, { text: "❌ Cancel", data: `tn:b:${id}` }]
+      : [{ text: "✅ Save", data: `tn:s:${id}` }, { text: "❌ Cancel", data: `tn:b:${id}` }],
   ];
   await ctx.send(lines.join("\n"), kb);
 }
@@ -85,12 +85,12 @@ export async function callbackTanita(ctx: Ctx, data: string): Promise<boolean> {
 
   const draft = await ambilDraftTanita(id);
   if (!draft) {
-    await ctx.send("Hasil baca itu udah nggak ada (mungkin udah disimpan atau dibatalkan).");
+    await ctx.send("That reading is gone (maybe already saved or cancelled).");
     return true;
   }
   if (m[1] === "b") {
     await hapusDraftTanita(id);
-    await ctx.send("Oke, dibatalkan. Nggak ada yang disimpan.");
+    await ctx.send("Okay, cancelled. Nothing saved.");
     return true;
   }
 
@@ -98,8 +98,8 @@ export async function callbackTanita(ctx: Ctx, data: string): Promise<boolean> {
   await hapusDraftTanita(id);
   await ctx.send(
     r.duplikat
-      ? "Timbangan di waktu yang sama udah tercatat sebelumnya, jadi nggak disimpan dobel."
-      : `✅ Tersimpan: ${fmtKg(draft.data.beratKg ?? 0)} kg, body fat ${draft.data.bodyFatPct != null ? `${fmtKg(draft.data.bodyFatPct)}%` : "—"}. Lihat grafiknya di app (tab Badan).`,
+      ? "A weigh-in at that time is already logged, so it wasn’t saved twice."
+      : `✅ Saved: ${fmtKg(draft.data.beratKg ?? 0)} kg, body fat ${draft.data.bodyFatPct != null ? `${fmtKg(draft.data.bodyFatPct)}%` : "—"}. See the chart in the app (Body tab).`,
   );
   return true;
 }

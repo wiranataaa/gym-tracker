@@ -25,27 +25,27 @@ export type HasilValidasi = {
 };
 
 const RENTANG: { kunci: keyof KomposisiBaca; nama: string; min: number; maks: number; satuan: string }[] = [
-  { kunci: "beratKg", nama: "Berat", min: 30, maks: 250, satuan: "kg" },
+  { kunci: "beratKg", nama: "Weight", min: 30, maks: 250, satuan: "kg" },
   { kunci: "bodyFatPct", nama: "Body fat", min: 3, maks: 60, satuan: "%" },
-  { kunci: "muscleMassKg", nama: "Massa otot", min: 15, maks: 120, satuan: "kg" },
+  { kunci: "muscleMassKg", nama: "Muscle mass", min: 15, maks: 120, satuan: "kg" },
   { kunci: "bmi", nama: "BMI", min: 12, maks: 55, satuan: "" },
   { kunci: "visceralFat", nama: "Visceral fat", min: 1, maks: 30, satuan: "" },
-  { kunci: "boneMassKg", nama: "Massa tulang", min: 1, maks: 6, satuan: "kg" },
+  { kunci: "boneMassKg", nama: "Bone mass", min: 1, maks: 6, satuan: "kg" },
   { kunci: "bodyWaterPct", nama: "Body water", min: 30, maks: 75, satuan: "%" },
   { kunci: "bmrKcal", nama: "BMR", min: 900, maks: 3500, satuan: "kcal" },
-  { kunci: "metabolicAge", nama: "Usia metabolik", min: 10, maks: 90, satuan: "" },
+  { kunci: "metabolicAge", nama: "Metabolic age", min: 10, maks: 90, satuan: "" },
 ];
 
 export function validasiKomposisi(d: KomposisiBaca, tinggiCm: number): HasilValidasi {
   const masalah: string[] = [];
   const peringatan: string[] = [];
 
-  if (d.beratKg == null) masalah.push("Berat nggak terbaca.");
+  if (d.beratKg == null) masalah.push("Couldn’t read the weight.");
 
   for (const r of RENTANG) {
     const v = d[r.kunci];
     if (typeof v === "number" && (v < r.min || v > r.maks)) {
-      masalah.push(`${r.nama} ${v}${r.satuan ? " " + r.satuan : ""} di luar rentang wajar (${r.min}-${r.maks}).`);
+      masalah.push(`${r.nama} ${v}${r.satuan ? " " + r.satuan : ""} is outside the normal range (${r.min}-${r.maks}).`);
     }
   }
 
@@ -53,24 +53,24 @@ export function validasiKomposisi(d: KomposisiBaca, tinggiCm: number): HasilVali
   if (d.beratKg != null && d.bmi != null && tinggiCm > 0) {
     const hitung = d.beratKg / (tinggiCm / 100) ** 2;
     if (Math.abs(hitung - d.bmi) > 1.2) {
-      masalah.push(`BMI ${d.bmi} nggak cocok dengan berat ${d.beratKg} kg dan tinggi ${tinggiCm} cm (seharusnya ±${hitung.toFixed(1)}). Kemungkinan ada angka yang tertukar.`);
+      masalah.push(`BMI ${d.bmi} doesn’t match weight ${d.beratKg} kg and height ${tinggiCm} cm (should be about ${hitung.toFixed(1)}). Some numbers may be swapped.`);
     }
   }
 
   if (d.beratKg != null && d.muscleMassKg != null && d.muscleMassKg >= d.beratKg) {
-    masalah.push("Massa otot nggak mungkin lebih besar dari berat badan.");
+    masalah.push("Muscle mass can’t be larger than body weight.");
   }
   if (d.beratKg != null && d.boneMassKg != null && d.boneMassKg > d.beratKg * 0.1) {
-    peringatan.push("Massa tulang kelihatan terlalu besar dibanding berat. Cek lagi.");
+    peringatan.push("Bone mass looks too high for that weight. Check it.");
   }
   if (d.bodyFatPct != null && d.bodyWaterPct != null && d.bodyFatPct + d.bodyWaterPct > 100) {
-    masalah.push("Body fat dan body water kalau dijumlah lebih dari 100%.");
+    masalah.push("Body fat plus body water is over 100%.");
   }
 
   const kosong = RENTANG.filter((r) => r.kunci !== "beratKg" && d[r.kunci] == null).map((r) => r.nama);
-  if (kosong.length > 0) peringatan.push(`Nggak terbaca: ${kosong.join(", ")}.`);
+  if (kosong.length > 0) peringatan.push(`Couldn’t read: ${kosong.join(", ")}.`);
 
-  if (d.tanggal && !/^\d{4}-\d{2}-\d{2}$/.test(d.tanggal)) peringatan.push("Format tanggal nggak jelas, pakai waktu sekarang.");
+  if (d.tanggal && !/^\d{4}-\d{2}-\d{2}$/.test(d.tanggal)) peringatan.push("Unclear date format, using the current time.");
 
   return { masalah, peringatan };
 }

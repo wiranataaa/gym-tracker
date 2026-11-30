@@ -54,11 +54,11 @@ export function parseSetText(input: string): ParsedSets | ParseFailure {
   }
 
   const firstDigit = text.search(/\d/);
-  if (firstDigit <= 0) return { ok: false, reason: "nggak ada nama gerakan atau angka" };
+  if (firstDigit <= 0) return { ok: false, reason: "no exercise name or numbers" };
 
   const exerciseQuery = text.slice(0, firstDigit).trim();
   const rest = text.slice(firstDigit).trim();
-  if (!exerciseQuery) return { ok: false, reason: "nama gerakan kosong" };
+  if (!exerciseQuery) return { ok: false, reason: "missing exercise name" };
 
   let weightKg: number;
   let reps: number[];
@@ -67,21 +67,21 @@ export function parseSetText(input: string): ParsedSets | ParseFailure {
   if (x) {
     weightKg = toNumber(x[1]);
     const count = x[3] ? parseInt(x[3], 10) : 1;
-    if (count < 1 || count > MAX_SETS) return { ok: false, reason: "jumlah set nggak masuk akal" };
+    if (count < 1 || count > MAX_SETS) return { ok: false, reason: "that set count doesn’t make sense" };
     reps = Array.from({ length: count }, () => parseInt(x[2], 10));
   } else {
     const list = rest.match(FORMAT_LIST);
-    if (!list) return { ok: false, reason: "format nggak dikenali" };
+    if (!list) return { ok: false, reason: "unknown format" };
     weightKg = toNumber(list[1]);
     reps = list[2].split(/[\s,]+/).map((r) => parseInt(r, 10));
-    if (reps.length > MAX_SETS) return { ok: false, reason: "jumlah set nggak masuk akal" };
+    if (reps.length > MAX_SETS) return { ok: false, reason: "that set count doesn’t make sense" };
   }
 
   if (!(weightKg >= 0 && weightKg <= MAX_WEIGHT_KG)) {
-    return { ok: false, reason: "beban nggak masuk akal" };
+    return { ok: false, reason: "that weight doesn’t make sense" };
   }
   if (reps.some((r) => !(r >= 1 && r <= MAX_REPS))) {
-    return { ok: false, reason: "reps nggak masuk akal" };
+    return { ok: false, reason: "those reps don’t make sense" };
   }
 
   return { ok: true, exerciseQuery, weightKg, reps, rpe, isWarmup };

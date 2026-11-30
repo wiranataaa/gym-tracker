@@ -1,7 +1,7 @@
 import { isoWeekday } from "../time.ts";
 
 const PANDUAN =
-  "Timbang di gym SEBELUM mulai latihan, pakaian ringan tanpa sepatu, dan usahakan kondisinya sama tiap minggu (biar angkanya bisa dibandingin).";
+  "Weigh at the gym BEFORE training, light clothes, no shoes, and keep the same conditions every week (so the numbers compare).";
 
 export type MasukanPengingat = {
   today: string;
@@ -31,23 +31,23 @@ export function pengingatTimbang(m: MasukanPengingat): { baris: string[]; perlu:
   if (hari === 5) {
     return {
       perlu: true,
-      baris: ["", `⚖️ Hari ini hari terakhir minggu ini dan lo belum timbang. ${PANDUAN}`, "Catat lewat tombol di bawah, atau ketik /timbang 71.4 gym. Minggu sore gua kirim laporan mingguannya."],
+      baris: ["", `⚖️ It’s the last day of the week and you haven’t weighed in. ${PANDUAN}`, "Log it with the button below, or send /weigh 71.4 gym. The weekly report comes Sunday evening."],
     };
   }
   if (hari === 4) {
     return {
       perlu: true,
-      baris: ["", `⚖️ Kalau hari ini sesi latihan terakhir lo minggu ini, sekalian timbang. ${PANDUAN}`, "Catat lewat tombol di bawah, atau ketik /timbang 71.4 gym."],
+      baris: ["", `⚖️ If today is your last session this week, weigh in too. ${PANDUAN}`, "Log it with the button below, or send /weigh 71.4 gym."],
     };
   }
   if (m.sesiSelesaiMingguIni >= m.targetSesi) {
     return {
       perlu: true,
-      baris: ["", `⚖️ Jatah sesi minggu ini udah ${m.sesiSelesaiMingguIni}. Kalau hari ini yang terakhir, sekalian timbang. ${PANDUAN}`],
+      baris: ["", `⚖️ You’ve done ${m.sesiSelesaiMingguIni} sessions this week. If today’s the last one, weigh in too. ${PANDUAN}`],
     };
   }
   if (m.hariSejakTimbang == null) {
-    return { perlu: true, baris: ["", `⚖️ Lo belum pernah timbang di app ini. Mulai minggu ini ya. ${PANDUAN}`] };
+    return { perlu: true, baris: ["", `⚖️ You’ve never weighed in on this app. Start this week. ${PANDUAN}`] };
   }
   return kosong;
 }

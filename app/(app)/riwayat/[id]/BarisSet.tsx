@@ -23,7 +23,7 @@ export function BarisSet({ nomor, set }: Props) {
     setError(null);
     start(async () => {
       const r = await fn();
-      if (!r.ok) setError(r.error ?? "Gagal");
+      if (!r.ok) setError(r.error ?? "Failed");
       else after?.();
     });
   }
@@ -35,7 +35,7 @@ export function BarisSet({ nomor, set }: Props) {
         className="flex w-full items-center justify-between rounded-xl bg-white/5 px-3 py-2.5 text-left active:bg-white/10"
       >
         <span className="text-sm text-slate-400">
-          {set.isWarmup ? "🔥 Pemanasan" : `Set ${nomor}`}
+          {set.isWarmup ? "🔥 Warm-up" : `Set ${nomor}`}
         </span>
         <span>
           {fmtKg(set.weightKg)} kg × {set.reps}
@@ -47,7 +47,7 @@ export function BarisSet({ nomor, set }: Props) {
 
   return (
     <div className="space-y-3 rounded-xl border border-emerald-400/30 bg-black/20 p-3">
-      <Stepper label="Beban" unit="kg" value={weight} step={1} onChange={setWeight} />
+      <Stepper label="Weight" unit="kg" value={weight} step={1} onChange={setWeight} />
       <Stepper label="Reps" value={reps} step={1} min={1} max={100} onChange={(r) => setReps(Math.round(r))} />
       <div className="flex items-center gap-2">
         <span className="text-xs text-slate-400">RPE</span>
@@ -70,26 +70,26 @@ export function BarisSet({ nomor, set }: Props) {
           onClick={() => jalan(() => ubahSet({ setId: set.id, weightKg: weight, reps, rpe }), () => setEdit(false))}
           className="rounded-xl bg-emerald-500 py-3 font-semibold text-emerald-950 disabled:opacity-60"
         >
-          {pending ? "Menyimpan…" : "Simpan"}
+          {pending ? "Saving…" : "Save"}
         </button>
         <button onClick={() => setEdit(false)} className="rounded-xl bg-white/10 py-3">
-          Batal
+          Cancel
         </button>
       </div>
 
       {!confirmDel ? (
         <button onClick={() => setConfirmDel(true)} className="w-full py-1 text-sm text-red-300">
-          Hapus set ini
+          Delete this set
         </button>
       ) : (
         <div className="flex items-center justify-between rounded-xl bg-red-500/10 px-3 py-2">
-          <span className="text-sm">Yakin hapus?</span>
+          <span className="text-sm">Delete for sure?</span>
           <div className="flex gap-2">
             <button disabled={pending} onClick={() => jalan(() => hapusSetRiwayat(set.id))} className="rounded-lg bg-red-500 px-3 py-1.5 text-sm font-semibold text-white">
-              Ya, hapus
+              Yes, delete
             </button>
             <button onClick={() => setConfirmDel(false)} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm">
-              Batal
+              Cancel
             </button>
           </div>
         </div>

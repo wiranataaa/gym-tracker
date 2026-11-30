@@ -91,7 +91,7 @@ export function colekanPagi(m: { today: string; tanggalSelesai: string[]; hariLa
   const sebelum = m.tanggalSelesai.filter((t) => t < m.today).sort();
   const terakhir = sebelum[sebelum.length - 1] ?? null;
   if (!terakhir) {
-    return { level: 1, hariKerjaKosong: 0, hariSejak: null, teks: "Belum ada satu pun sesi tercatat. Sesi pertama itu yang paling susah dan paling penting. Hari ini mulai, versi 30 menit juga kehitung." };
+    return { level: 1, hariKerjaKosong: 0, hariSejak: null, teks: "Not a single session logged. The first one is the hardest and matters most. Start today; even the 30-minute version counts." };
   }
 
   const hariSejak = selisihHari(m.today, terakhir);
@@ -101,12 +101,12 @@ export function colekanPagi(m: { today: string; tanggalSelesai: string[]; hariLa
   }
 
   if (hariSejak >= 7) {
-    const pangkas = hariSejak >= 14 ? "sekitar 80%" : "sekitar 90%";
+    const pangkas = hariSejak >= 14 ? "about 80%" : "about 90%";
     return {
       level: 3,
       hariKerjaKosong: kosong,
       hariSejak,
-      teks: `Udah ${hariSejak} hari nggak gym. Bebannya otomatis dipangkas jadi ${pangkas} dari terakhir, jadi nggak perlu takut balik. Yang berat itu cuma melangkah ke pintu gym. Hari ini langkahin aja, kalau capek pakai versi 30 menit.`,
+      teks: `${hariSejak} days without the gym. Weights are automatically cut to ${pangkas} of last time, so there’s nothing to fear. The only heavy part is walking through the door. Do it today; use the 30-minute version if you’re tired.`,
     };
   }
   if (kosong >= 3) {
@@ -114,7 +114,7 @@ export function colekanPagi(m: { today: string; tanggalSelesai: string[]; hariLa
       level: 2,
       hariKerjaKosong: kosong,
       hariSejak,
-      teks: `${kosong} hari kerja berturut-turut kosong (terakhir gym ${hariSejak} hari lalu). Makin ditunda makin berat mulainya. Hari ini cukup 3 gerakan compound: tap "Lagi capek, versi 30 menit" kalau energi tipis.`,
+      teks: `${kosong} weekdays in a row with nothing (last gym ${hariSejak} days ago). The longer you wait, the harder it gets. Just 3 compound lifts today: tap "Tired? Short version" if you’re low.`,
     };
   }
   if (kosong === 2) {
@@ -122,7 +122,7 @@ export function colekanPagi(m: { today: string; tanggalSelesai: string[]; hariLa
       level: 1,
       hariKerjaKosong: kosong,
       hariSejak,
-      teks: "Udah 2 hari kerja nggak gym. Di titik ini biasanya on-off mulai. Hari ini datang aja, versi 30 menit juga kehitung.",
+      teks: "2 weekdays without the gym. This is where on-off starts. Just show up today; even 30 minutes counts.",
     };
   }
   return { ...TIDAK, hariKerjaKosong: kosong, hariSejak };
@@ -139,20 +139,20 @@ export function colekanMalam(m: { today: string; minggu: Minggu; hariLatihan: nu
   const { selesai, target, butuh, sisaHari, masihBisa } = m.minggu;
 
   if (m.waktuGym === "malam") {
-    const penentu = butuh > 0 && sisaHari === 1 ? " Ini kesempatan terakhir minggu ini." : "";
-    return `🌙 Waktunya gym sesuai rencana lo: malam ini. Minggu ini ${selesai}/${target} sesi.${penentu} Gas, capek? Versi 30 menit juga kehitung.`;
+    const penentu = butuh > 0 && sisaHari === 1 ? " This is your last chance this week." : "";
+    return `🌙 Gym time, like you planned: tonight. This week ${selesai}/${target} sessions.${penentu} Go. Tired? The 30-minute version counts.`;
   }
 
   if (!m.hariLatihan.includes(isoWeekday(m.today)) || butuh <= 0) return null;
 
-  const status = `${m.waktuGym === "pagi" ? "Rencananya pagi tapi belum kejadian. " : ""}Minggu ini baru ${selesai}/${target} sesi.`;
+  const status = `${m.waktuGym === "pagi" ? "You planned the morning and it didn’t happen. " : ""}Only ${selesai}/${target} sessions this week.`;
   if (!masihBisa) {
-    return `Hari ini belum ada sesi tercatat. ${status} Jatah minggu ini udah nggak kekejar, tapi sesi tetap kehitung. Jangan biarin minggunya nol: 30 menit pun lebih baik daripada nggak sama sekali.`;
+    return `No session logged today. ${status} The weekly quota is out of reach, but sessions still count. Don’t let the week end at zero: 30 minutes beats nothing.`;
   }
   if (sisaHari === 1) {
-    return `Hari ini belum ada sesi tercatat dan ini kesempatan terakhir minggu ini. ${status} Kurang ${butuh}. Kalau malam ini rencananya gym, gas. Capek? Versi 30 menit aja.`;
+    return `No session logged today and this is your last chance this week. ${status} ${butuh} to go. If you’re going tonight, go. Tired? Do the 30-minute version.`;
   }
-  return `Hari ini belum ada sesi tercatat. ${status} Kurang ${butuh}, sisa ${sisaHari} hari latihan (termasuk hari ini). Kalau malam ini rencananya gym, gas. Capek? Versi 30 menit aja.`;
+  return `No session logged today. ${status} ${butuh} to go, ${sisaHari} training days left (including today). If you’re going tonight, go. Tired? Do the 30-minute version.`;
 }
 
 const IKON: Record<StatusHari, string> = { selesai: "✅", hari_ini: "👉", lewat: "❌", nanti: "▫️", sebelum: "▫️" };

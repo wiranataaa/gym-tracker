@@ -9,7 +9,7 @@ export function hariLatihanBerikutnya(today: string, hariLatihan: number[]): str
   return addDays(today, 1);
 }
 
-/** "Besok (Jumat)" kalau persis besok, selain itu "Senin, 30 Nov". */
+/** "Tomorrow (Friday)" kalau persis besok, selain itu "Monday, 30 Nov". */
 export function labelKapan(today: string, tanggal: string): string {
-  return tanggal === addDays(today, 1) ? `Besok (${namaHari(tanggal)})` : `${namaHari(tanggal)}, ${tglSingkat(tanggal)}`;
+  return tanggal === addDays(today, 1) ? `Tomorrow (${namaHari(tanggal)})` : `${namaHari(tanggal)}, ${tglSingkat(tanggal)}`;
 }

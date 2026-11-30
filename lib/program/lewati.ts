@@ -44,6 +44,6 @@ export function ubahDilewati(daftar: number[], exerciseId: number, lewati: boole
 
 /** Teks rekap: "Overhead Press: berhenti di 2 dari 3 set" atau "Leg Press: nggak dikerjakan". */
 export function teksDilewati(nama: string, selesai: number, rencana: number | null): string {
-  if (selesai === 0) return `${nama}: nggak dikerjakan`;
-  return rencana != null && rencana > selesai ? `${nama}: berhenti di ${selesai} dari ${rencana} set` : `${nama}: berhenti di ${selesai} set`;
+  if (selesai === 0) return `${nama}: not done`;
+  return rencana != null && rencana > selesai ? `${nama}: stopped at ${selesai} of ${rencana} sets` : `${nama}: stopped at ${selesai} sets`;
 }

@@ -48,18 +48,18 @@ export async function simpanFoto(args: { tanggal: string; sudut: Sudut; bytes: U
 
   const lama = await db().from("progress_photos").select("photo_path").eq("photo_date", args.tanggal).eq("angle", args.sudut).maybeSingle();
   if (lama.error && /progress_photos/.test(lama.error.message) && /does not exist|schema cache/i.test(lama.error.message)) {
-    return { ok: false, error: "Tabel foto progres belum dibuat. Jalankan file supabase/010_foto_progres.sql di Supabase dulu." };
+    return { ok: false, error: "The progress photo table doesn’t exist yet. Run supabase/010_foto_progres.sql in Supabase first." };
   }
 
   const up = await db().storage.from(BUCKET).upload(path, args.bytes, { contentType: args.contentType, upsert: false });
-  if (up.error) return { ok: false, error: "Upload foto gagal, coba lagi." };
+  if (up.error) return { ok: false, error: "Photo upload failed, try again." };
 
   const { error } = await db()
     .from("progress_photos")
     .upsert({ photo_date: args.tanggal, angle: args.sudut, photo_path: path, weight_kg: await beratTerdekat(args.tanggal) }, { onConflict: "photo_date,angle" });
   if (error) {
     await db().storage.from(BUCKET).remove([path]);
-    return { ok: false, error: "Gagal menyimpan foto, coba lagi." };
+    return { ok: false, error: "Couldn’t save the photo, try again." };
   }
   const lamaPath = (lama.data as { photo_path: string } | null)?.photo_path;
   if (lamaPath) await db().storage.from(BUCKET).remove([lamaPath]);

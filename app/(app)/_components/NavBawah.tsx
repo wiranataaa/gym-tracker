@@ -4,11 +4,11 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TAB = [
-  { href: "/", label: "Hari ini", icon: "🏋️" },
-  { href: "/riwayat", label: "Riwayat", icon: "📋" },
-  { href: "/nutrisi", label: "Nutrisi", icon: "🍽️" },
-  { href: "/progres", label: "Progres", icon: "📈" },
-  { href: "/badan", label: "Badan", icon: "⚖️" },
+  { href: "/", label: "Today", icon: "🏋️" },
+  { href: "/riwayat", label: "History", icon: "📋" },
+  { href: "/nutrisi", label: "Nutrition", icon: "🍽️" },
+  { href: "/progres", label: "Progress", icon: "📈" },
+  { href: "/badan", label: "Body", icon: "⚖️" },
 ];
 
 export function NavBawah() {

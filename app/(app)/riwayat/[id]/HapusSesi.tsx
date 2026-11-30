@@ -13,14 +13,14 @@ export function HapusSesi({ id }: { id: number }) {
   if (!confirm) {
     return (
       <button onClick={() => setConfirm(true)} className="w-full rounded-2xl border border-red-400/20 py-3 text-sm text-red-300 active:bg-red-500/10">
-        Hapus seluruh sesi ini
+        Delete this whole session
       </button>
     );
   }
 
   return (
     <div className="space-y-3 rounded-2xl border border-red-400/30 bg-red-500/10 p-4">
-      <p className="text-sm">Semua set di sesi ini ikut terhapus dan nggak bisa dibalikin. Yakin?</p>
+      <p className="text-sm">All sets in this session will be deleted for good. Sure?</p>
       {error && <p className="text-sm text-red-300">{error}</p>}
       <div className="grid grid-cols-2 gap-2">
         <button
@@ -34,10 +34,10 @@ export function HapusSesi({ id }: { id: number }) {
           }
           className="rounded-xl bg-red-500 py-3 font-semibold text-white disabled:opacity-60"
         >
-          {pending ? "Menghapus…" : "Ya, hapus"}
+          {pending ? "Deleting…" : "Yes, delete"}
         </button>
         <button onClick={() => setConfirm(false)} className="rounded-xl bg-white/10 py-3">
-          Batal
+          Cancel
         </button>
       </div>
     </div>

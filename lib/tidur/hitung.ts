@@ -52,14 +52,14 @@ export type WaktuTidur = { sleptAt: string; wokeAt: string; durasiMenit: number 
 export function susunWaktuTidur(tanggalBangun: string, jamTidur: string, jamBangun: string): { ok: true; waktu: WaktuTidur } | { ok: false; error: string } {
   const t = bacaJam(jamTidur);
   const b = bacaJam(jamBangun);
-  if (t == null || b == null) return { ok: false, error: "Jamnya nggak terbaca. Contoh: 23:30 dan 06:00" };
-  if (t === b) return { ok: false, error: "Jam tidur dan jam bangun nggak boleh sama" };
+  if (t == null || b == null) return { ok: false, error: "Couldn’t read those times. Example: 23:30 and 06:00" };
+  if (t === b) return { ok: false, error: "Bedtime and wake time can’t be the same" };
   const tanggalTidur = t > b ? addDays(tanggalBangun, -1) : tanggalBangun;
   const sleptAt = wibIso(tanggalTidur, t);
   const wokeAt = wibIso(tanggalBangun, b);
   const durasiMenit = Math.round((new Date(wokeAt).getTime() - new Date(sleptAt).getTime()) / 60_000);
-  if (durasiMenit < MIN_DURASI_MENIT) return { ok: false, error: "Durasi tidurnya terlalu pendek, cek lagi jamnya" };
-  if (durasiMenit > MAKS_DURASI_MENIT) return { ok: false, error: "Durasi tidurnya lebih dari 16 jam, cek lagi jamnya" };
+  if (durasiMenit < MIN_DURASI_MENIT) return { ok: false, error: "That sleep is too short, check the times" };
+  if (durasiMenit > MAKS_DURASI_MENIT) return { ok: false, error: "That’s more than 16 hours, check the times" };
   return { ok: true, waktu: { sleptAt, wokeAt, durasiMenit } };
 }
 
@@ -82,26 +82,26 @@ export function susunWaktuTidurTanggal(
 ): { ok: true; waktu: WaktuTidur } | { ok: false; error: string } {
   const t = bacaJam(m.jamTidur);
   const b = bacaJam(m.jamBangun);
-  if (t == null || b == null) return { ok: false, error: "Jam tidur dan jam bangunnya diisi dulu" };
-  if (!tanggalSah(m.tanggalTidur) || !tanggalSah(m.tanggalBangun)) return { ok: false, error: "Tanggal tidur dan tanggal bangunnya diisi dulu" };
+  if (t == null || b == null) return { ok: false, error: "Fill in bedtime and wake time first" };
+  if (!tanggalSah(m.tanggalTidur) || !tanggalSah(m.tanggalBangun)) return { ok: false, error: "Fill in both dates first" };
   const sleptAt = wibIso(m.tanggalTidur, t);
   const wokeAt = wibIso(m.tanggalBangun, b);
   const durasiMenit = Math.round((new Date(wokeAt).getTime() - new Date(sleptAt).getTime()) / 60_000);
-  if (durasiMenit <= 0) return { ok: false, error: "Waktu bangun harus sesudah waktu tidur. Cek tanggalnya." };
-  if (durasiMenit < MIN_DURASI_MENIT) return { ok: false, error: "Durasi tidurnya terlalu pendek, cek lagi tanggal dan jamnya" };
-  if (durasiMenit > MAKS_DURASI_MENIT) return { ok: false, error: "Durasi tidurnya lebih dari 16 jam, cek lagi tanggalnya" };
-  if (new Date(wokeAt).getTime() > sekarang.getTime() + 5 * 60_000) return { ok: false, error: "Waktu bangunnya belum kejadian. Cek tanggal dan jam bangun." };
+  if (durasiMenit <= 0) return { ok: false, error: "Wake time must be after bedtime. Check the dates." };
+  if (durasiMenit < MIN_DURASI_MENIT) return { ok: false, error: "That sleep is too short, check the dates and times" };
+  if (durasiMenit > MAKS_DURASI_MENIT) return { ok: false, error: "That’s more than 16 hours, check the dates" };
+  if (new Date(wokeAt).getTime() > sekarang.getTime() + 5 * 60_000) return { ok: false, error: "That wake time hasn’t happened yet. Check the wake date and time." };
   return { ok: true, waktu: { sleptAt, wokeAt, durasiMenit } };
 }
 
 /** Waktu mulai tidur ("mau tidur"): nggak boleh jauh di depan, dan nggak lebih lama dari batas durasi. */
 export function susunMulaiTidur(tanggal: string, jam: string, sekarang: Date = new Date()): { ok: true; sleptAt: string } | { ok: false; error: string } {
   const t = bacaJam(jam);
-  if (t == null || !tanggalSah(tanggal)) return { ok: false, error: "Tanggal dan jam mulai tidurnya diisi dulu" };
+  if (t == null || !tanggalSah(tanggal)) return { ok: false, error: "Fill in the bedtime date and time first" };
   const sleptAt = wibIso(tanggal, t);
   const selisihMenit = (sekarang.getTime() - new Date(sleptAt).getTime()) / 60_000;
-  if (selisihMenit < -60) return { ok: false, error: "Jam tidurnya masih lebih dari sejam lagi. Catat pas udah mau tidur." };
-  if (selisihMenit > MAKS_DURASI_MENIT) return { ok: false, error: "Itu udah lebih dari 16 jam lalu. Kalau udah bangun, pakai catat manual." };
+  if (selisihMenit < -60) return { ok: false, error: "That bedtime is more than an hour away. Log it when you’re about to sleep." };
+  if (selisihMenit > MAKS_DURASI_MENIT) return { ok: false, error: "That was more than 16 hours ago. If you’re already up, log it manually." };
   return { ok: true, sleptAt };
 }
 
@@ -129,12 +129,12 @@ export function totalPerHari(sesi: { tanggalBangun: string; durasiMenit: number 
   return m;
 }
 
-/** 390 -> "6 jam 30 menit"; 420 -> "7 jam" */
+/** 390 -> "6h 30m"; 420 -> "7h" */
 export function fmtDurasi(menit: number): string {
   const j = Math.floor(menit / 60);
   const m = menit % 60;
-  if (j === 0) return `${m} menit`;
-  return m === 0 ? `${j} jam` : `${j} jam ${m} menit`;
+  if (j === 0) return `${m}m`;
+  return m === 0 ? `${j}h` : `${j}h ${m}m`;
 }
 
 export const jamDesimal = (menit: number) => Math.round((menit / 60) * 10) / 10;
@@ -143,14 +143,14 @@ export type NilaiTidur = { level: "kurang" | "pas" | "cukup"; label: string };
 
 /** Cukup = >= target (7 jam); pas = 6-7 jam; kurang = < 6 jam. */
 export function nilaiTidur(menit: number, targetJam = TARGET_TIDUR_JAM): NilaiTidur {
-  if (menit >= targetJam * 60) return { level: "cukup", label: "Cukup" };
-  if (menit >= (targetJam - 1) * 60) return { level: "pas", label: "Agak kurang" };
-  return { level: "kurang", label: "Kurang" };
+  if (menit >= targetJam * 60) return { level: "cukup", label: "Enough" };
+  if (menit >= (targetJam - 1) * 60) return { level: "pas", label: "A bit short" };
+  return { level: "kurang", label: "Too little" };
 }
 
 export type TebakanTidur = { jamTidur: string; jamBangun: string; catatan: string };
 
-const KATA_SAMBUNG = new Set(["jam", "tidur", "bangun", "sampai", "s/d", "sd", "-", "–", "→", "ke", "dan", "lalu", "terus", "pukul", "wib"]);
+const KATA_SAMBUNG = new Set(["jam", "tidur", "bangun", "sampai", "s/d", "sd", "-", "–", "→", "ke", "dan", "lalu", "terus", "pukul", "wib", "sleep", "slept", "bed", "from", "to", "until", "till", "woke", "wake", "up", "at", "and"]);
 
 /**
  * Baca argumen /tidur: "23:30 6:00 nyenyak banget" -> tidur 23:30, bangun 06:00, catatan "nyenyak banget".

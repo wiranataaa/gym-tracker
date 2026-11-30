@@ -17,7 +17,7 @@ type Props = {
 const W = 320;
 const H = 200;
 const PAD = { l: 38, r: 12, t: 14, b: 26 };
-const fmt = (n: number) => String(Math.round(n * 10) / 10).replace(".", ",");
+const fmt = (n: number) => String(Math.round(n * 10) / 10);
 
 // Titik = timbangan harian, garis hijau = rata-rata 7 hari, garis putus-putus = jalur menuju target.
 export function GrafikBerat({ harian, rata7, targetKg, targetDate, hariIni }: Props) {
@@ -91,7 +91,7 @@ export function GrafikBerat({ harian, rata7, targetKg, targetDate, hariIni }: Pr
             }}
             className={`rounded-full px-3.5 py-1.5 text-sm ${mode === m ? "bg-emerald-500 font-semibold text-emerald-950" : "bg-white/10"}`}
           >
-            {m === "30hari" ? "30 hari" : "Menuju target"}
+            {m === "30hari" ? "30 days" : "To goal"}
           </button>
         ))}
       </div>
@@ -101,10 +101,10 @@ export function GrafikBerat({ harian, rata7, targetKg, targetDate, hariIni }: Pr
           <>
             <span className="text-slate-400">{tglSingkat(dipilih.date)}: </span>
             <span className="font-semibold">{fmt(dipilih.weightKg)} kg</span>
-            {avgDipilih && <span className="text-slate-400"> · rata-rata 7 hari {fmt(avgDipilih.weightKg)} kg</span>}
+            {avgDipilih && <span className="text-slate-400"> · 7-day average {fmt(avgDipilih.weightKg)} kg</span>}
           </>
         ) : (
-          <span className="text-slate-500">Belum ada timbangan di rentang ini</span>
+          <span className="text-slate-500">No weigh-ins in this range</span>
         )}
       </p>
 
@@ -158,15 +158,15 @@ export function GrafikBerat({ harian, rata7, targetKg, targetDate, hariIni }: Pr
       <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-400">
         <span>
           <span className="mr-1 inline-block h-2 w-2 rounded-full bg-slate-400" />
-          Timbangan harian
+          Daily weigh-ins
         </span>
         <span>
           <span className="mr-1 inline-block h-1 w-3 rounded bg-emerald-400" />
-          Rata-rata 7 hari
+          7-day average
         </span>
         <span>
           <span className="mr-1 inline-block h-0.5 w-3 border-t-2 border-dashed border-amber-400" />
-          Jalur ke target
+          Path to goal
         </span>
       </div>
     </div>

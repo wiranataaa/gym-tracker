@@ -16,10 +16,10 @@ export async function unggahFotoProgres(formData: FormData): Promise<Hasil> {
   await requireOwner();
   const file = formData.get("foto");
   const sudut = formData.get("sudut");
-  if (!(file instanceof File)) return { ok: false, error: "Pilih fotonya dulu." };
-  if (!sudutValid(sudut)) return { ok: false, error: "Sudut foto nggak valid." };
-  if (!TIPE.includes(file.type)) return { ok: false, error: "Format harus JPG, PNG, atau WebP." };
-  if (file.size > MAKS_BYTE) return { ok: false, error: "Fotonya kebesaran (maks 4 MB)." };
+  if (!(file instanceof File)) return { ok: false, error: "Pick a photo first." };
+  if (!sudutValid(sudut)) return { ok: false, error: "Invalid photo angle." };
+  if (!TIPE.includes(file.type)) return { ok: false, error: "Use a JPG, PNG, or WebP image." };
+  if (file.size > MAKS_BYTE) return { ok: false, error: "Photo is too big (4 MB max)." };
 
   const r = await simpanFoto({ tanggal: todayWIB(), sudut, bytes: new Uint8Array(await file.arrayBuffer()), contentType: file.type });
   if (r.ok) revalidatePath("/badan");
@@ -28,7 +28,7 @@ export async function unggahFotoProgres(formData: FormData): Promise<Hasil> {
 
 export async function hapusFotoProgres(id: number): Promise<Hasil> {
   await requireOwner();
-  if (!Number.isInteger(id) || id <= 0) return { ok: false, error: "Foto nggak valid." };
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, error: "Invalid photo." };
   await hapusFoto(id);
   revalidatePath("/badan");
   return { ok: true };

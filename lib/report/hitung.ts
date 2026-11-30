@@ -71,25 +71,25 @@ export function sesuaikanKalori(args: {
   const { kcalSekarang, lajuMingguIni: now, lajuMingguLalu: prev, ramadan } = args;
   const tetap = (alasan: string): Penyesuaian => ({ kcalBaru: kcalSekarang, berubah: false, alasan });
 
-  if (ramadan) return tetap("Mode Ramadan aktif: target dijaga, nggak diubah otomatis.");
-  if (now == null) return tetap("Data timbangan belum cukup (butuh rata-rata 7 hari di dua minggu berturut-turut).");
+  if (ramadan) return tetap("Ramadan mode is on: the target is held, no auto-adjustment.");
+  if (now == null) return tetap("Not enough weigh-ins yet (needs a 7-day average in two consecutive weeks).");
 
   if (now > 0.5) {
     const baru = Math.max(KCAL_MIN, kcalSekarang - LANGKAH_KCAL);
     return baru === kcalSekarang
-      ? tetap("Naik terlalu cepat, tapi target sudah di batas bawah aman.")
-      : { kcalBaru: baru, berubah: true, alasan: `Berat naik ${String(now).replace(".", ",")} kg minggu ini (di atas 0,5). Target turun ${LANGKAH_KCAL} kcal supaya lebih banyak jadi otot, bukan lemak.` };
+      ? tetap("Gaining too fast, but the target is already at the safe minimum.")
+      : { kcalBaru: baru, berubah: true, alasan: `Up ${now} kg this week (above 0.5). Target drops ${LANGKAH_KCAL} kcal so more of it is muscle, not fat.` };
   }
 
   if (now < 0.2 && prev != null && prev < 0.2) {
     const baru = Math.min(KCAL_MAKS, kcalSekarang + LANGKAH_KCAL);
     return baru === kcalSekarang
-      ? tetap("Naiknya lambat, tapi target sudah di batas atas aman.")
-      : { kcalBaru: baru, berubah: true, alasan: `Berat naik di bawah 0,2 kg/minggu selama 2 minggu berturut-turut (${String(prev).replace(".", ",")} dan ${String(now).replace(".", ",")}). Target naik ${LANGKAH_KCAL} kcal.` };
+      ? tetap("Gaining slowly, but the target is already at the safe maximum.")
+      : { kcalBaru: baru, berubah: true, alasan: `Gain below 0.2 kg/week for 2 weeks in a row (${prev} and ${now}). Target goes up ${LANGKAH_KCAL} kcal.` };
   }
 
-  if (now < 0.2) return tetap(`Naik ${String(now).replace(".", ",")} kg minggu ini, di bawah 0,2. Kalau minggu depan masih lambat, target naik ${LANGKAH_KCAL} kcal.`);
-  return tetap(`Laju ${String(now).replace(".", ",")} kg/minggu masih di rentang 0,2-0,5. Target tetap.`);
+  if (now < 0.2) return tetap(`Up ${now} kg this week, below 0.2. If next week is slow too, the target goes up ${LANGKAH_KCAL} kcal.`);
+  return tetap(`Pace of ${now} kg/week is within 0.2-0.5. Target stays.`);
 }
 
 /**

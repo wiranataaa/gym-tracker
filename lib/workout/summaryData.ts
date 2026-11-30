@@ -1,3 +1,4 @@
+import { namaOtot } from "../label.ts";
 import { bandingkan, setTerbaik, type Banding } from "../program/compare.ts";
 import { detectPR, estimate1RM } from "../program/pr.ts";
 import { nextProgramDay } from "../program/queue.ts";
@@ -73,7 +74,7 @@ const r0 = (n: number) => Math.round(n);
 function volumePerOtot(sets: { exerciseId: number; weightKg: number; reps: number }[], grup: Map<number, string>): Map<string, number> {
   const m = new Map<string, number>();
   for (const s of sets) {
-    const g = grup.get(s.exerciseId) ?? "Lainnya";
+    const g = grup.get(s.exerciseId) ?? "Other";
     m.set(g, (m.get(g) ?? 0) + s.weightKg * s.reps);
   }
   return m;
@@ -90,7 +91,7 @@ export async function buildSummaryInput(sessionId: number): Promise<SummaryInput
     loadProgram(),
     loadRecentSessions(),
   ]);
-  const grup = new Map(exercises.map((e) => [e.id, e.muscle_group]));
+  const grup = new Map(exercises.map((e) => [e.id, namaOtot(e.muscle_group)]));
 
   const kerja = detail.exercises.map((e) => ({ ...e, sets: e.sets.filter((s) => !s.isWarmup) })).filter((e) => e.sets.length > 0);
   const history = await getHistory(kerja.map((e) => e.exerciseId), detail.date);
@@ -176,11 +177,11 @@ export async function buildSummaryInput(sessionId: number): Promise<SummaryInput
   }
 
   const dilewati = (await getSkipped(sessionId)).map((id) => ({
-    nama: exercises.find((e) => e.id === id)?.name ?? "Gerakan",
+    nama: exercises.find((e) => e.id === id)?.name ?? "Exercise",
     set_dikerjakan: kerja.find((e) => e.exerciseId === id)?.sets.length ?? 0,
   }));
 
-  const namaGerakan = (id: number) => exercises.find((e) => e.id === id)?.name ?? "Gerakan";
+  const namaGerakan = (id: number) => exercises.find((e) => e.id === id)?.name ?? "Exercise";
   const diganti = (await getSwaps(sessionId)).map((g) => ({ dari: namaGerakan(g.dari), ke: namaGerakan(g.ke) }));
 
   const besokTanggal = addDays(detail.date, 1);

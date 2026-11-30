@@ -16,9 +16,9 @@ export type HasilBacaApp = ({ ok: true; data: KomposisiBaca; catatan: string } &
 export async function bacaTanitaApp(formData: FormData): Promise<HasilBacaApp> {
   await requireOwner();
   const file = formData.get("foto");
-  if (!(file instanceof File)) return { ok: false, error: "Pilih fotonya dulu." };
-  if (!(TIPE as readonly string[]).includes(file.type)) return { ok: false, error: "Format harus JPG, PNG, atau WebP." };
-  if (file.size > MAKS_BYTE) return { ok: false, error: "Fotonya kebesaran (maks 4 MB)." };
+  if (!(file instanceof File)) return { ok: false, error: "Pick a photo first." };
+  if (!(TIPE as readonly string[]).includes(file.type)) return { ok: false, error: "Use a JPG, PNG, or WebP image." };
+  if (file.size > MAKS_BYTE) return { ok: false, error: "Photo is too big (4 MB max)." };
 
   const bytes = Buffer.from(await file.arrayBuffer());
   const hasil = await bacaTanita(bytes.toString("base64"), file.type as (typeof TIPE)[number]);
@@ -31,7 +31,7 @@ export async function bacaTanitaApp(formData: FormData): Promise<HasilBacaApp> {
 /** Simpan hasil yang sudah dicek (dan mungkin dikoreksi) di app. Masalah serius menahan penyimpanan. */
 export async function simpanTanitaApp(input: { data: KomposisiBaca; kondisi: Kondisi }): Promise<{ ok: true; duplikat: boolean } | { ok: false; error: string }> {
   await requireOwner();
-  if (!KONDISI_VALID.includes(input.kondisi)) return { ok: false, error: "Kondisi timbang nggak valid" };
+  if (!KONDISI_VALID.includes(input.kondisi)) return { ok: false, error: "Invalid weigh-in condition" };
   const v = validasiKomposisi(input.data, await tinggiCm());
   if (v.masalah.length > 0) return { ok: false, error: v.masalah.join(" ") };
 

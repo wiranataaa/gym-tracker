@@ -10,7 +10,7 @@ test("kardio dasar 20 menit kalau laju berat normal atau belum ada data", () => 
 test("berat naik cepat: hari beban tetap mentok 20 menit (muat 1 jam) dengan saran jalan kaki; hari recovery ditambah", () => {
   const k = rekomendasiKardio({ mode: "normal", lajuBeratKg: 0.7 });
   assert.equal(k.menit, 20);
-  assert.match(k.alasan, /jalan kaki/);
+  assert.match(k.alasan, /add walking/);
   assert.equal(rekomendasiKardio({ mode: "normal", recovery: true, lajuBeratKg: 0.7 }).menit, 45);
 });
 
@@ -42,7 +42,7 @@ test("selalu kelipatan 5 dan di dalam batas", () => {
 
 test("deskripsi menyebut menit, incline, dan kecepatan", () => {
   const k = rekomendasiKardio({ mode: "normal", lajuBeratKg: null });
-  assert.match(k.deskripsi, /20 menit/);
+  assert.match(k.deskripsi, /20 min/);
   assert.match(k.deskripsi, /incline/);
-  assert.match(k.deskripsi, /km\/jam/);
+  assert.match(k.deskripsi, /km\/h/);
 });

@@ -69,11 +69,11 @@ test("susunWaktuTidurTanggal: tidur kemarin malam", () => {
 
 test("susunWaktuTidurTanggal: menolak tanggal terbalik, selisih sehari, dan bangun di masa depan", () => {
   const terbalik = susun("2026-11-27", "23:00", "2026-11-27", "05:30");
-  assert.ok(!terbalik.ok && /sesudah/.test(terbalik.error));
+  assert.ok(!terbalik.ok && /after bedtime/.test(terbalik.error));
   const kepanjangan = susun("2026-11-25", "23:00", "2026-11-27", "05:30");
-  assert.ok(!kepanjangan.ok && /16 jam/.test(kepanjangan.error));
+  assert.ok(!kepanjangan.ok && /16 hours/.test(kepanjangan.error));
   const depan = susun("2026-11-27", "00:00", "2026-11-27", "10:00");
-  assert.ok(!depan.ok && /belum kejadian/.test(depan.error));
+  assert.ok(!depan.ok && /hasn’t happened yet/.test(depan.error));
 });
 
 test("susunWaktuTidurTanggal: menolak isian kosong atau tanggal ngawur", () => {
@@ -138,9 +138,9 @@ test("jamWIB mengubah waktu ISO jadi jam WIB", () => {
 });
 
 test("fmtDurasi", () => {
-  assert.equal(fmtDurasi(390), "6 jam 30 menit");
-  assert.equal(fmtDurasi(420), "7 jam");
-  assert.equal(fmtDurasi(45), "45 menit");
+  assert.equal(fmtDurasi(390), "6h 30m");
+  assert.equal(fmtDurasi(420), "7h");
+  assert.equal(fmtDurasi(45), "45m");
 });
 
 test("nilaiTidur: batas 7 jam dan 6 jam", () => {

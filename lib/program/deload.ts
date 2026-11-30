@@ -41,14 +41,14 @@ export function deteksiDeload(args: {
   if (acuan) {
     const minggu = (toDay(args.today) - toDay(acuan)) / 7;
     if (minggu >= MINGGU_SEBELUM_DELOAD && args.sesiSejakAcuan >= MIN_SESI_KONSISTEN) {
-      alasan.push(`Udah ±${Math.floor(minggu)} minggu latihan (${args.sesiSejakAcuan} sesi) sejak deload terakhir / mulai. Tubuh perlu minggu ringan buat pulih.`);
+      alasan.push(`About ${Math.floor(minggu)} weeks of training (${args.sesiSejakAcuan} sessions) since the last deload / start. Your body needs a light week to recover.`);
     }
   }
 
   const dipantau = args.riwayat.filter((r) => r.e1rm.length >= 3);
   const turun = dipantau.filter((r) => turunBerturut(r.e1rm));
   if (turun.length >= MIN_GERAKAN_TURUN && turun.length / Math.max(1, dipantau.length) >= 0.4) {
-    alasan.push(`Performa turun 2 sesi berturut-turut di ${turun.length} gerakan (${turun.map((t) => t.nama).join(", ")}). Itu tanda kelelahan numpuk.`);
+    alasan.push(`Performance dropped 2 sessions in a row on ${turun.length} exercises (${turun.map((t) => t.nama).join(", ")}). That’s a sign of accumulated fatigue.`);
   }
 
   return { perlu: alasan.length > 0, alasan };
@@ -61,4 +61,4 @@ export function setDeload(sets: number): number {
 }
 
 export const PANDUAN_DELOAD =
-  "Minggu deload: set dikurangi ±40%, beban sama (atau turun ~10% kalau lagi capek banget), dan berhenti 3-4 rep sebelum gagal. Kardio ringan aja. Tujuannya pulih, bukan ngejar angka.";
+  "Deload week: about 40% fewer sets, same weight (or ~10% lower if you’re wrecked), and stop 3-4 reps before failure. Keep cardio light. The goal is recovery, not numbers.";

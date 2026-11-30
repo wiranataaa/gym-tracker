@@ -11,9 +11,9 @@ import { logUsage } from "./usage.ts";
 export const MODEL = "claude-sonnet-5-5";
 
 const Hasil = z.object({
-  terbaca: z.boolean().describe("false kalau gambar ini bukan layar hasil timbangan komposisi badan Tanita"),
-  tanggal: z.string().describe("Tanggal di bagian atas layar format YYYY-MM-DD, atau string kosong kalau nggak ada"),
-  jam: z.string().describe("Jam di kolom Time format HH:MM, atau string kosong"),
+  terbaca: z.boolean().describe("false if this image is not a Tanita body composition result screen"),
+  tanggal: z.string().describe("Date at the top of the screen as YYYY-MM-DD, or empty string if none"),
+  jam: z.string().describe("Time in the Time row as HH:MM, or empty string"),
   berat_kg: z.number().nullable(),
   body_fat_pct: z.number().nullable(),
   muscle_mass_kg: z.number().nullable(),
@@ -25,20 +25,20 @@ const Hasil = z.object({
   body_water_pct: z.number().nullable(),
   bmr_kcal: z.number().nullable(),
   metabolic_age: z.number().nullable(),
-  catatan: z.string().describe("Hal yang meragukan saat membaca (angka buram, terpotong, dll), atau string kosong"),
+  catatan: z.string().describe("Anything doubtful while reading (blurry or cut-off numbers, etc.), in English, or empty string"),
 });
 
 export type HasilBacaTanita = { ok: true; data: KomposisiBaca; catatan: string } | { ok: false; reason: string };
 
-const SYSTEM = `Kamu membaca screenshot atau foto layar HP yang menampilkan hasil timbangan Tanita RD-953AS (halaman "Body Comp" di app Tanita). Tugasmu hanya menyalin angka, tanpa menilai.
+const SYSTEM = `You read a phone screenshot or photo showing a Tanita RD-953AS scale result (the "Body Comp" page in the Tanita app). Your only job is to copy the numbers, not to judge them.
 
-PENTING — layar app ini MENAMPILKAN NILAI BERGESER SATU BARIS KE BAWAH dari label-nya. Label ada di sisi kiri dan nilai di sisi kanan, tapi nilai sebuah label muncul sejajar dengan label di BAWAHNYA. Jadi JANGAN mencocokkan angka dengan label yang sejajar. Cara yang benar: baca semua NILAI di kolom kanan dari atas ke bawah, lalu petakan berurutan ke daftar metrik berikut:
+IMPORTANT: this app screen DISPLAYS VALUES SHIFTED ONE ROW DOWN from their labels. Labels are on the left and values on the right, but a label's value appears level with the label BELOW it. So do NOT pair a number with the label on the same row. Correct method: read all VALUES in the right column from top to bottom, then map them in order to this metric list:
 
-1. Time (jam, mis. 17:52)
+1. Time (e.g. 17:52)
 2. Weight (kg)
 3. Body Fat %
 4. Muscle Mass (kg)
-5. Muscle Score (angka kecil, sering 0)
+5. Muscle Score (small number, often 0)
 6. BMI
 7. Muscle Quality
 8. Visc. Fat Lv (visceral fat)
@@ -47,7 +47,7 @@ PENTING — layar app ini MENAMPILKAN NILAI BERGESER SATU BARIS KE BAWAH dari la
 11. BMR (kcal)
 12. Metabolic Age (age)
 
-Satuan membantu memastikan urutan: nilai ke-2 berakhiran kg (berat), ke-3 berakhiran %, ke-4 berakhiran kg, ke-9 berakhiran kg, ke-10 berakhiran %, ke-11 kcal, ke-12 age. Lencana kecil berwarna (Healthy, Average, dst.) hanya penilaian, abaikan. Kalau sebuah nilai benar-benar nggak terbaca, isi null jangan menebak. Kalau gambar bukan layar Tanita, set terbaca=false.`;
+Units help confirm the order: value 2 ends in kg (weight), 3 in %, 4 in kg, 9 in kg, 10 in %, 11 kcal, 12 age. The small colored badges (Healthy, Average, etc.) are only ratings, ignore them. If a value truly can't be read, use null; don't guess. If the image isn't a Tanita screen, set terbaca=false.`;
 
 const nilai = (n: number | null): number | null => (n == null || !Number.isFinite(n) ? null : n);
 
@@ -64,17 +64,17 @@ export async function bacaTanita(base64: string, mediaType: ImageType): Promise<
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
-            { type: "text", text: "Baca hasil timbangan Tanita di gambar ini." },
+            { type: "text", text: "Read the Tanita scale result in this image." },
           ],
         },
       ],
     });
     await logUsage("tanita_foto", MODEL, response.usage.input_tokens, response.usage.output_tokens);
 
-    if (response.stop_reason === "refusal") return { ok: false, reason: "AI menolak memproses gambar ini." };
-    if (!response.parsed_output) return { ok: false, reason: "Jawaban AI nggak bisa dibaca. Coba lagi." };
+    if (response.stop_reason === "refusal") return { ok: false, reason: "The AI refused this image." };
+    if (!response.parsed_output) return { ok: false, reason: "Couldn’t read the AI answer. Try again." };
     const h = response.parsed_output;
-    if (!h.terbaca) return { ok: false, reason: "Itu kayaknya bukan layar hasil timbangan Tanita. Kirim screenshot halaman Body Comp." };
+    if (!h.terbaca) return { ok: false, reason: "That doesn’t look like a Tanita result screen. Send a screenshot of the Body Comp page." };
 
     return {
       ok: true,
@@ -96,13 +96,13 @@ export async function bacaTanita(base64: string, mediaType: ImageType): Promise<
       },
     };
   } catch (err) {
-    if (err instanceof Anthropic.RateLimitError) return { ok: false, reason: "AI lagi kena batas request. Coba lagi sebentar." };
+    if (err instanceof Anthropic.RateLimitError) return { ok: false, reason: "The AI hit its request limit. Try again shortly." };
     if (err instanceof Anthropic.APIError) {
-      if (/credit|balance/i.test(err.message)) return { ok: false, reason: "Saldo kredit Anthropic habis. Isi ulang di Console." };
+      if (/credit|balance/i.test(err.message)) return { ok: false, reason: "Out of Anthropic credit. Top up in the Console." };
       console.error("Tanita API error:", err.status, err.message);
     } else {
       console.error("Tanita error:", err);
     }
-    return { ok: false, reason: "AI lagi error. Coba lagi sebentar." };
+    return { ok: false, reason: "The AI had an error. Try again shortly." };
   }
 }

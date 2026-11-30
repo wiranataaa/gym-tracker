@@ -69,9 +69,9 @@ export async function simpanPengaturanDb(p: Pengaturan): Promise<void> {
 }
 
 const LABEL_FITUR: Record<string, string> = {
-  nutrisi_foto: "Baca foto makanan",
-  nutrisi_teks: "Hitung makanan dari teks",
-  kesimpulan_harian: "Kesimpulan latihan",
+  nutrisi_foto: "Food photo reading",
+  nutrisi_teks: "Food text estimate",
+  kesimpulan_harian: "Workout summary",
 };
 
 export type BiayaFitur = { fitur: string; label: string; panggilan: number; tokenMasuk: number; tokenKeluar: number; usd: number };

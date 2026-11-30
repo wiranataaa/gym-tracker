@@ -12,6 +12,6 @@ export function bacaWaktuGym(plan: unknown): WaktuGym | null {
 }
 
 export const PESAN_WAKTU: Record<WaktuGym, string> = {
-  pagi: "☀️ Oke, gym pagi ini.",
-  malam: "🌙 Oke, gym malam ini. Sekitar jam 19.00 gua ingetin di Telegram. Usahain beres ±2 jam sebelum tidur biar jam tidur nggak keganggu lagi.",
+  pagi: "☀️ Got it, training this morning.",
+  malam: "🌙 Got it, training tonight. I’ll remind you on Telegram around 19:00. Try to finish about 2 hours before bed so your sleep doesn’t suffer again.",
 };

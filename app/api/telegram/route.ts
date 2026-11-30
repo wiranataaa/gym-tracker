@@ -76,7 +76,7 @@ export async function POST(request: Request) {
       }
     } catch (err) {
       console.error("Error handler bot:", err);
-      await sendMessage(chatId, "Waduh, ada error di sisi gua 😅 Coba lagi sebentar. Kalau berulang, kabarin Claude Code.");
+      await sendMessage(chatId, "Oops, something broke on my end 😅 Try again in a bit. If it keeps happening, tell Claude Code.");
     }
   });
 

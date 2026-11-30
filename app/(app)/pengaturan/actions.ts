@@ -20,7 +20,7 @@ export async function mulaiDeloadApp(): Promise<Result> {
   try {
     await mulaiDeload(todayWIB());
   } catch {
-    return { ok: false, error: "Gagal. Kemungkinan migrasi database 008 belum dijalankan." };
+    return { ok: false, error: "Failed. Database migration 008 may not have been run." };
   }
   for (const path of ["/", "/pengaturan"]) revalidatePath(path);
   return { ok: true };
@@ -31,7 +31,7 @@ export async function akhiriDeloadApp(): Promise<Result> {
   try {
     await akhiriDeload();
   } catch {
-    return { ok: false, error: "Gagal. Kemungkinan migrasi database 008 belum dijalankan." };
+    return { ok: false, error: "Failed. Database migration 008 may not have been run." };
   }
   for (const path of ["/", "/pengaturan"]) revalidatePath(path);
   return { ok: true };
@@ -40,16 +40,16 @@ export async function akhiriDeloadApp(): Promise<Result> {
 export async function simpanPengaturan(p: Pengaturan): Promise<Result> {
   await requireOwner();
 
-  if (!dalam(p.targetKcal, 1800, 4500)) return { ok: false, error: "Target kalori harus 1.800-4.500" };
-  if (!dalam(p.kcalMaintenance, 1800, 4500)) return { ok: false, error: "Kalori maintenance harus 1.800-4.500" };
-  if (!dalam(p.targetProteinG, 60, 300)) return { ok: false, error: "Target protein harus 60-300 g" };
-  if (!Number.isInteger(p.sessionsPerWeek) || p.sessionsPerWeek < 1 || p.sessionsPerWeek > 7) return { ok: false, error: "Sesi per minggu harus 1-7" };
-  if (!dalam(p.targetWeightKg, 40, 150) || !dalam(p.stretchTargetKg, 40, 150)) return { ok: false, error: "Target berat harus 40-150 kg" };
-  if (p.stretchTargetKg < p.targetWeightKg) return { ok: false, error: "Target lanjutan nggak boleh lebih kecil dari target utama" };
-  if (!["auto", "on", "off"].includes(p.ramadanOverride)) return { ok: false, error: "Pilihan mode Ramadan nggak valid" };
-  if (!TANGGAL.test(p.ramadanStart) || !TANGGAL.test(p.lebaranDate)) return { ok: false, error: "Tanggal nggak valid" };
+  if (!dalam(p.targetKcal, 1800, 4500)) return { ok: false, error: "Calorie target must be 1,800-4,500" };
+  if (!dalam(p.kcalMaintenance, 1800, 4500)) return { ok: false, error: "Maintenance calories must be 1,800-4,500" };
+  if (!dalam(p.targetProteinG, 60, 300)) return { ok: false, error: "Protein target must be 60-300 g" };
+  if (!Number.isInteger(p.sessionsPerWeek) || p.sessionsPerWeek < 1 || p.sessionsPerWeek > 7) return { ok: false, error: "Sessions per week must be 1-7" };
+  if (!dalam(p.targetWeightKg, 40, 150) || !dalam(p.stretchTargetKg, 40, 150)) return { ok: false, error: "Goal weight must be 40-150 kg" };
+  if (p.stretchTargetKg < p.targetWeightKg) return { ok: false, error: "The next goal can’t be lower than the main goal" };
+  if (!["auto", "on", "off"].includes(p.ramadanOverride)) return { ok: false, error: "Invalid Ramadan mode" };
+  if (!TANGGAL.test(p.ramadanStart) || !TANGGAL.test(p.lebaranDate)) return { ok: false, error: "Invalid date" };
   const lama = selisihHari(p.ramadanStart, p.lebaranDate);
-  if (lama < 28 || lama > 32) return { ok: false, error: "Jarak awal puasa ke Lebaran harusnya 29-30 hari. Cek lagi tanggalnya." };
+  if (lama < 28 || lama > 32) return { ok: false, error: "The first fasting day to Eid should be 29-30 days. Check the dates." };
 
   await simpanPengaturanDb({
     ...p,

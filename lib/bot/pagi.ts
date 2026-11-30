@@ -39,40 +39,40 @@ export async function pesanPagi(ctx: Ctx): Promise<void> {
   ]);
   const sKemarin = sesi.filter((s) => s.date === kemarin && s.status === "selesai" && s.totalSets > 0);
 
-  const lines: string[] = [`☀️ Selamat pagi, Nata! ${namaHari(today)}, ${tglLengkap(today)}`, "", `🔥 ${kutipanHariIni(today)}`, ""];
+  const lines: string[] = [`☀️ Good morning, Nata! ${namaHari(today)}, ${tglLengkap(today)}`, "", `🔥 ${kutipanHariIni(today)}`, ""];
 
   if (sKemarin.length > 0) {
     const sets = sKemarin.reduce((a, s) => a + s.totalSets, 0);
     const vol = sKemarin.reduce((a, s) => a + s.volumeKg, 0);
     const energi = sKemarin.find((s) => s.energy)?.energy;
-    lines.push(`🏋️ Kemarin: ${sKemarin.map((s) => s.dayName).join(" + ")} — ${sets} set · ${fmtInt(vol)} kg${energi ? ` · energi ${energi}/5` : ""}`);
+    lines.push(`🏋️ Yesterday: ${sKemarin.map((s) => s.dayName).join(" + ")} — ${sets} sets · ${fmtInt(vol)} kg${energi ? ` · energy ${energi}/5` : ""}`);
   } else if (settings.workout_days.includes(isoWeekday(kemarin))) {
     // Kalau sudah beberapa hari kosong, colekan di bawah yang bicara; kalau cuma kemarin, santai saja
-    lines.push(konsistensi.pagi.level > 0 ? "🏋️ Kemarin nggak latihan." : "🏋️ Kemarin nggak latihan. Nggak apa-apa, hari ini mulai lagi dari menu yang sama.");
+    lines.push(konsistensi.pagi.level > 0 ? "🏋️ No training yesterday." : "🏋️ No training yesterday. That’s fine, pick up the same workout today.");
   } else {
-    lines.push("🏋️ Kemarin hari istirahat.");
+    lines.push("🏋️ Yesterday was a rest day.");
   }
 
   // Anti-bolos: titik minggu ini + colekan kalau sudah beberapa hari kerja kosong
   const { minggu } = konsistensi;
-  lines.push(`📅 Minggu ini ${minggu.selesai}/${minggu.target} sesi (${minggu.skor}%): ${barisTitik(minggu.titik)}`);
+  lines.push(`📅 This week ${minggu.selesai}/${minggu.target} sessions (${minggu.skor}%): ${barisTitik(minggu.titik)}`);
   if (konsistensi.pagi.teks) lines.push(`💢 ${konsistensi.pagi.teks}`);
 
   if (nut.count > 0) {
-    lines.push(`🍽️ Kemarin: ${fmtInt(nut.kcal)} / ${fmtInt(settings.target_kcal)} kcal · protein ${fmtKg(nut.proteinG)} / ${settings.target_protein_g} g`);
+    lines.push(`🍽️ Yesterday: ${fmtInt(nut.kcal)} / ${fmtInt(settings.target_kcal)} kcal · protein ${fmtKg(nut.proteinG)} / ${settings.target_protein_g} g`);
     if (nut.proteinG < settings.target_protein_g * 0.8) {
-      lines.push("   Protein kemarin kurang dari 80% target. Hari ini coba tambah telur, dada ayam, tempe, atau tahu di tiap makan.");
+      lines.push("   Protein was under 80% of target yesterday. Add eggs, chicken breast, tempeh, or tofu to every meal today.");
     }
   } else {
-    lines.push("🍽️ Belum ada catatan makan kemarin. Kirim foto makanan ke sini biar kalori dan protein kehitung.");
+    lines.push("🍽️ No meals logged yesterday. Send food photos here so calories and protein count.");
   }
 
   // Mode Ramadan: target maintenance dan pembagian sahur / berbuka / setelah tarawih
   if (settings.ramadan_aktif) {
-    lines.push("", `🌙 Mode Ramadan: target jaga berat ${fmtInt(settings.target_kcal)} kcal · protein ${settings.target_protein_g} g.`, ...teksBagiRamadan(settings.target_kcal, settings.target_protein_g));
+    lines.push("", `🌙 Ramadan mode: maintenance target ${fmtInt(settings.target_kcal)} kcal · protein ${settings.target_protein_g} g.`, ...teksBagiRamadan(settings.target_kcal, settings.target_protein_g));
   } else {
     const hari = hariKeRamadan(today, settings.ramadan_start);
-    if (hari != null && hari <= 7) lines.push("", `🌙 Ramadan mulai ${hari} hari lagi. Mode Ramadan aktif otomatis (target maintenance, volume latihan dikurangi). Tanggal bisa dicek di app → Pengaturan.`);
+    if (hari != null && hari <= 7) lines.push("", `🌙 Ramadan starts in ${hari} days. Ramadan mode turns on automatically (maintenance calories, less training volume). Check the dates in the app → Settings.`);
   }
 
   // Tidur semalam: ingatkan catat (tombol ke app), atau ringkas kalau sudah dicatat
@@ -82,8 +82,8 @@ export async function pesanPagi(ctx: Ctx): Promise<void> {
   // Suplemen yang minta diingatkan (creatine): tinggal tap "udah" kalau sudah diminum
   const tombolSuplemen: Button[] = [];
   if (suplemen.length > 0) {
-    lines.push("", `💊 Hari ini: ${suplemen.map((s) => `${s.name} (${s.doseDesc})`).join(", ")}`);
-    for (const s of suplemen) tombolSuplemen.push({ text: `✅ ${s.name.split(" ")[0]} udah`, data: `sp:${s.id}` });
+    lines.push("", `💊 Today: ${suplemen.map((s) => `${s.name} — ${s.doseDesc}`).join(", ")}`);
+    for (const s of suplemen) tombolSuplemen.push({ text: `✅ ${s.name.split(" ")[0]} taken`, data: `sp:${s.id}` });
   }
 
   // Pengingat timbang: di gym, hari latihan terakhir minggu itu (nggak ada timbangan di kosan)
@@ -103,10 +103,10 @@ export async function pesanPagi(ctx: Ctx): Promise<void> {
 
   const baris: Button[][] = [
     [
-      { text: "📱 Buka app", url: APP_URL },
-      ...(tidur.perluCatat ? [{ text: "😴 Catat tidur", url: APP_URL }] : []),
-      ...(timbang.perlu ? [{ text: "⚖️ Catat timbangan", url: `${APP_URL}/badan` }] : []),
-      ...(foto ? [{ text: "📸 Foto progres", url: `${APP_URL}/badan` }] : []),
+      { text: "📱 Open app", url: APP_URL },
+      ...(tidur.perluCatat ? [{ text: "😴 Log sleep", url: APP_URL }] : []),
+      ...(timbang.perlu ? [{ text: "⚖️ Log weigh-in", url: `${APP_URL}/badan` }] : []),
+      ...(foto ? [{ text: "📸 Progress photo", url: `${APP_URL}/badan` }] : []),
     ],
   ];
   if (tidur.bangun) baris.push([tidur.bangun]);

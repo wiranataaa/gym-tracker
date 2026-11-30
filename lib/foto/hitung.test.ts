@@ -35,7 +35,7 @@ test("hariSejakFoto", () => {
 });
 
 test("pengingatFoto: belum pernah foto -> Senin/Rabu/Jumat saja, hari kerja saja", () => {
-  assert.ok(pengingatFoto("2026-11-30", null)?.join(" ").includes("foto awal")); // Senin
+  assert.ok(pengingatFoto("2026-11-30", null)?.join(" ").includes("baseline")); // Senin
   assert.ok(pengingatFoto("2026-12-02", null)); // Rabu
   assert.ok(pengingatFoto("2026-12-04", null)); // Jumat
   assert.equal(pengingatFoto("2026-12-01", null), null); // Selasa
@@ -43,7 +43,7 @@ test("pengingatFoto: belum pernah foto -> Senin/Rabu/Jumat saja, hari kerja saja
 });
 
 test("pengingatFoto: sudah pernah -> Jumat setelah >= 28 hari", () => {
-  assert.ok(pengingatFoto("2026-12-25", "2026-11-27")?.join(" ").includes("28 hari")); // Jumat tepat 28 hari
+  assert.ok(pengingatFoto("2026-12-25", "2026-11-27")?.join(" ").includes("28 days")); // Jumat tepat 28 hari
   assert.equal(pengingatFoto("2026-12-18", "2026-11-27"), null); // 21 hari
   assert.equal(pengingatFoto("2026-12-24", "2026-11-20"), null); // Kamis walau sudah lama
 });

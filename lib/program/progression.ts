@@ -17,9 +17,9 @@ function clean(n: number): number {
   return Math.round(n * 100) / 100;
 }
 
-/** Tampilan berat ala Indonesia (koma desimal) untuk teks penjelasan. */
+/** Tampilan berat untuk teks penjelasan. */
 function kg(n: number): string {
-  return String(clean(n)).replace(".", ",");
+  return String(clean(n));
 }
 
 /**
@@ -93,7 +93,7 @@ function computeTargetBodyweight(history: ExerciseSession[], scheme: Scheme, tod
       reps: scheme.repMin,
       sets: scheme.sets,
       reason: "belum_ada_data",
-      note: "Pakai berat badan sendiri (beban 0). Berhenti 1-2 rep sebelum form berantakan.",
+      note: "Use your bodyweight (0 added). Stop 1-2 reps before your form breaks.",
     };
   }
 
@@ -107,7 +107,7 @@ function computeTargetBodyweight(history: ExerciseSession[], scheme: Scheme, tod
       reps: clamp(minReps, scheme.repMin, scheme.repMax),
       sets: scheme.sets,
       reason: days >= BREAK_LONG_DAYS ? "balik_libur_lama" : "balik_libur_sebentar",
-      note: `Udah ${days} hari nggak latihan gerakan ini. Mulai santai dulu di ${clamp(minReps, scheme.repMin, scheme.repMax)} rep.`,
+      note: `${days} days since you did this. Ease back in at ${clamp(minReps, scheme.repMin, scheme.repMax)} reps.`,
     };
   }
 
@@ -118,7 +118,7 @@ function computeTargetBodyweight(history: ExerciseSession[], scheme: Scheme, tod
       reps: scheme.repMax,
       sets: scheme.sets,
       reason: "tahan_beban",
-      note: `Semua set udah ${scheme.repMax} rep. Naikin tantangannya: tempo turun 3 detik, tahan 1-2 detik di puncak, atau tambah beban kecil.`,
+      note: `All sets hit ${scheme.repMax} reps. Make it harder: 3-second lowering, 1-2 second pause at the top, or add a little weight.`,
     };
   }
 
@@ -128,7 +128,7 @@ function computeTargetBodyweight(history: ExerciseSession[], scheme: Scheme, tod
     reps,
     sets: scheme.sets,
     reason: "tambah_rep",
-    note: `Target ${reps} rep tiap set (kemarin terendah ${minReps}).`,
+    note: `Aim for ${reps} reps per set (last lowest: ${minReps}).`,
   };
 }
 
@@ -156,7 +156,7 @@ export function computeTarget(
       reps: scheme.repMin,
       sets: scheme.sets,
       reason: "belum_ada_data",
-      note: "Belum ada catatan. Pilih beban yang kerasa sisa 2-3 rep di set terakhir.",
+      note: "No history yet. Pick a weight that leaves 2-3 reps in the tank on the last set.",
     };
   }
 
@@ -176,7 +176,7 @@ export function computeTarget(
       reps: clamp(minReps, scheme.repMin, scheme.repMax),
       sets: scheme.sets,
       reason: long ? "balik_libur_lama" : "balik_libur_sebentar",
-      note: `Udah ${days} hari nggak latihan gerakan ini. Mulai ±${Math.round(factor * 100)}% dari ${kg(top.weight)} kg, nanti naik bertahap.`,
+      note: `${days} days since you did this. Start at about ${Math.round(factor * 100)}% of ${kg(top.weight)} kg, then build back up.`,
     };
   }
 
@@ -191,7 +191,7 @@ export function computeTarget(
       reps: scheme.repMin,
       sets: scheme.sets,
       reason: "turun_beban",
-      note: `2 sesi berturut-turut belum nyampe ${scheme.repMin} rep di ${kg(top.weight)} kg. Turun dulu biar tekniknya rapi, nanti naik lagi.`,
+      note: `2 sessions in a row below ${scheme.repMin} reps at ${kg(top.weight)} kg. Drop the weight, clean up form, then climb again.`,
     };
   }
 
@@ -202,7 +202,7 @@ export function computeTarget(
       reps: scheme.repMin,
       sets: scheme.sets,
       reason: "naik_beban",
-      note: `Semua set udah ${scheme.repMax} rep di ${kg(top.weight)} kg. Naik ke ${kg(top.weight + incrementKg)} kg.`,
+      note: `All sets hit ${scheme.repMax} reps at ${kg(top.weight)} kg. Move up to ${kg(top.weight + incrementKg)} kg.`,
     };
   }
 
@@ -217,8 +217,8 @@ export function computeTarget(
     reason: allAtTopReps ? "tahan_beban" : "tambah_rep",
     note: allAtTopReps
       ? incomplete
-        ? `Rep udah di batas atas tapi setnya baru ${top.sets.length} dari ${scheme.sets}. Lengkapin dulu di ${kg(top.weight)} kg.`
-        : `Rep udah di batas atas tapi RPE masih tinggi. Tahan di ${kg(top.weight)} kg sampai kerasa lebih ringan.`
-      : `Tahan di ${kg(top.weight)} kg, target ${reps} rep tiap set (kemarin terendah ${minReps}).`,
+        ? `Reps are at the top but only ${top.sets.length} of ${scheme.sets} sets. Finish them all at ${kg(top.weight)} kg first.`
+        : `Reps are at the top but RPE is still high. Stay at ${kg(top.weight)} kg until it feels lighter.`
+      : `Stay at ${kg(top.weight)} kg, aim for ${reps} reps per set (last lowest: ${minReps}).`,
   };
 }

@@ -36,7 +36,7 @@ test("ubahDilewati: tambah tanpa dobel, hapus", () => {
 });
 
 test("teksDilewati", () => {
-  assert.equal(teksDilewati("Leg Press", 0, 2), "Leg Press: nggak dikerjakan");
-  assert.equal(teksDilewati("Barbell Row", 2, 3), "Barbell Row: berhenti di 2 dari 3 set");
-  assert.equal(teksDilewati("Barbell Row", 2, null), "Barbell Row: berhenti di 2 set");
+  assert.equal(teksDilewati("Leg Press", 0, 2), "Leg Press: not done");
+  assert.equal(teksDilewati("Barbell Row", 2, 3), "Barbell Row: stopped at 2 of 3 sets");
+  assert.equal(teksDilewati("Barbell Row", 2, null), "Barbell Row: stopped at 2 sets");
 });

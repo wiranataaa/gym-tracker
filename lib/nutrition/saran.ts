@@ -11,14 +11,14 @@ type Sumber = {
 };
 
 export const SUMBER_PROTEIN: Sumber[] = [
-  { nama: "Dada ayam matang", satuan: "100 g", proteinG: 31, kcal: 165, maks: 3 },
-  { nama: "Telur", satuan: "butir", proteinG: 6, kcal: 75, maks: 6 },
-  { nama: "Tempe", satuan: "100 g (±4 potong kecil)", proteinG: 19, kcal: 270, maks: 3 },
-  { nama: "Tahu putih", satuan: "100 g (±2 potong)", proteinG: 8, kcal: 76, maks: 4 },
-  { nama: "Susu", satuan: "gelas 250 ml", proteinG: 8, kcal: 150, maks: 3 },
+  { nama: "Cooked chicken breast", satuan: "100 g", proteinG: 31, kcal: 165, maks: 3 },
+  { nama: "Eggs", satuan: "whole", proteinG: 6, kcal: 75, maks: 6 },
+  { nama: "Tempeh", satuan: "100 g (±4 small pieces)", proteinG: 19, kcal: 270, maks: 3 },
+  { nama: "Firm tofu", satuan: "100 g (±2 pieces)", proteinG: 8, kcal: 76, maks: 4 },
+  { nama: "Milk", satuan: "glass (250 ml)", proteinG: 8, kcal: 150, maks: 3 },
   { nama: "Whey protein", satuan: "scoop", proteinG: 24, kcal: 120, maks: 2 },
-  { nama: "Tuna kaleng (tiriskan)", satuan: "kaleng ±100 g", proteinG: 25, kcal: 120, maks: 2 },
-  { nama: "Ikan (kembung/salmon)", satuan: "100 g", proteinG: 22, kcal: 160, maks: 3 },
+  { nama: "Canned tuna (drained)", satuan: "can (±100 g)", proteinG: 25, kcal: 120, maks: 2 },
+  { nama: "Fish (mackerel/salmon)", satuan: "100 g", proteinG: 22, kcal: 160, maks: 3 },
 ];
 
 export type Opsi = { nama: string; jumlah: number; satuan: string; proteinG: number; kcal: number };

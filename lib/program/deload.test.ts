@@ -16,7 +16,7 @@ test("turunBerturut: dua penurunan beruntun di tiga sesi terakhir", () => {
 test("berdasarkan waktu: >= 7 minggu dan cukup sesi -> disarankan", () => {
   const r = deteksiDeload(dasar); // 1 Des -> 24 Jan = 54 hari (7,7 minggu)
   assert.equal(r.perlu, true);
-  assert.match(r.alasan[0], /7 minggu/);
+  assert.match(r.alasan[0], /7 weeks/);
 });
 
 test("belum 7 minggu, atau sesinya sedikit -> belum perlu", () => {

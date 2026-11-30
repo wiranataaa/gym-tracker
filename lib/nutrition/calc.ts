@@ -55,14 +55,14 @@ export function sisa(nilai: number, target: number): number {
 export function labelFaktor(f: number): string {
   if (f === 0.5) return "½";
   if (f === 1.5) return "1½";
-  return String(f).replace(".", ",");
+  return String(f);
 }
 
 /** Label tombol porsi: seberapa banyak yang dimakan DIBANDING perkiraan yang tampil. */
 export function labelPorsi(f: number): string {
-  if (f === 0.5) return "Separuh";
-  if (f === 1) return "Pas";
+  if (f === 0.5) return "Half";
+  if (f === 1) return "As is";
   return `${labelFaktor(f)}×`;
 }
 
-export const PENJELASAN_PORSI = "Porsi yang lo makan dibanding perkiraan: Separuh = cuma makan ½, Pas = sesuai perkiraan, 1½× atau 2× = lebih banyak. Angkanya ikut berubah.";
+export const PENJELASAN_PORSI = "How much you ate compared to the estimate: Half = you ate half, As is = matches the estimate, 1½× or 2× = more. The numbers update.";

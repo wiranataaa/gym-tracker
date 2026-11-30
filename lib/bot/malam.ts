@@ -22,8 +22,8 @@ export async function pengingatProtein(ctx: Ctx): Promise<boolean> {
 
   if (t.count === 0) {
     await ctx.send(
-      `🍽️ Belum ada catatan makan hari ini. Target: ${fmtInt(s.target_kcal)} kcal · protein ${s.target_protein_g} g.\nKirim foto makanan ke sini atau catat dari favorit di app.`,
-      [[{ text: "🍽️ Buka Nutrisi", url: `${APP_URL}/nutrisi` }]],
+      `🍽️ No meals logged today. Target: ${fmtInt(s.target_kcal)} kcal · protein ${s.target_protein_g} g.\nSend food photos here, or log a favorite in the app.`,
+      [[{ text: "🍽️ Open Nutrition", url: `${APP_URL}/nutrisi` }]],
     );
     return true;
   }
@@ -34,23 +34,23 @@ export async function pengingatProtein(ctx: Ctx): Promise<boolean> {
   const whey = (await listSuplemen(true)).find((x) => /whey/i.test(x.name) && x.proteinG > 0);
   const saran = saranProtein(kurang, { whey: whey ? { proteinG: whey.proteinG, kcal: whey.kcal } : undefined });
   const lines: string[] = [
-    `🥚 Pengingat protein`,
-    `Protein hari ini ${fmtKg(t.proteinG)} / ${s.target_protein_g} g (${persen(t.proteinG, s.target_protein_g)}%) — kurang ±${kurang} g.`,
-    `Kalori ${fmtInt(t.kcal)} / ${fmtInt(s.target_kcal)} kcal.`,
+    `🥚 Protein reminder`,
+    `Protein today ${fmtKg(t.proteinG)} / ${s.target_protein_g} g (${persen(t.proteinG, s.target_protein_g)}%) — about ${kurang} g short.`,
+    `Calories ${fmtInt(t.kcal)} / ${fmtInt(s.target_kcal)} kcal.`,
     "",
   ];
 
-  if (saran.terlaluBanyak) lines.push(`Kekurangannya cukup besar. Kejar sekitar ${saran.tunggal[0]?.proteinG ?? 70} g dulu, sisanya besok jangan ketinggalan:`);
-  else lines.push("Cara nutup sisanya:");
+  if (saran.terlaluBanyak) lines.push(`That’s a big gap. Get about ${saran.tunggal[0]?.proteinG ?? 70} g first, and don’t fall behind tomorrow:`);
+  else lines.push("Ways to close the gap:");
 
   for (const o of saran.tunggal) lines.push(`• ${labelOpsi(o)}`);
   if (saran.campuran) {
     lines.push("");
-    lines.push(`Atau campur: ${saran.campuran.map(labelOpsi).join(" + ")}`);
+    lines.push(`Or mix: ${saran.campuran.map(labelOpsi).join(" + ")}`);
   }
-  lines.push("", "Nilai gizi di atas perkiraan umum, sesuaikan porsinya. Habis makan, catat lewat foto biar progresnya kehitung.");
+  lines.push("", "Those are rough estimates, adjust the portions. After eating, send a photo so it counts.");
 
-  await ctx.send(lines.join("\n"), [[{ text: "🍽️ Buka Nutrisi", url: `${APP_URL}/nutrisi` }]]);
+  await ctx.send(lines.join("\n"), [[{ text: "🍽️ Open Nutrition", url: `${APP_URL}/nutrisi` }]]);
   return true;
 }
 
@@ -63,7 +63,7 @@ export async function colekanLatihan(ctx: Ctx): Promise<boolean> {
   const { malam } = await ambilKonsistensi(today);
   if (!malam) return false;
   // Pengingat rencana sudah punya ikon sendiri; colekan biasa diberi 💢
-  await ctx.send(malam.startsWith("🌙") ? malam : `💢 ${malam}`, [[{ text: "💪 Buka app, mulai", url: APP_URL }]]);
+  await ctx.send(malam.startsWith("🌙") ? malam : `💢 ${malam}`, [[{ text: "💪 Open app, start", url: APP_URL }]]);
   return true;
 }
 
@@ -73,8 +73,8 @@ export async function pengingatSuplemen(ctx: Ctx): Promise<boolean> {
   const belum = await belumDiminum(today);
   if (belum.length === 0) return false;
   await ctx.send(
-    `💊 Belum tercatat hari ini: ${belum.map((s) => `${s.name} (${s.doseDesc})`).join(", ")}. Kalau udah diminum, tap tombol di bawah.`,
-    [belum.map((s) => ({ text: `✅ ${s.name.split(" ")[0]} udah`, data: `sp:${s.id}` }))],
+    `💊 Not logged today: ${belum.map((s) => `${s.name} — ${s.doseDesc}`).join(", ")}. Taken it? Tap below.`,
+    [belum.map((s) => ({ text: `✅ ${s.name.split(" ")[0]} taken`, data: `sp:${s.id}` }))],
   );
   return true;
 }
@@ -93,8 +93,8 @@ export async function laporanMingguan(ctx: Ctx, opts: { tulis: boolean } = { tul
 
   if (opts.tulis) {
     const ok = await simpanDanTerapkan(laporan, teks);
-    if (!ok && laporan.kalori.berubah) teks += "\n\n(Perubahan target kalori ditunda: tabel laporan belum siap.)";
+    if (!ok && laporan.kalori.berubah) teks += "\n\n(Calorie target change postponed: the report table isn’t ready.)";
   }
-  await ctx.send(teks, [[{ text: "📱 Buka app", url: APP_URL }]]);
+  await ctx.send(teks, [[{ text: "📱 Open app", url: APP_URL }]]);
   return "terkirim";
 }

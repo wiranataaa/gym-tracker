@@ -9,11 +9,11 @@ export default async function RiwayatPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Riwayat</h1>
+      <h1 className="text-2xl font-semibold">History</h1>
 
       {sessions.length === 0 ? (
         <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-5 text-center text-sm text-slate-400">
-          Belum ada latihan tercatat. Mulai dari tab <b className="text-slate-200">Hari ini</b>.
+          No workouts logged yet. Start from the <b className="text-slate-200">Today</b>.
         </div>
       ) : (
         <ul className="space-y-2">
@@ -27,8 +27,8 @@ export default async function RiwayatPage() {
                   <p className="font-medium">{s.dayName}</p>
                   <p className="text-sm text-slate-400">
                     {tglPendek(s.date)}
-                    {s.mode === "singkat" ? " · singkat" : ""}
-                    {s.status === "berjalan" ? " · belum selesai" : ""}
+                    {s.mode === "singkat" ? " · short" : ""}
+                    {s.status === "berjalan" ? " · unfinished" : ""}
                   </p>
                 </div>
                 <div className="text-right text-sm">

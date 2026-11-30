@@ -13,7 +13,7 @@ export type BandingView = {
   ringkas: string;
 };
 
-const LABEL: Record<Sudut, string> = { depan: "Depan", samping: "Samping", belakang: "Belakang" };
+const LABEL: Record<Sudut, string> = { depan: "Front", samping: "Side", belakang: "Back" };
 
 /** Foto progres: ambil foto 3 sudut, bandingkan awal vs terbaru, dan riwayatnya. */
 export function KartuFoto({
@@ -51,9 +51,9 @@ export function KartuFoto({
       fd.set("foto", kecil);
       fd.set("sudut", s);
       const r = await unggahFotoProgres(fd);
-      setPesan(r.ok ? { jenis: "ok", teks: `✅ Foto ${LABEL[s].toLowerCase()} tersimpan.` } : { jenis: "error", teks: r.error });
+      setPesan(r.ok ? { jenis: "ok", teks: `✅ ${LABEL[s]} photo saved.` } : { jenis: "error", teks: r.error });
     } catch {
-      setPesan({ jenis: "error", teks: "Gagal memproses foto. Coba foto lain." });
+      setPesan({ jenis: "error", teks: "Couldn’t process that photo. Try another one." });
     } finally {
       setSibuk(null);
       if (input.current) input.current.value = "";
@@ -65,7 +65,7 @@ export function KartuFoto({
     const r = await hapusFotoProgres(besar.id);
     setBesar(null);
     setKonfirmasiHapus(false);
-    setPesan(r.ok ? { jenis: "ok", teks: "Foto dihapus." } : { jenis: "error", teks: r.error });
+    setPesan(r.ok ? { jenis: "ok", teks: "Photo deleted." } : { jenis: "error", teks: r.error });
   }
 
   const b = banding[tab];
@@ -74,12 +74,12 @@ export function KartuFoto({
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
       <div className="flex items-baseline justify-between">
-        <p className="font-medium">📸 Foto progres</p>
-        <p className="text-xs text-slate-400">{hariSejak == null ? "belum ada foto" : hariSejak === 0 ? "terakhir: hari ini" : `terakhir ${hariSejak} hari lalu`}</p>
+        <p className="font-medium">📸 Progress photos</p>
+        <p className="text-xs text-slate-400">{hariSejak == null ? "no photos yet" : hariSejak === 0 ? "last: today" : `last: ${hariSejak} days ago`}</p>
       </div>
 
       <p className="text-xs text-slate-400">
-        Sekali sebulan cukup. Pagi sebelum latihan, cahaya dan jarak kamera sama tiap kali, pose rileks. Foto tersimpan privat, cuma lo yang bisa lihat.
+        Once a month is enough. Morning before training, same light and camera distance every time, relaxed pose. Photos are private; only you can see them.
       </p>
 
       <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => terpilih(e.target.files?.[0])} />
@@ -93,7 +93,7 @@ export function KartuFoto({
               onClick={() => pilih(s.nilai)}
               className={`rounded-xl px-2 py-3.5 text-sm font-medium active:scale-[0.98] disabled:opacity-60 ${sudah ? "bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-400/30" : "bg-white/10"}`}
             >
-              {sibuk === s.nilai ? "Mengunggah…" : `${sudah ? "✓ " : "📷 "}${s.label}`}
+              {sibuk === s.nilai ? "Uploading…" : `${sudah ? "✓ " : "📷 "}${s.label}`}
             </button>
           );
         })}
@@ -104,7 +104,7 @@ export function KartuFoto({
       {adaBanding && (
         <div className="space-y-2 pt-1">
           <div className="flex items-center gap-2">
-            <p className="text-sm font-medium text-slate-300">Awal vs terbaru</p>
+            <p className="text-sm font-medium text-slate-300">First vs latest</p>
             <div className="ml-auto flex gap-1">
               {SUDUT.filter((s) => banding[s.nilai]).map((s) => (
                 <button key={s.nilai} onClick={() => setTab(s.nilai)} className={`rounded-full px-3 py-1 text-xs ${tab === s.nilai ? "bg-emerald-500 font-semibold text-emerald-950" : "bg-white/10"}`}>
@@ -117,8 +117,8 @@ export function KartuFoto({
             <>
               <div className="grid grid-cols-2 gap-2">
                 {[
-                  { k: "Awal", d: b.awal },
-                  { k: "Terbaru", d: b.terbaru },
+                  { k: "First", d: b.awal },
+                  { k: "Latest", d: b.terbaru },
                 ].map(({ k, d }) => (
                   <button key={k} onClick={() => setBesar({ id: -1, url: d.url, judul: `${LABEL[tab]} · ${d.tglTeks}` })} className="text-left">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -138,7 +138,7 @@ export function KartuFoto({
 
       {grup.length > 0 && (
         <details className="pt-1">
-          <summary className="cursor-pointer text-sm font-medium text-slate-300">Semua foto ({grup.length} sesi foto)</summary>
+          <summary className="cursor-pointer text-sm font-medium text-slate-300">All photos ({grup.length} photo days)</summary>
           <div className="mt-3 space-y-4">
             {grup.map((g) => (
               <div key={g.tanggal}>
@@ -169,7 +169,7 @@ export function KartuFoto({
         <div className="fixed inset-0 z-50 flex flex-col bg-black/95 p-4 pt-[max(1rem,env(safe-area-inset-top))]">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-sm text-slate-300">{besar.judul}</p>
-            <button onClick={() => { setBesar(null); setKonfirmasiHapus(false); }} className="rounded-lg bg-white/10 px-4 py-2 text-sm">Tutup</button>
+            <button onClick={() => { setBesar(null); setKonfirmasiHapus(false); }} className="rounded-lg bg-white/10 px-4 py-2 text-sm">Close</button>
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={besar.url} alt={besar.judul} className="min-h-0 flex-1 rounded-xl object-contain" />
@@ -177,11 +177,11 @@ export function KartuFoto({
             <div className="mt-3 pb-[env(safe-area-inset-bottom)]">
               {konfirmasiHapus ? (
                 <div className="grid grid-cols-2 gap-2">
-                  <button onClick={hapus} className="rounded-xl bg-red-500 py-3 font-semibold text-white">Ya, hapus</button>
-                  <button onClick={() => setKonfirmasiHapus(false)} className="rounded-xl bg-white/10 py-3">Batal</button>
+                  <button onClick={hapus} className="rounded-xl bg-red-500 py-3 font-semibold text-white">Yes, delete</button>
+                  <button onClick={() => setKonfirmasiHapus(false)} className="rounded-xl bg-white/10 py-3">Cancel</button>
                 </div>
               ) : (
-                <button onClick={() => setKonfirmasiHapus(true)} className="w-full rounded-xl bg-white/10 py-3 text-sm text-red-300">🗑 Hapus foto ini</button>
+                <button onClick={() => setKonfirmasiHapus(true)} className="w-full rounded-xl bg-white/10 py-3 text-sm text-red-300">🗑 Delete this photo</button>
               )}
             </div>
           )}

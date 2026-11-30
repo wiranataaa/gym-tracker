@@ -21,7 +21,7 @@ export function KesimpulanAI({ teks }: { teks: string | null }) {
   if (!teks) {
     return (
       <div className="animate-pulse rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm text-slate-400">
-        🧠 Lagi nulis kesimpulan…
+        🧠 Writing your summary…
       </div>
     );
   }

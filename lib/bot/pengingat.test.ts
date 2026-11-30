@@ -15,15 +15,15 @@ test("Jumat dan belum timbang minggu ini: pengingat tegas dengan panduan di gym"
   const r = pengingatTimbang(dasar);
   assert.equal(r.perlu, true);
   const t = r.baris.join(" ");
-  assert.ok(t.includes("hari terakhir"));
-  assert.ok(t.includes("di gym"));
-  assert.ok(t.includes("SEBELUM mulai latihan"));
-  assert.ok(t.includes("/timbang 71.4 gym"));
+  assert.ok(t.includes("last day of the week"));
+  assert.ok(t.includes("at the gym"));
+  assert.ok(t.includes("BEFORE training"));
+  assert.ok(t.includes("/weigh 71.4 gym"));
 });
 
 test("Kamis: pengingat lembut (kalau ini sesi terakhir)", () => {
   const t = teks({ today: "2026-12-03" });
-  assert.ok(t.includes("Kalau hari ini sesi latihan terakhir"));
+  assert.ok(t.includes("If today is your last session"));
 });
 
 test("sudah timbang minggu ini -> nggak diingatkan di hari apa pun", () => {
@@ -41,11 +41,11 @@ test("Senin-Rabu: cuma diingatkan kalau jatah sesi minggu itu sudah terpenuhi", 
   assert.equal(pengingatTimbang({ ...dasar, today: "2026-12-01", sesiSelesaiMingguIni: 1 }).perlu, false);
   const r = pengingatTimbang({ ...dasar, today: "2026-12-02", sesiSelesaiMingguIni: 3 });
   assert.equal(r.perlu, true);
-  assert.ok(r.baris.join(" ").includes("Jatah sesi minggu ini udah 3"));
+  assert.ok(r.baris.join(" ").includes("done 3 sessions this week"));
 });
 
 test("belum pernah timbang -> diingatkan di hari kerja", () => {
   const r = pengingatTimbang({ ...dasar, today: "2026-12-01", hariSejakTimbang: null, sesiSelesaiMingguIni: 0 });
   assert.equal(r.perlu, true);
-  assert.ok(r.baris.join(" ").includes("belum pernah timbang"));
+  assert.ok(r.baris.join(" ").includes("never weighed in"));
 });

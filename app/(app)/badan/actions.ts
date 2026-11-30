@@ -11,8 +11,8 @@ const KONDISI_VALID: Kondisi[] = ["sebelum_latihan", "pagi_puasa", "setelah_olah
 export async function simpanTimbangan(input: { weightKg: number; kondisi: Kondisi }): Promise<Result> {
   await requireOwner();
   const { weightKg, kondisi } = input;
-  if (!(weightKg >= 30 && weightKg <= 250)) return { ok: false, error: "Beratnya kayaknya nggak masuk akal" };
-  if (!KONDISI_VALID.includes(kondisi)) return { ok: false, error: "Kondisi timbang nggak valid" };
+  if (!(weightKg >= 30 && weightKg <= 250)) return { ok: false, error: "That weight looks wrong" };
+  if (!KONDISI_VALID.includes(kondisi)) return { ok: false, error: "Invalid weigh-in condition" };
   await insertMeasurement(Math.round(weightKg * 100) / 100, kondisi);
   revalidatePath("/badan");
   revalidatePath("/");
@@ -21,7 +21,7 @@ export async function simpanTimbangan(input: { weightKg: number; kondisi: Kondis
 
 export async function hapusTimbangan(id: number): Promise<Result> {
   await requireOwner();
-  if (!Number.isInteger(id) || id <= 0) return { ok: false, error: "Data nggak valid" };
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, error: "Invalid data" };
   await removeMeasurement(id);
   revalidatePath("/badan");
   revalidatePath("/");

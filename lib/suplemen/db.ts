@@ -1,3 +1,4 @@
+import { takaran } from "../label.ts";
 import { db, must } from "../supabase.ts";
 import { todayWIB } from "../time.ts";
 
@@ -32,7 +33,7 @@ const COLS = "id,name,dose_desc,kcal,protein_g,carbs_g,fat_g,aktif,pengingat";
 const toSup = (r: Row): Suplemen => ({
   id: r.id,
   name: r.name,
-  doseDesc: r.dose_desc,
+  doseDesc: takaran(r.dose_desc),
   kcal: Number(r.kcal),
   proteinG: Number(r.protein_g),
   carbsG: Number(r.carbs_g),

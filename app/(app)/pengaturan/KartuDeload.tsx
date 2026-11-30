@@ -14,25 +14,25 @@ export function KartuDeload({ aktif, sampai, perlu, alasan }: Props) {
     setError(null);
     start(async () => {
       const r = await fn();
-      if (!r.ok) setError(r.error ?? "Gagal");
+      if (!r.ok) setError(r.error ?? "Failed");
     });
   }
 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="font-medium">🔋 Deload (minggu ringan)</p>
+      <p className="font-medium">🔋 Deload (light week)</p>
       {aktif ? (
         <>
-          <p className="rounded-xl bg-sky-400/10 p-3 text-sm text-sky-100">Lagi berjalan{sampai ? ` sampai ${sampai}` : ""}. Menu hari ini otomatis versi ringan.</p>
+          <p className="rounded-xl bg-sky-400/10 p-3 text-sm text-sky-100">In progress{sampai ? ` until ${sampai}` : ""}. Today’s workout is automatically the light version.</p>
           <button disabled={pending} onClick={() => jalan(akhiriDeloadApp)} className="w-full rounded-xl bg-white/10 py-3 disabled:opacity-60">
-            Akhiri deload sekarang
+            End deload now
           </button>
         </>
       ) : (
         <>
           {perlu ? (
             <div className="rounded-xl bg-amber-400/10 p-3 text-sm text-amber-100">
-              <p className="mb-1 font-medium">Disarankan deload:</p>
+              <p className="mb-1 font-medium">Deload recommended:</p>
               <ul className="list-disc space-y-0.5 pl-5">
                 {alasan.map((a) => (
                   <li key={a}>{a}</li>
@@ -40,10 +40,10 @@ export function KartuDeload({ aktif, sampai, perlu, alasan }: Props) {
               </ul>
             </div>
           ) : (
-            <p className="text-sm text-slate-400">Belum perlu. Disarankan otomatis tiap ±7 minggu latihan, atau kalau performa turun di banyak gerakan 2 sesi berturut-turut.</p>
+            <p className="text-sm text-slate-400">Not needed yet. It’s suggested automatically about every 7 training weeks, or if performance drops on many exercises 2 sessions in a row.</p>
           )}
           <button disabled={pending} onClick={() => jalan(mulaiDeloadApp)} className="w-full rounded-xl bg-emerald-500 py-3 font-semibold text-emerald-950 disabled:opacity-60">
-            {pending ? "Sebentar…" : "Mulai deload 7 hari"}
+            {pending ? "One sec…" : "Start 7-day deload"}
           </button>
         </>
       )}

@@ -152,7 +152,7 @@ test("bodyweight: belum ada data -> beban 0 (bukan null), progres lewat reps", (
   const atas = computeTarget([session("2026-11-23", 0, [15, 15, 15])], s, 2, "2026-11-26", bw);
   assert.equal(atas.weightKg, 0); // nggak otomatis nambah beban
   assert.equal(atas.reps, 15);
-  assert.match(atas.note, /tempo/);
+  assert.match(atas.note, /lowering/);
 });
 
 test("bodyweight: libur nggak mengubah beban 0", () => {

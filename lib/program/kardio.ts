@@ -33,26 +33,26 @@ export function rekomendasiKardio(args: {
 
   if (mode === "singkat" && !recovery) {
     menit = 10;
-    alasan.push("versi singkat");
+    alasan.push("short version");
   } else if (ramadan) {
     menit = Math.min(menit, 15);
-    alasan.push("mode Ramadan: dikurangi biar tenaga terjaga");
+    alasan.push("Ramadan mode: reduced to save energy");
   } else if (lajuBeratKg != null && lajuBeratKg > 0.5) {
     menit += 10;
     alasan.push(
       recovery
-        ? "berat naik cepat (>0,5 kg/minggu), kardio ditambah"
-        : "berat naik cepat (>0,5 kg/minggu): kardio mentok 20 menit biar muat 1 jam, tambah jalan kaki di luar gym",
+        ? "gaining fast (>0.5 kg/week), more cardio"
+        : "gaining fast (>0.5 kg/week): cardio capped at 20 min to fit the hour, add walking outside the gym",
     );
   } else if (lajuBeratKg != null && lajuBeratKg < 0.2) {
     menit -= 5;
-    alasan.push("berat naiknya lambat (<0,2 kg/minggu), kardio dikurangi biar kalori nggak kebakar");
+    alasan.push("gaining slowly (<0.2 kg/week), less cardio so you burn fewer calories");
   }
 
   menit = Math.min(recovery ? KARDIO_MAKS : KARDIO_MAKS_HARI_BEBAN, Math.max(KARDIO_MIN, ke5(menit)));
   return {
     menit,
-    deskripsi: `Jalan di treadmill ${menit} menit, incline 8–10%, kecepatan 5–5,5 km/jam (santai, masih bisa ngobrol). Lakukan SETELAH angkat beban.`,
+    deskripsi: `Treadmill walk ${menit} min, 8–10% incline, 5–5.5 km/h (easy, you can still talk). Do it AFTER lifting.`,
     alasan: alasan.join("; "),
   };
 }

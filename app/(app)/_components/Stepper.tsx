@@ -47,7 +47,7 @@ export function Stepper({ label, unit, value, onChange, step, min = 0, max = 500
       <div className="flex w-full items-center gap-2">
         <button
           type="button"
-          aria-label={`Kurangi ${label}`}
+          aria-label={`Decrease ${label}`}
           onClick={() => geser(value - step)}
           className="h-14 w-14 shrink-0 rounded-2xl bg-white/10 text-3xl font-light active:scale-95 active:bg-white/20"
         >
@@ -71,7 +71,7 @@ export function Stepper({ label, unit, value, onChange, step, min = 0, max = 500
         </div>
         <button
           type="button"
-          aria-label={`Tambah ${label}`}
+          aria-label={`Increase ${label}`}
           onClick={() => geser(value + step)}
           className="h-14 w-14 shrink-0 rounded-2xl bg-white/10 text-3xl font-light active:scale-95 active:bg-white/20"
         >

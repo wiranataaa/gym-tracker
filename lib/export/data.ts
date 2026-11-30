@@ -1,3 +1,4 @@
+import { namaProgram } from "../label.ts";
 import { db, must } from "../supabase.ts";
 import { todayWIB } from "../time.ts";
 import { buatCsv } from "./csv.ts";
@@ -7,8 +8,20 @@ import { buatCsv } from "./csv.ts";
 export type JenisExport = "latihan" | "nutrisi" | "timbangan";
 export const JENIS_VALID: JenisExport[] = ["latihan", "nutrisi", "timbangan"];
 
+/** Nama file unduhan dalam bahasa Inggris. */
+export const NAMA_FILE: Record<JenisExport, string> = { latihan: "workouts", nutrisi: "meals", timbangan: "weigh-ins" };
+
+/** Nilai yang tersimpan di database -> tulisan Inggris di file. */
+const EN: Record<string, string> = {
+  normal: "normal", singkat: "short", selesai: "done", berjalan: "in_progress", dilewati: "skipped",
+  foto: "photo", teks: "text", favorit: "favorite", manual: "manual", draft: "draft", tersimpan: "saved",
+  rendah: "low", sedang: "medium", tinggi: "high",
+  pagi_puasa: "morning_fasted", sebelum_latihan: "before_training", setelah_makan: "after_eating", setelah_olahraga: "after_training", lainnya: "other",
+  telegram: "telegram", foto_tanita: "tanita_photo",
+};
+
 const wibJam = (iso: string) =>
-  new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso)).replace(".", ":");
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(iso));
 
 async function csvLatihan(): Promise<string> {
   const [days, sets] = await Promise.all([
@@ -37,9 +50,9 @@ async function csvLatihan(): Promise<string> {
     .sort((a, b) => (a.workout_sessions.session_date === b.workout_sessions.session_date ? a.id - b.id : a.workout_sessions.session_date < b.workout_sessions.session_date ? -1 : 1))
     .map((s) => [
       s.workout_sessions.session_date,
-      (s.workout_sessions.program_day_id && nama.get(s.workout_sessions.program_day_id)) || "",
-      s.workout_sessions.mode,
-      s.workout_sessions.status,
+      (s.workout_sessions.program_day_id && namaProgram(nama.get(s.workout_sessions.program_day_id) ?? "")) || "",
+      EN[s.workout_sessions.mode] ?? s.workout_sessions.mode,
+      EN[s.workout_sessions.status] ?? s.workout_sessions.status,
       s.workout_sessions.energy,
       s.workout_sessions.cardio_min,
       s.exercises.name,
@@ -47,11 +60,11 @@ async function csvLatihan(): Promise<string> {
       s.weight_kg,
       s.reps,
       s.rpe,
-      s.is_warmup ? "ya" : "tidak",
+      s.is_warmup ? "yes" : "no",
       s.is_warmup ? 0 : Math.round(s.weight_kg * s.reps * 100) / 100,
     ]);
   return buatCsv(
-    ["tanggal", "program", "mode", "status_sesi", "energi_1_5", "kardio_menit", "gerakan", "set_ke", "beban_kg", "reps", "rpe", "pemanasan", "volume_kg"],
+    ["date", "program", "mode", "session_status", "energy_1_5", "cardio_min", "exercise", "set_number", "weight_kg", "reps", "rpe", "warmup", "volume_kg"],
     rows,
   );
 }
@@ -81,13 +94,13 @@ async function csvNutrisi(): Promise<string> {
     meal_items: { name: string; portion_g: number | null }[];
   }[];
   return buatCsv(
-    ["tanggal", "jam_wib", "deskripsi", "sumber", "status", "porsi_x", "kcal", "protein_g", "karbo_g", "lemak_g", "kcal_min", "kcal_max", "keyakinan", "item"],
+    ["date", "time_wib", "description", "source", "status", "portion_x", "kcal", "protein_g", "carbs_g", "fat_g", "kcal_min", "kcal_max", "confidence", "items"],
     meals.map((m) => [
       m.meal_date,
       wibJam(m.eaten_at),
       m.description,
-      m.source,
-      m.status,
+      EN[m.source] ?? m.source,
+      EN[m.status] ?? m.status,
       m.portion_factor,
       m.total_kcal,
       m.protein_g,
@@ -95,7 +108,7 @@ async function csvNutrisi(): Promise<string> {
       m.fat_g,
       m.kcal_min,
       m.kcal_max,
-      m.confidence,
+      (m.confidence && EN[m.confidence]) || m.confidence,
       m.meal_items.map((i) => (i.portion_g ? `${i.name} (${i.portion_g} g)` : i.name)).join("; "),
     ]),
   );
@@ -104,13 +117,13 @@ async function csvNutrisi(): Promise<string> {
 async function csvTimbangan(): Promise<string> {
   const rows = must(await db().from("body_measurements").select("*").order("measured_at").limit(20000)) as Record<string, unknown>[];
   return buatCsv(
-    ["tanggal", "jam_wib", "berat_kg", "kondisi", "sumber", "body_fat_pct", "otot_kg", "muscle_score", "bmi", "muscle_quality", "visceral_fat", "tulang_kg", "air_pct", "bmr_kcal", "usia_metabolik", "catatan"],
+    ["date", "time_wib", "weight_kg", "condition", "source", "body_fat_pct", "muscle_kg", "muscle_score", "bmi", "muscle_quality", "visceral_fat", "bone_kg", "water_pct", "bmr_kcal", "metabolic_age", "note"],
     rows.map((r) => [
       todayWIB(new Date(String(r.measured_at))),
       wibJam(String(r.measured_at)),
       r.weight_kg,
-      r.condition,
-      r.source,
+      EN[String(r.condition)] ?? r.condition,
+      EN[String(r.source)] ?? r.source,
       r.body_fat_pct,
       r.muscle_mass_kg,
       r.muscle_score,

@@ -5,14 +5,14 @@ import { BATAS_KEKURANGAN_G, labelOpsi, opsiCampuran, opsiTunggal, saranProtein 
 test("opsiTunggal: jumlah dibulatkan ke atas dan menutup kekurangan", () => {
   const o = opsiTunggal(40);
   for (const x of o) assert.ok(x.proteinG >= 40, `${x.nama} hanya ${x.proteinG} g`);
-  const ayam = o.find((x) => x.nama === "Dada ayam matang");
+  const ayam = o.find((x) => x.nama === "Cooked chicken breast");
   assert.equal(ayam?.jumlah, 2); // 2 x 31 = 62 g
 });
 
 test("opsiTunggal: sumber yang butuh jumlah di luar batas wajar nggak ditawarkan", () => {
   const o = opsiTunggal(60);
-  assert.ok(!o.some((x) => x.nama === "Tahu putih")); // butuh 8 x 100 g
-  assert.ok(!o.some((x) => x.nama === "Telur")); // butuh 10 butir
+  assert.ok(!o.some((x) => x.nama === "Firm tofu")); // butuh 8 x 100 g
+  assert.ok(!o.some((x) => x.nama === "Eggs")); // butuh 10 butir
 });
 
 test("opsiTunggal: diurutkan dari paling hemat kalori per gram protein", () => {
@@ -40,5 +40,5 @@ test("saranProtein: kekurangan 0 -> nggak ada saran", () => {
 });
 
 test("labelOpsi terbaca", () => {
-  assert.match(labelOpsi({ nama: "Telur", jumlah: 4, satuan: "butir", proteinG: 24, kcal: 300 }), /4 butir Telur \(24 g protein, ±300 kcal\)/);
+  assert.match(labelOpsi({ nama: "Eggs", jumlah: 4, satuan: "whole", proteinG: 24, kcal: 300 }), /4 whole Eggs \(24 g protein, ±300 kcal\)/);
 });

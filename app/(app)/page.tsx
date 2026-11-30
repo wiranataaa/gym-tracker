@@ -37,7 +37,7 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
         <p className="text-sm text-slate-400">
           {namaHari(today)}, {today}
         </p>
-        <h1 className="text-2xl font-semibold">Hari ini</h1>
+        <h1 className="text-2xl font-semibold">Today</h1>
       </div>
 
       {/* Pecut harian (beda tiap hari). Setelah latihan selesai ganti jadi pengakuan singkat. */}
@@ -65,17 +65,17 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
       />
 
       {view.kind === "tanpa_program" && (
-        <Kartu>Program latihan belum ada di database.</Kartu>
+        <Kartu>No workout program in the database yet.</Kartu>
       )}
 
       {view.kind === "istirahat" && (
         <Kartu>
-          <p className="text-lg font-medium">😴 Hari istirahat</p>
+          <p className="text-lg font-medium">😴 Rest day</p>
           <p className="mt-1 text-sm text-slate-400">
-            Jadwal lo Senin–Jumat. Jalan kaki santai atau stretching aja cukup. Menu berikutnya: {view.dayName}.
+            You train Monday–Friday. An easy walk or some stretching is enough. Next workout: {view.dayName}.
           </p>
           <Link href="/?paksa=1" className="mt-4 block rounded-xl bg-white/10 px-4 py-3 text-center font-medium active:bg-white/20">
-            💪 Tetap latihan
+            💪 Train anyway
           </Link>
         </Kartu>
       )}
@@ -103,14 +103,14 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
       {view.kind === "selesai" && (
         <div className="space-y-3">
           <Kartu>
-            <p className="text-lg font-medium">🏁 {view.recap.dayName} selesai</p>
+            <p className="text-lg font-medium">🏁 {view.recap.dayName} complete</p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
-              <Angka label="Set" nilai={String(view.recap.totalSets)} />
+              <Angka label="Sets" nilai={String(view.recap.totalSets)} />
               <Angka label="Volume (kg)" nilai={fmtInt(view.recap.volumeKg)} />
-              <Angka label="Energi" nilai={view.recap.energy ? `${view.recap.energy}/5` : "-"} />
+              <Angka label="Energy" nilai={view.recap.energy ? `${view.recap.energy}/5` : "-"} />
             </div>
             <p className="mt-3 text-sm text-slate-300">
-              🚶 Kardio: {view.recap.cardioMin ? `${view.recap.cardioMin} menit` : "belum dicatat (catat dari tab Hari ini saat sesi berjalan, atau lewat bot: kardio 20)"}
+              🚶 Cardio: {view.recap.cardioMin ? `${view.recap.cardioMin} min` : "not logged (log it from the Today tab during a session, or send the bot: cardio 20)"}
             </p>
           </Kartu>
 
@@ -124,15 +124,15 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
             <Kartu key={e.name}>
               <p className="font-medium">{e.name}</p>
               <p className="mt-1 text-sm text-slate-300">
-                {e.sets} set · terbaik {fmtKg(e.bestWeightKg)} kg × {e.bestReps}
+                {e.sets} sets · best {fmtKg(e.bestWeightKg)} kg × {e.bestReps}
               </p>
-              <p className="text-xs text-slate-500">{e.prevText ? `Sesi lalu: ${e.prevText}` : "Pertama kali dicatat"}</p>
+              <p className="text-xs text-slate-500">{e.prevText ? `Last session: ${e.prevText}` : "First time logged"}</p>
             </Kartu>
           ))}
 
           {view.recap.dilewati.length > 0 && (
             <Kartu>
-              <p className="text-sm font-medium text-amber-200">⏭️ Dilewati</p>
+              <p className="text-sm font-medium text-amber-200">⏭️ Skipped</p>
               <ul className="mt-1 space-y-0.5 text-sm text-slate-300">
                 {view.recap.dilewati.map((t) => (
                   <li key={t}>{t}</li>

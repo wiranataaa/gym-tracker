@@ -38,8 +38,8 @@ test("BMI yang nggak cocok dengan berat dan tinggi jadi masalah", () => {
 });
 
 test("berat hilang atau massa otot > berat jadi masalah", () => {
-  assert.ok(validasiKomposisi({ ...asli, beratKg: null }, 178).masalah.some((m) => m.includes("Berat")));
-  assert.ok(validasiKomposisi({ ...asli, muscleMassKg: 80 }, 178).masalah.some((m) => m.includes("otot")));
+  assert.ok(validasiKomposisi({ ...asli, beratKg: null }, 178).masalah.some((m) => m.includes("weight")));
+  assert.ok(validasiKomposisi({ ...asli, muscleMassKg: 80 }, 178).masalah.some((m) => m.includes("Muscle mass")));
 });
 
 test("nilai yang nggak terbaca jadi peringatan, bukan masalah", () => {

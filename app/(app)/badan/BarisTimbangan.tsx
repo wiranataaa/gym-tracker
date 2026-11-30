@@ -26,12 +26,12 @@ export function BarisTimbangan({ id, date, weightKg, kondisi, standar, sumber }:
           <p className="font-medium">{fmtKg(weightKg)} kg</p>
           <p className="text-xs text-slate-400">
             {tglPendek(date)} · {kondisi}
-            {standar ? " ✓" : " (non-standar)"} · {sumber}
+            {standar ? " ✓" : " (non-standard)"} · {sumber}
           </p>
         </div>
         {!confirm ? (
           <button onClick={() => setConfirm(true)} className="rounded-lg px-3 py-1.5 text-sm text-red-300 active:bg-red-500/10">
-            Hapus
+            Delete
           </button>
         ) : (
           <div className="flex gap-1.5">
@@ -45,10 +45,10 @@ export function BarisTimbangan({ id, date, weightKg, kondisi, standar, sumber }:
               }
               className="rounded-lg bg-red-500 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-60"
             >
-              Ya
+              Yes
             </button>
             <button onClick={() => setConfirm(false)} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm">
-              Batal
+              Cancel
             </button>
           </div>
         )}

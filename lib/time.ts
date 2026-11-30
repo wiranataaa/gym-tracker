@@ -13,19 +13,19 @@ export function isoWeekday(date: string): number {
   return d === 0 ? 7 : d;
 }
 
-const HARI = ["", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
+const HARI = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 export function namaHari(date: string): string {
   return HARI[isoWeekday(date)];
 }
 
-const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+const BULAN = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** "2026-12-01" -> "Sel, 1 Des" */
+/** "2026-12-01" -> "Tue, 1 Dec" */
 export function tglPendek(date: string): string {
   return `${namaHari(date).slice(0, 3)}, ${parseInt(date.slice(8, 10), 10)} ${BULAN[parseInt(date.slice(5, 7), 10) - 1]}`;
 }
 
-/** "2026-12-01" -> "1 Des" */
+/** "2026-12-01" -> "1 Dec" */
 export function tglSingkat(date: string): string {
   return `${parseInt(date.slice(8, 10), 10)} ${BULAN[parseInt(date.slice(5, 7), 10) - 1]}`;
 }
@@ -41,11 +41,11 @@ export function addDays(date: string, n: number): string {
   return new Date(t).toISOString().slice(0, 10);
 }
 
-/** Tampilan berat ala Indonesia: 62,5 (koma desimal, tanpa nol berlebih). */
+/** Tampilan berat: 62.5 (tanpa nol berlebih). */
 export function fmtKg(n: number): string {
-  return String(Number(n.toFixed(2))).replace(".", ",");
+  return String(Number(n.toFixed(2)));
 }
 
 export function fmtInt(n: number): string {
-  return Math.round(n).toLocaleString("id-ID");
+  return Math.round(n).toLocaleString("en-US");
 }

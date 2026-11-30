@@ -15,16 +15,16 @@ export function KartuMinggu({ data }: { data: Konsistensi }) {
   const penuh = minggu.butuh === 0;
 
   let status: string;
-  if (penuh) status = "Jatah minggu ini penuh. Mantap, sisanya bonus.";
-  else if (!minggu.masihBisa) status = `Kurang ${minggu.butuh} sesi, tapi sisa harinya nggak cukup. Tetap latihan: tiap sesi kehitung.`;
-  else status = `Kurang ${minggu.butuh} sesi, sisa ${minggu.sisaHari} hari latihan.`;
+  if (penuh) status = "Weekly quota done. Anything more is a bonus.";
+  else if (!minggu.masihBisa) status = `${minggu.butuh} more sessions needed, but not enough days left. Train anyway: every session counts.`;
+  else status = `${minggu.butuh} more to go, ${minggu.sisaHari} training days left.`;
 
   return (
     <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
       <div className="flex items-baseline justify-between">
-        <p className="font-medium">📅 Minggu ini</p>
+        <p className="font-medium">📅 This week</p>
         <p className="text-sm text-slate-300">
-          {minggu.selesai}/{minggu.target} sesi · <span className={penuh ? "text-emerald-300" : ""}>{minggu.skor}%</span>
+          {minggu.selesai}/{minggu.target} sessions · <span className={penuh ? "text-emerald-300" : ""}>{minggu.skor}%</span>
         </p>
       </div>
 

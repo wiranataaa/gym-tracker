@@ -21,19 +21,19 @@ export default async function DetailSesiPage({ params }: { params: Promise<{ id:
   return (
     <div className="space-y-4">
       <Link href="/riwayat" className="text-sm text-slate-400">
-        ← Riwayat
+        ← History
       </Link>
 
       <div>
         <h1 className="text-2xl font-semibold">{s.dayName}</h1>
         <p className="text-sm text-slate-400">
           {tglPendek(s.date)}
-          {s.mode === "singkat" ? " · versi singkat" : ""} · {working.length} set · {fmtInt(volume)} kg
-          {s.energy ? ` · energi ${s.energy}/5` : ""}
+          {s.mode === "singkat" ? " · short version" : ""} · {working.length} sets · {fmtInt(volume)} kg
+          {s.energy ? ` · energy ${s.energy}/5` : ""}
         </p>
       </div>
 
-      {s.exercises.length === 0 && <p className="text-sm text-slate-400">Nggak ada set di sesi ini.</p>}
+      {s.exercises.length === 0 && <p className="text-sm text-slate-400">No sets in this session.</p>}
 
       {s.exercises.map((e) => (
         <section key={e.exerciseId} className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">

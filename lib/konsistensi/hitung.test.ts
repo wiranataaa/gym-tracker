@@ -9,7 +9,7 @@ test("ringkasMinggu: titik Senin-Jumat dengan status benar", () => {
   const m = ringkasMinggu({ today: "2026-12-02", tanggalSelesai: ["2026-11-30"], hariLatihan: KERJA, target: 3 });
   assert.deepEqual(
     m.titik.map((t) => [t.label, t.status]),
-    [["Sen", "selesai"], ["Sel", "lewat"], ["Rab", "hari_ini"], ["Kam", "nanti"], ["Jum", "nanti"]],
+    [["Mon", "selesai"], ["Tue", "lewat"], ["Wed", "hari_ini"], ["Thu", "nanti"], ["Fri", "nanti"]],
   );
   assert.equal(m.selesai, 1);
   assert.equal(m.skor, 33);
@@ -35,7 +35,7 @@ test("ringkasMinggu: jatah nggak kekejar kalau sisa hari kurang dari kebutuhan",
 test("ringkasMinggu: sesi di weekend ikut tampil, dan sesi minggu lalu nggak dihitung", () => {
   const m = ringkasMinggu({ today: "2026-12-05", tanggalSelesai: ["2026-11-29", "2026-12-05"], hariLatihan: KERJA, target: 3 });
   assert.equal(m.selesai, 1); // 29 Nov = Minggu minggu lalu
-  assert.deepEqual(m.titik.at(-1), { tanggal: "2026-12-05", label: "Sab", status: "selesai" });
+  assert.deepEqual(m.titik.at(-1), { tanggal: "2026-12-05", label: "Sat", status: "selesai" });
 });
 
 test("ringkasMinggu: hari sebelum sesi pertama yang pernah tercatat bukan bolos", () => {
@@ -61,7 +61,7 @@ test("ringkasMinggu: target 0 nggak bikin error", () => {
 
 test("barisTitik: format satu baris", () => {
   const m = ringkasMinggu({ today: "2026-12-02", tanggalSelesai: ["2026-11-30"], hariLatihan: KERJA, target: 3 });
-  assert.equal(barisTitik(m.titik), "Sen ✅ · Sel ❌ · Rab 👉 · Kam ▫️ · Jum ▫️");
+  assert.equal(barisTitik(m.titik), "Mon ✅ · Tue ❌ · Wed 👉 · Thu ▫️ · Fri ▫️");
 });
 
 const pagi = (today: string, tanggalSelesai: string[], abaikanHariIni = false) =>
@@ -79,7 +79,7 @@ test("colekanPagi: 1 hari kosong belum dicolek, 2 hari lembut", () => {
   const c = pagi("2026-12-03", ["2026-11-30"]); // Sel + Rab kosong
   assert.equal(c.level, 1);
   assert.equal(c.hariKerjaKosong, 2);
-  assert.ok(c.teks?.includes("2 hari kerja"));
+  assert.ok(c.teks?.includes("2 weekdays"));
 });
 
 test("colekanPagi: 3 hari kerja kosong -> tegas, sebut hari terakhir gym", () => {
@@ -87,8 +87,8 @@ test("colekanPagi: 3 hari kerja kosong -> tegas, sebut hari terakhir gym", () =>
   assert.equal(c.level, 2);
   assert.equal(c.hariKerjaKosong, 3);
   assert.equal(c.hariSejak, 4);
-  assert.ok(c.teks?.includes("3 hari kerja"));
-  assert.ok(c.teks?.includes("4 hari lalu"));
+  assert.ok(c.teks?.includes("3 weekdays"));
+  assert.ok(c.teks?.includes("4 days ago"));
 });
 
 test("colekanPagi: libur >= 7 hari -> level 3 dengan persen pemangkasan beban sesuai aturan", () => {
@@ -124,19 +124,19 @@ const malam = (today: string, tanggalSelesai: string[], target = 3, abaikanHariI
 test("colekanMalam: belum latihan hari ini dan jatah belum penuh -> ada colekan dengan angka", () => {
   const t = malam("2026-12-02", ["2026-11-30"]);
   assert.ok(t?.includes("1/3"));
-  assert.ok(t?.includes("Kurang 2"));
-  assert.ok(t?.includes("sisa 3 hari"));
+  assert.ok(t?.includes("2 to go"));
+  assert.ok(t?.includes("3 training days left"));
 });
 
 test("colekanMalam: kesempatan terakhir minggu ini disebut", () => {
   const t = malam("2026-12-04", ["2026-11-30", "2026-12-02"]);
-  assert.ok(t?.includes("kesempatan terakhir"));
-  assert.ok(t?.includes("Kurang 1"));
+  assert.ok(t?.includes("last chance"));
+  assert.ok(t?.includes("1 to go"));
 });
 
 test("colekanMalam: jatah nggak kekejar -> jujur tapi tetap ajak", () => {
   const t = malam("2026-12-04", []);
-  assert.ok(t?.includes("nggak kekejar"));
+  assert.ok(t?.includes("out of reach"));
 });
 
 const rencana = (today: string, tanggalSelesai: string[], waktuGym: "pagi" | "malam", abaikanHariIni = false) =>
@@ -144,9 +144,9 @@ const rencana = (today: string, tanggalSelesai: string[], waktuGym: "pagi" | "ma
 
 test("colekanMalam: dijadwalkan malam -> pengingat rencana, termasuk saat jatah penuh atau weekend", () => {
   const t = rencana("2026-12-04", ["2026-11-30", "2026-12-02"], "malam");
-  assert.ok(t?.includes("malam ini"));
+  assert.ok(t?.includes("tonight"));
   assert.ok(t?.includes("2/3"));
-  assert.ok(t?.includes("kesempatan terakhir"));
+  assert.ok(t?.includes("last chance"));
   assert.ok(rencana("2026-12-04", ["2026-11-30", "2026-12-01", "2026-12-02"], "malam")?.includes("3/3"));
   assert.ok(rencana("2026-12-05", [], "malam"));
 });
@@ -157,7 +157,7 @@ test("colekanMalam: dijadwalkan malam tapi sudah latihan, lagi latihan, atau di-
 });
 
 test("colekanMalam: dijadwalkan pagi tapi belum kejadian -> disebut", () => {
-  assert.ok(rencana("2026-12-02", ["2026-11-30"], "pagi")?.includes("Rencananya pagi"));
+  assert.ok(rencana("2026-12-02", ["2026-11-30"], "pagi")?.includes("planned the morning"));
   assert.equal(rencana("2026-12-05", [], "pagi"), null);
 });
 

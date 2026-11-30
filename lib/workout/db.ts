@@ -1,5 +1,6 @@
 import { db, must } from "../supabase.ts";
 import { bacaDaftarGanti, type Ganti } from "../program/ganti.ts";
+import { namaProgram } from "../label.ts";
 import { hitungSet, ubahDilewati } from "../program/lewati.ts";
 import type { JenisHari, ProgramDay, SessionLite } from "../program/queue.ts";
 import { ramadanAktif, type OverrideRamadan } from "../ramadan/ramadan.ts";
@@ -92,7 +93,7 @@ export async function loadProgram(): Promise<{ days: ProgramDay[]; items: DayExe
       name: string;
       kind: JenisHari;
     }[]
-  ).map((d) => ({ id: d.id, position: d.position, name: d.name, kind: d.kind }));
+  ).map((d) => ({ id: d.id, position: d.position, name: namaProgram(d.name), kind: d.kind }));
 
   const rows = must(
     await db()
@@ -278,7 +279,7 @@ export async function setSkipped(sessionId: number, exerciseId: number, lewati: 
   const { error } = await db().from("workout_sessions").update({ skipped_exercises: baru }).eq("id", sessionId);
   if (!error) return { ok: true };
   const belumAda = /skipped_exercises/.test(error.message);
-  return { ok: false, error: belumAda ? "Fitur lewati belum aktif. Jalankan file supabase/011_satu_jam_dan_lewati.sql di Supabase dulu." : "Gagal menyimpan, coba lagi." };
+  return { ok: false, error: belumAda ? "Skipping isn’t active yet. Run supabase/011_satu_jam_dan_lewati.sql in Supabase first." : "Couldn’t save, try again." };
 }
 
 /** Penggantian gerakan di satu sesi. Kosong kalau kolomnya belum ada (SQL 012 belum dijalankan). */
@@ -292,7 +293,7 @@ export async function saveSwaps(sessionId: number, daftar: Ganti[]): Promise<{ o
   const { error } = await db().from("workout_sessions").update({ swaps: daftar }).eq("id", sessionId);
   if (!error) return { ok: true };
   const belumAda = /swaps/.test(error.message);
-  return { ok: false, error: belumAda ? "Fitur ganti gerakan belum aktif. Jalankan file supabase/012_ganti_gerakan.sql di Supabase dulu." : "Gagal menyimpan, coba lagi." };
+  return { ok: false, error: belumAda ? "Exercise swapping isn’t active yet. Run supabase/012_ganti_gerakan.sql in Supabase first." : "Couldn’t save, try again." };
 }
 
 /**

@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "Gym Tracker",
-  description: "Catatan latihan, nutrisi, dan progres pribadi",
+  description: "Personal workout, nutrition, and progress log",
   appleWebApp: { capable: true, title: "Gym Tracker", statusBarStyle: "black-translucent" },
 };
 
@@ -29,7 +29,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="id" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

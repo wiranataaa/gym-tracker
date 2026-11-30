@@ -76,14 +76,14 @@ export function TimerIstirahat() {
           onClick={hentikanTimer}
           className="pointer-events-auto w-full rounded-2xl bg-emerald-500 px-4 py-4 text-center text-lg font-bold text-emerald-950 shadow-lg shadow-black/40 active:scale-[0.98]"
         >
-          💪 Gas, set berikutnya!
+          💪 Go, next set!
         </button>
       ) : (
         <div className="pointer-events-auto relative overflow-hidden rounded-2xl border border-white/10 bg-[#141a22]/95 shadow-lg shadow-black/40 backdrop-blur">
           <div className="absolute inset-y-0 left-0 bg-emerald-500/20 transition-[width] duration-300" style={{ width: `${persen}%` }} />
           <div className="relative flex items-center gap-2 px-3 py-2.5">
             <div className="min-w-0 flex-1">
-              <p className="text-[11px] leading-none text-slate-400">⏱ Istirahat</p>
+              <p className="text-[11px] leading-none text-slate-400">⏱ Rest</p>
               <p className="mt-1 text-2xl font-semibold leading-none tabular-nums">{fmtMenitDetik(sisa)}</p>
             </div>
             <button onClick={() => geser(-15)} className="rounded-xl bg-white/10 px-3 py-2 text-sm active:bg-white/20">
@@ -93,7 +93,7 @@ export function TimerIstirahat() {
               +15
             </button>
             <button onClick={hentikanTimer} className="rounded-xl bg-white/10 px-3 py-2 text-sm text-slate-300 active:bg-white/20">
-              Lewati
+              Skip
             </button>
           </div>
         </div>
@@ -112,7 +112,7 @@ export function SakelarTimer() {
       className={`rounded-full px-3 py-1 text-xs ${nyala ? "bg-emerald-500/20 text-emerald-200" : "bg-white/10 text-slate-400"}`}
       aria-pressed={nyala}
     >
-      ⏱ Timer {nyala ? "nyala" : "mati"}
+      ⏱ Timer {nyala ? "on" : "off"}
     </button>
   );
 }

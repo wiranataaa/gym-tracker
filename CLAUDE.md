@@ -33,7 +33,7 @@ Aplikasi gym tracker pribadi (1 pengguna, yaitu Nata) yang terdiri dari:
   - Jelaskan langkahnya **sangat detail sampai nama menu dan tombolnya** (contoh: "Klik **Project Settings** di sidebar kiri bawah → tab **API** → copy nilai **Project URL**").
   - Satu langkah besar per pesan, lalu **tunggu Nata bilang sudah selesai** sebelum lanjut.
   - Beri tahu persis nilai apa yang harus dia copy dan ke mana menempelkannya.
-- Komunikasi dalam **bahasa Indonesia santai** (pakai "gua/lo" boleh). UI aplikasi dan pesan bot juga bahasa Indonesia santai.
+- Komunikasi dalam **bahasa Indonesia santai** (pakai "gua/lo" boleh). **UI aplikasi, pesan bot, dan teks AI dalam bahasa Inggris santai** (permintaan Nata, 30 Nov 2026; menggantikan aturan bahasa Indonesia sebelumnya, termasuk di bagian 1 dan 7). Perintah bot versi Indonesia tetap dikenali sebagai alias.
 - Jangan pernah commit secret. Semua API key di `.env.local` (lokal) dan Environment Variables di Vercel. Pastikan `.env*` masuk `.gitignore`.
 - Sebelum deploy, tes dulu. Setelah deploy, beri Nata cara mengecek bahwa semuanya jalan (misal: "kirim /start ke bot, harusnya dibalas ...").
 - Kalau ada biaya (API Claude, plan berbayar), sampaikan perkiraan secara jujur sebelum mengaktifkan.

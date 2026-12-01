@@ -18,6 +18,8 @@ import { Pencatat } from "./_components/Pencatat.tsx";
 import { PilihWaktu } from "./_components/PilihWaktu.tsx";
 
 export const dynamic = "force-dynamic";
+// Tombol kesimpulan memanggil AI lewat Server Action di halaman ini
+export const maxDuration = 60;
 
 export default async function HariIniPage({ searchParams }: { searchParams: Promise<{ paksa?: string }> }) {
   await requireOwner();
@@ -118,7 +120,7 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
 
           <BannerTimbang teks={view.timbang} />
 
-          <KesimpulanAI teks={view.kesimpulan} />
+          <KesimpulanAI data={view.kesimpulan} />
 
           {view.recap.exercises.map((e) => (
             <Kartu key={e.name}>

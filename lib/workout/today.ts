@@ -1,4 +1,3 @@
-import { ambilKesimpulan } from "../ai/summary.ts";
 import { statusTimbang } from "../body/db.ts";
 import { pengingatTimbang } from "../bot/pengingat.ts";
 import type { Kardio } from "../program/kardio.ts";
@@ -24,6 +23,7 @@ import {
   type SetRow,
   type Settings,
 } from "./db.ts";
+import { ambilKesimpulanView, type KesimpulanView } from "./kesimpulan.ts";
 import { buildMenu, type TodayMenu } from "./menu.ts";
 
 // Data yang dibutuhkan halaman "Hari ini" di app. Semua angka dari kode, bukan AI.
@@ -97,7 +97,7 @@ export type TodayView =
       cardioMin: number | null;
       timbang: string | null;
     }
-  | { kind: "selesai"; recap: Recap; kesimpulan: string | null; timbang: string | null; berikutnya: Pratinjau | null };
+  | { kind: "selesai"; recap: Recap; kesimpulan: KesimpulanView; timbang: string | null; berikutnya: Pratinjau | null };
 
 function toView(menu: TodayMenu): ExerciseView[] {
   return menu.items.map((p) => ({
@@ -217,7 +217,7 @@ export async function loadTodayView(today: string, force: boolean): Promise<Toda
   if (finished) {
     const [recap, kesimpulan, timbang, berikutnya] = await Promise.all([
       buildRecap(finished, today),
-      ambilKesimpulan(today),
+      getSessionSets(finished.id).then((s) => ambilKesimpulanView(finished.id, today, s.filter((x) => !x.is_warmup).length)),
       bannerTimbang(today, settings),
       pratinjauBerikutnya(today, settings),
     ]);

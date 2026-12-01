@@ -66,6 +66,12 @@ export async function hitungHariIni(date: string): Promise<Map<number, number>> 
   return m;
 }
 
+/** Semua suplemen aktif beserta jumlah dosis yang tercatat pada tanggal itu (0 = belum dicatat). */
+export async function dosisHari(date: string): Promise<{ nama: string; diminum: number }[]> {
+  const [semua, hitung] = await Promise.all([listSuplemen(true), hitungHariIni(date)]);
+  return semua.map((s) => ({ nama: s.name, diminum: hitung.get(s.id) ?? 0 }));
+}
+
 /** Catat satu dosis. Yang punya kalori/protein (whey) ikut masuk ke makan hari itu, jadi terhitung di progres. */
 export async function catatSuplemen(suplemenId: number, date: string = todayWIB()): Promise<{ sup: Suplemen; jumlahHariIni: number } | null> {
   const sup = await getSuplemen(suplemenId);

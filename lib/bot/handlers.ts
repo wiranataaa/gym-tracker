@@ -15,6 +15,7 @@ import {
   getSkipped,
   getTodayPlan,
   loadExercises,
+  loadRecentSessions,
   logSets,
   savePlan,
   setSkipped,
@@ -25,6 +26,7 @@ import {
 import { buildMenu, formatMenu, getSettings, isWorkoutDay, targetLine, type TodayMenu } from "../workout/menu.ts";
 import { pratinjauBerikutnya } from "../workout/berikutnya.ts";
 import { ambilCalon, batalkanGanti, lakukanGanti } from "../workout/ganti.ts";
+import { ambilKesimpulanView } from "../workout/kesimpulan.ts";
 import { gerakanBeres, gerakanSekarang, hitungSet, teksDilewati } from "../program/lewati.ts";
 import { PESAN_WAKTU, type WaktuGym } from "../program/waktu.ts";
 import { bannerTimbang } from "../workout/today.ts";
@@ -55,6 +57,7 @@ const HELP = [
   "/short — 30-minute version for tired days",
   "/skip — skip training today (the queue doesn’t move)",
   "/finish — close the session",
+  "/summary — AI summary of your last workout day (log dinner, whey, and creatine first)",
   "/skipset — gassed or equipment taken: skip the rest of the current exercise’s sets",
   "/swap — equipment taken: swap the current exercise (this session only)",
   "/next — peek at the next workout",
@@ -268,19 +271,54 @@ async function closeWorkout(ctx: Ctx, today: string, sessionId: number, energy: 
   // Pengingat timbang di gym (hari latihan terakhir minggu itu)
   const timbang = await bannerTimbang(today, settings);
   if (timbang) lines.push("", timbang, "Log it: /weigh 71.4 gym");
-  await ctx.send(lines.join("\n"), next ? [[{ text: "👀 See next workout", data: "besok" }]] : undefined);
 
-  // Kesimpulan: angka dihitung kode, AI cuma menulis; kalau AI gagal ada versi tanpa AI
+  // Kesimpulan AI sengaja nggak otomatis: ditunggu sampai makan malam, whey, dan creatine dicatat
+  const tombol: Keyboard = [];
   if (working.length > 0) {
-    await ctx.send("🧠 Writing your summary…");
-    try {
-      const k = await buatKesimpulanSesi(sessionId);
-      await ctx.send(k ? k.text : "Couldn’t create the summary.");
-    } catch (err) {
-      console.error("Summary failed:", err);
-      await ctx.send("Couldn’t create the summary right now. The recap above is still saved.");
-    }
+    lines.push("", "🧠 AI summary: log dinner, whey, and creatine first, then tap the button (or send /summary).");
+    tombol.push([{ text: "🧠 Get AI summary", data: `sum:${sessionId}` }]);
   }
+  if (next) tombol.push([{ text: "👀 See next workout", data: "besok" }]);
+  await ctx.send(lines.join("\n"), tombol.length ? tombol : undefined);
+}
+
+/**
+ * Kirim kesimpulan AI satu sesi. Kalau sudah ada dan catatannya belum berubah, versi tersimpan yang
+ * dikirim (nggak bayar AI lagi), kecuali `paksa` (tombol Update).
+ */
+async function kirimKesimpulan(ctx: Ctx, sessionId: number, paksa = false): Promise<void> {
+  const tombol: Keyboard = [[{ text: "🔄 Update summary", data: `sumu:${sessionId}` }]];
+  try {
+    const sesi = await getSessionById(sessionId);
+    if (!sesi) {
+      await ctx.send("Workout not found.");
+      return;
+    }
+    if (!paksa) {
+      const set = (await getSessionSets(sessionId)).filter((s) => !s.is_warmup).length;
+      const v = await ambilKesimpulanView(sessionId, sesi.session_date, set);
+      if (v.teks && !v.basi) {
+        await ctx.send(v.teks, tombol);
+        return;
+      }
+    }
+    await ctx.send("🧠 Writing your summary…");
+    const k = await buatKesimpulanSesi(sessionId);
+    await ctx.send(k.ok ? k.text : k.error, k.ok ? tombol : undefined);
+  } catch (err) {
+    console.error("Summary failed:", err);
+    await ctx.send("Couldn’t create the summary right now. Try again in a bit with /summary.");
+  }
+}
+
+/** /summary: hari latihan terakhir (hari ini, atau sebelumnya kalau udah lewat tengah malam). */
+async function perintahKesimpulan(ctx: Ctx): Promise<void> {
+  const terakhir = (await loadRecentSessions()).find((s) => s.status === "selesai");
+  if (!terakhir) {
+    await ctx.send("No finished workouts yet. Finish one first, then ask for a summary.");
+    return;
+  }
+  await kirimKesimpulan(ctx, terakhir.id);
 }
 
 async function showNext(ctx: Ctx, today: string): Promise<void> {
@@ -643,6 +681,8 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
     const balik = data.match(/^balik:(\d+)$/);
     if (balik) return batalLewati(ctx, today, Number(balik[1]));
     if (data === "selesai") return askEnergy(ctx, today);
+    const sum = data.match(/^(sumu?):(\d+)$/);
+    if (sum) return kirimKesimpulan(ctx, Number(sum[2]), sum[1] === "sumu");
     const e = data.match(/^energi:(\d+):([1-5])$/);
     if (e) return closeWorkout(ctx, today, parseInt(e[1], 10), parseInt(e[2], 10));
     return;
@@ -674,6 +714,9 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
       case "/finish":
       case "/selesai":
         return askEnergy(ctx, today);
+      case "/summary":
+      case "/kesimpulan":
+        return perintahKesimpulan(ctx);
       case "/skipset":
       case "/lewati":
         return lewatiSekarang(ctx, today);

@@ -1,14 +1,17 @@
 import { namaOtot } from "../label.ts";
 import { bandingkan, setTerbaik, type Banding } from "../program/compare.ts";
 import { detectPR, estimate1RM } from "../program/pr.ts";
-import { nextProgramDay } from "../program/queue.ts";
+import { pilihHariIni } from "../program/queue.ts";
 import { dayTotals } from "../nutrition/db.ts";
 import { db, must } from "../supabase.ts";
+import { dosisHari } from "../suplemen/db.ts";
 import { listTidur, tidurHari } from "../tidur/db.ts";
 import { fmtDurasi, jamDesimal, jamWIB, nilaiTidur, rataMenit, ringkasHari, TARGET_TIDUR_JAM, totalPerHari } from "../tidur/hitung.ts";
-import { addDays, isoWeekday, namaHari } from "../time.ts";
+import { addDays, isoWeekday, namaHari, todayWIB } from "../time.ts";
 import { getHistory, getSettings, getSkipped, getSwaps, loadExercises, loadProgram, loadRecentSessions } from "./db.ts";
 import { getSessionDetail } from "./history.ts";
+import { hariLatihanBerikutnya } from "./jadwal.ts";
+import { SESI_UTAMA_PER_MINGGU } from "./menu.ts";
 
 // Semua angka untuk kesimpulan dihitung di sini (kode). AI cuma menerima hasilnya.
 
@@ -44,6 +47,10 @@ export type SummaryInput = {
     target_protein_g: number;
     jumlah_makan_tercatat: number;
   };
+  /** dosis suplemen yang tercatat hari itu (0 = belum dicatat, belum tentu nggak diminum) */
+  suplemen: { nama: string; diminum: number }[];
+  /** kesimpulan ditulis di hari latihan itu juga, atau di hari lain (harinya sudah lewat) */
+  ditulis: "hari_itu" | "hari_lain";
   besok: { jenis: "latihan" | "istirahat"; nama_program: string | null; hari: string };
   /** Jam di gym (WIB, "HH:MM"). selesai null kalau sesi belum ditutup. */
   jam_gym: { mulai: string; selesai: string | null; durasi_menit: number | null };
@@ -84,12 +91,13 @@ export async function buildSummaryInput(sessionId: number): Promise<SummaryInput
   const detail = await getSessionDetail(sessionId);
   if (!detail) return null;
 
-  const [exercises, settings, totals, { days }, sessions] = await Promise.all([
+  const [exercises, settings, totals, { days }, sessions, suplemen] = await Promise.all([
     loadExercises(),
-    getSettings(),
+    getSettings(detail.date),
     dayTotals(detail.date),
     loadProgram(),
-    loadRecentSessions(),
+    loadRecentSessions(400),
+    dosisHari(detail.date),
   ]);
   const grup = new Map(exercises.map((e) => [e.id, namaOtot(e.muscle_group)]));
 
@@ -185,7 +193,9 @@ export async function buildSummaryInput(sessionId: number): Promise<SummaryInput
   const diganti = (await getSwaps(sessionId)).map((g) => ({ dari: namaGerakan(g.dari), ke: namaGerakan(g.ke) }));
 
   const besokTanggal = addDays(detail.date, 1);
-  const berikutnya = nextProgramDay(days, sessions);
+  // Antrean dihitung dari sesi SAMPAI tanggal itu, jadi tetap benar walau kesimpulannya dibuat di hari lain
+  const sampaiHariItu = sessions.filter((s) => (s.date ?? "") <= detail.date);
+  const berikutnya = pilihHariIni(days, sampaiHariItu, hariLatihanBerikutnya(detail.date, settings.workout_days), SESI_UTAMA_PER_MINGGU)?.day;
   const besokLatihan = settings.workout_days.includes(isoWeekday(besokTanggal));
 
   return {
@@ -209,6 +219,8 @@ export async function buildSummaryInput(sessionId: number): Promise<SummaryInput
       target_protein_g: settings.target_protein_g,
       jumlah_makan_tercatat: totals.count,
     },
+    suplemen,
+    ditulis: todayWIB() === detail.date ? "hari_itu" : "hari_lain",
     besok: {
       jenis: besokLatihan ? "latihan" : "istirahat",
       // program berikutnya di antrean (kalau besok istirahat, ini yang dikerjakan setelah istirahat)

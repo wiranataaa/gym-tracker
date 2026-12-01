@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { after } from "next/server";
 import { buatKesimpulanSesi } from "@/lib/ai/summary.ts";
 import { requireOwner, supabaseAuth } from "@/lib/auth.ts";
 import { sahWaktuGym } from "@/lib/program/waktu.ts";
@@ -243,18 +242,18 @@ export async function selesaiLatihan(energy: number): Promise<Result> {
   if (!Number.isInteger(energy) || energy < 1 || energy > 5) return { ok: false, error: "Energy must be 1-5" };
   const open = await getOpenSession(todayWIB());
   if (!open) return { ok: false, error: "No session in progress" };
+  // Kesimpulan AI sengaja nggak dibuat otomatis: Nata yang minta setelah makan malam dan suplemen dicatat
   await finishSession(open.id, energy);
-
-  // Kesimpulan AI ditulis di belakang layar; halaman menampilkannya begitu siap
-  const sessionId = open.id;
-  after(async () => {
-    try {
-      await buatKesimpulanSesi(sessionId);
-    } catch (err) {
-      console.error("Summary failed:", err);
-    }
-  });
-
   refresh();
+  return { ok: true };
+}
+
+/** Buat atau perbarui kesimpulan AI untuk satu sesi (dari halaman Today atau History). */
+export async function buatKesimpulanApp(sessionId: number): Promise<Result> {
+  await requireOwner();
+  if (!idSah(sessionId)) return { ok: false, error: "Invalid session" };
+  const r = await buatKesimpulanSesi(sessionId);
+  if (!r.ok) return r;
+  for (const p of ["/", "/riwayat", `/riwayat/${sessionId}`]) revalidatePath(p);
   return { ok: true };
 }

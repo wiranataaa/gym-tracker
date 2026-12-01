@@ -198,7 +198,7 @@ Samakan dengan proyek Nata yang lain biar familiar:
 - Pengingat timbang komposisi badan lengkap: tiap **Minggu pagi**.
 
 ### 6.6 Kesimpulan AI harian (malam)
-- Dikirim setelah `/selesai`, atau otomatis jam 21.00 WIB kalau ada data hari itu.
+- **Dibuat hanya kalau Nata minta** (tombol "Get AI summary" di Today/History atau `/summary` di bot), bukan otomatis setelah `/selesai` (permintaan Nata, 1 Des 2026): makan malam, whey, dan creatine biasanya dicatat setelah latihan. Bisa diperbarui, dan tetap bisa dibaca di History.
 - Kode menyiapkan data dulu: total volume per kelompok otot, perbandingan dengan sesi yang sama sebelumnya, PR, gerakan yang naik/turun/stagnan, energi yang dilaporkan, total kalori/protein vs target.
 - AI menuliskan (singkat, bahasa santai):
   - **Apa yang berubah** dibanding sesi sebelumnya

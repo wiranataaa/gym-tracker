@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { db, must } from "../supabase.ts";
+import { getSessionById } from "../workout/db.ts";
 import { angkaTurunan, buildSummaryInput, type SummaryInput } from "../workout/summaryData.ts";
 import { logUsage } from "./usage.ts";
 import { angkaTidakDikenal } from "./validasi.ts";
@@ -15,11 +16,11 @@ const Kesimpulan = z.object({
   berubah: z.string().describe("What changed compared to the previous session. Max 2 sentences, name exercises and numbers from the data."),
   pertahankan: z.string().describe("What to keep doing. Max 2 sentences."),
   perbaiki: z.array(z.string()).describe("1-2 concrete things to improve. If there really are none, one small realistic point."),
-  nutrisi: z.string().describe("Today's nutrition status from the data. Max 2 sentences."),
+  nutrisi: z.string().describe("That day's calories, protein, and logged supplements from the data. Max 3 sentences."),
   tidur: z
     .string()
     .describe("Sleep and rest: bedtime, wake time, duration, gym time, and whether rest was enough, from the data. Max 3 sentences. If sleep data is null, say it wasn't logged and ask him to log it tomorrow morning."),
-  besok: z.string().describe("Outlook for tomorrow (which workout, or rest). Max 1-2 sentences."),
+  besok: z.string().describe("What comes after this workout: the next day (which workout, or rest). Max 1-2 sentences."),
 });
 type KesimpulanData = z.infer<typeof Kesimpulan>;
 
@@ -31,6 +32,9 @@ Hard rules:
 - Write in casual English, short and to the point. Name specific exercises and numbers. Write numbers in English format (2,700 and 62.5). Never mention data field names or phrases like "status is"; just say it naturally.
 - Be honest: if progress stalled or reps dropped, say so plainly with one concrete suggestion. No generic motivation unrelated to the data.
 - If jumlah_makan_tercatat = 0, say no meals were logged today; don't guess calories.
+- "suplemen" = doses logged that day. 0 means NOT LOGGED, not necessarily not taken; say "not logged". Mention supplements briefly in the nutrition part. Whey is already included in the calories and protein.
+- If "ditulis" is "a later day", that day is already over: write in the past tense, treat the nutrition numbers as final, and never say "today", "tonight", or tell him to still do something that day. Tips should be about next time. "besok" is the day after the workout date.
+- If "ditulis" is "same day", the nutrition numbers are what's logged so far.
 - If energy is 1-2, link it to performance carefully (no blaming). If mode is "short" (30-minute version), credit him for showing up.
 - No medical advice. If the data mentions pain or injury, suggest resting that part and seeing a health professional if it persists.
 - Weights at this gym go in steps of 2 kg.
@@ -61,7 +65,7 @@ function formatKesimpulan(hari: string, k: KesimpulanData): string {
     "😴 Sleep & rest",
     k.tidur,
     "",
-    "➡️ Tomorrow",
+    "➡️ Next up",
     k.besok,
   ].join("\n");
 }
@@ -101,11 +105,12 @@ export function kesimpulanCadangan(i: SummaryInput): KesimpulanData {
       ...(i.gerakan_dilewati.length > 0 ? [`Skipped today: ${i.gerakan_dilewati.map((g) => g.nama).join(", ")}. Try to finish them next session.`] : []),
     ],
     nutrisi:
-      n.jumlah_makan_tercatat === 0
-        ? "No meals logged today."
-        : `${n.kcal.toLocaleString("en-US")} of ${n.target_kcal.toLocaleString("en-US")} kcal, protein ${n.protein_g} of ${n.target_protein_g} g.`,
+      (n.jumlah_makan_tercatat === 0
+        ? "No meals logged."
+        : `${n.kcal.toLocaleString("en-US")} of ${n.target_kcal.toLocaleString("en-US")} kcal, protein ${n.protein_g} of ${n.target_protein_g} g.`) +
+      (i.suplemen.length > 0 ? ` ${i.suplemen.map((s) => `${s.nama}: ${s.diminum > 0 ? `${s.diminum}x` : "not logged"}`).join(", ")}.` : ""),
     tidur: tidurCadangan(i),
-    besok: i.besok.jenis === "latihan" ? `Tomorrow (${i.besok.hari}): ${i.besok.nama_program ?? "workout"}.` : `Tomorrow (${i.besok.hari}) is a rest day. Next up: ${i.besok.nama_program ?? "workout"}.`,
+    besok: i.besok.jenis === "latihan" ? `${i.besok.hari}: ${i.besok.nama_program ?? "workout"}.` : `${i.besok.hari} is a rest day. After that: ${i.besok.nama_program ?? "workout"}.`,
   };
 }
 
@@ -115,6 +120,7 @@ type Hasil = { text: string; pakaiAi: boolean };
 const KODE: Record<string, string> = {
   cukup: "enough", agak_kurang: "a bit short", kurang: "too little", singkat: "short", latihan: "workout", istirahat: "rest",
   beban_naik: "weight up", rep_naik: "reps up", rep_turun: "reps down", lebih_ringan: "lighter", sama: "same", pertama: "first time",
+  hari_itu: "same day", hari_lain: "a later day",
 };
 const keInggris = (_kunci: string, nilai: unknown) => (typeof nilai === "string" ? (KODE[nilai] ?? nilai) : nilai);
 
@@ -162,20 +168,51 @@ export async function tulisKesimpulan(input: SummaryInput): Promise<Hasil> {
   return { text: formatKesimpulan(input.hari, kesimpulanCadangan(input)), pakaiAi: false };
 }
 
-/** Bangun data, tulis kesimpulan, simpan di daily_summaries (satu per tanggal). */
-export async function buatKesimpulanSesi(sessionId: number): Promise<(Hasil & { tanggal: string }) | null> {
+export type HasilKesimpulan = (Hasil & { ok: true; tanggal: string }) | { ok: false; error: string };
+
+/**
+ * Bangun data, tulis kesimpulan, simpan di daily_summaries (satu per tanggal, versi baru menggantikan lama).
+ * Kalau AI lagi gagal dan sudah ada versi tulisan AI, versi lama dipertahankan (nggak ditimpa cadangan).
+ */
+export async function buatKesimpulanSesi(sessionId: number): Promise<HasilKesimpulan> {
+  const sesi = await getSessionById(sessionId);
+  if (!sesi) return { ok: false, error: "Workout not found." };
+  if (sesi.status !== "selesai") return { ok: false, error: "Finish the workout first, then get the summary." };
   const input = await buildSummaryInput(sessionId);
-  if (!input) return null;
+  if (!input) return { ok: false, error: "Workout not found." };
+  if (input.total_set_kerja === 0) return { ok: false, error: "No sets logged in this workout, so there’s nothing to summarize." };
+
   const hasil = await tulisKesimpulan(input);
+  if (!hasil.pakaiAi) {
+    const lama = await bacaKesimpulan(input.tanggal);
+    if ((lama?.raw as { ditulis_ai?: boolean } | null)?.ditulis_ai) {
+      return { ok: false, error: "The AI couldn’t write it just now, so your previous summary was kept. Try again in a bit." };
+    }
+  }
   must(
     await db()
       .from("daily_summaries")
-      .upsert({ summary_date: input.tanggal, summary_text: hasil.text, raw_numbers: { ...input, ditulis_ai: hasil.pakaiAi } }, { onConflict: "summary_date" }),
+      .upsert({ summary_date: input.tanggal, summary_text: hasil.text, raw_numbers: { ...input, session_id: sessionId, ditulis_ai: hasil.pakaiAi } }, { onConflict: "summary_date" }),
   );
-  return { ...hasil, tanggal: input.tanggal };
+  return { ok: true, ...hasil, tanggal: input.tanggal };
+}
+
+/** Kesimpulan tersimpan untuk satu tanggal, beserta angka yang dipakai waktu dibuat. */
+export async function bacaKesimpulan(tanggal: string): Promise<{ teks: string; raw: unknown } | null> {
+  const r = must(await db().from("daily_summaries").select("summary_text,raw_numbers").eq("summary_date", tanggal).maybeSingle()) as {
+    summary_text: string;
+    raw_numbers: unknown;
+  } | null;
+  return r ? { teks: r.summary_text, raw: r.raw_numbers } : null;
 }
 
 export async function ambilKesimpulan(tanggal: string): Promise<string | null> {
-  const r = must(await db().from("daily_summaries").select("summary_text").eq("summary_date", tanggal).maybeSingle()) as { summary_text: string } | null;
-  return r?.summary_text ?? null;
+  return (await bacaKesimpulan(tanggal))?.teks ?? null;
+}
+
+/** Tanggal-tanggal (dari daftar) yang sudah punya kesimpulan; buat tanda di History. */
+export async function tanggalAdaKesimpulan(tanggal: string[]): Promise<Set<string>> {
+  if (tanggal.length === 0) return new Set();
+  const rows = must(await db().from("daily_summaries").select("summary_date").in("summary_date", [...new Set(tanggal)])) as { summary_date: string }[];
+  return new Set(rows.map((r) => r.summary_date));
 }

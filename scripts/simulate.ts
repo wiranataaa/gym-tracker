@@ -298,7 +298,7 @@ async function main() {
     console.log(ai.text);
     expect("AI sukses dan lolos pemeriksaan angka (nggak ada angka karangan)", ai.pakaiAi);
     const simpan = await buatKesimpulanSesi(acuan!.id);
-    expect("kesimpulan tersimpan di daily_summaries", !!simpan && (await ambilKesimpulan("2026-12-07")) === simpan.text);
+    expect("kesimpulan tersimpan di daily_summaries", simpan.ok && (await ambilKesimpulan("2026-12-07")) === simpan.text);
   }
 
   const biaya = await db().from("ai_usage_log").select("feature,input_tokens,output_tokens,est_cost_usd").gte("created_at", started);

@@ -3,8 +3,13 @@ import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth.ts";
 import { fmtInt, tglPendek } from "@/lib/time.ts";
 import { getSessionDetail } from "@/lib/workout/history.ts";
+import { ambilKesimpulanView } from "@/lib/workout/kesimpulan.ts";
+import { KesimpulanAI } from "../../_components/KesimpulanAI.tsx";
 import { BarisSet } from "./BarisSet.tsx";
 import { HapusSesi } from "./HapusSesi.tsx";
+
+// Tombol kesimpulan memanggil AI lewat Server Action di halaman ini
+export const maxDuration = 60;
 
 export default async function DetailSesiPage({ params }: { params: Promise<{ id: string }> }) {
   await requireOwner();
@@ -17,6 +22,7 @@ export default async function DetailSesiPage({ params }: { params: Promise<{ id:
 
   const working = s.exercises.flatMap((e) => e.sets.filter((x) => !x.isWarmup));
   const volume = working.reduce((a, x) => a + x.weightKg * x.reps, 0);
+  const kesimpulan = s.status === "selesai" ? await ambilKesimpulanView(s.id, s.date, working.length) : null;
 
   return (
     <div className="space-y-4">
@@ -32,6 +38,8 @@ export default async function DetailSesiPage({ params }: { params: Promise<{ id:
           {s.energy ? ` · energy ${s.energy}/5` : ""}
         </p>
       </div>
+
+      {kesimpulan && <KesimpulanAI key={s.id} data={kesimpulan} />}
 
       {s.exercises.length === 0 && <p className="text-sm text-slate-400">No sets in this session.</p>}
 

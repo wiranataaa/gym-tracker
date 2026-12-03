@@ -3,7 +3,7 @@ import { pengingatTimbang } from "../bot/pengingat.ts";
 import type { Kardio } from "../program/kardio.ts";
 import { roundingStep } from "../program/progression.ts";
 import { hitungSet, teksDilewati } from "../program/lewati.ts";
-import { bacaWaktuGym, type WaktuGym } from "../program/waktu.ts";
+import { bacaWaktuGym, hariIstirahat, type WaktuGym } from "../program/waktu.ts";
 import { awalMinggu } from "../report/hitung.ts";
 import { isoWeekday } from "../time.ts";
 import { pratinjauBerikutnya, type Pratinjau } from "./berikutnya.ts";
@@ -64,7 +64,7 @@ export type Recap = {
 
 export type TodayView =
   | { kind: "tanpa_program" }
-  | { kind: "istirahat"; dayName: string; berikutnya: Pratinjau | null }
+  | { kind: "istirahat"; dayName: string; berikutnya: Pratinjau | null; /** dipilih sendiri lewat tombol Rest day */ dipilih: boolean }
   | { kind: "skip"; berikutnya: Pratinjau | null }
   | {
       kind: "siap";
@@ -224,13 +224,18 @@ export async function loadTodayView(today: string, force: boolean): Promise<Toda
     return { kind: "selesai", recap, kesimpulan, timbang, berikutnya };
   }
 
+  if (hariIstirahat(plan)) {
+    const menuNanti = await buildMenu(today, "normal");
+    if (!menuNanti) return { kind: "tanpa_program" };
+    return { kind: "istirahat", dayName: menuNanti.day.name, berikutnya: await pratinjauBerikutnya(today, settings), dipilih: true };
+  }
   if (plan?.status === "dilewati") return { kind: "skip", berikutnya: await pratinjauBerikutnya(today, settings) };
 
   const [menu, timbang] = await Promise.all([buildMenu(today, plan?.mode ?? "normal"), bannerTimbang(today, settings)]);
   if (!menu) return { kind: "tanpa_program" };
 
   if (!force && !settings.workout_days.includes(isoWeekday(today))) {
-    return { kind: "istirahat", dayName: menu.day.name, berikutnya: await pratinjauBerikutnya(today, settings) };
+    return { kind: "istirahat", dayName: menu.day.name, berikutnya: await pratinjauBerikutnya(today, settings), dipilih: false };
   }
 
   return {

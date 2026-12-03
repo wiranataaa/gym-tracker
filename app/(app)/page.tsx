@@ -70,7 +70,19 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
         <Kartu>No workout program in the database yet.</Kartu>
       )}
 
-      {view.kind === "istirahat" && (
+      {view.kind === "istirahat" && view.dipilih && (
+        <>
+          <Kartu>
+            <p className="text-lg font-medium">😴 Rest day</p>
+            <p className="mt-1 text-sm text-slate-400">
+              Your call, and it doesn’t count as skipping. The queue stays put: next workout is {view.dayName}. Recover properly: eat your protein, drink water, sleep.
+            </p>
+          </Kartu>
+          <PilihWaktu saatIni="istirahat" />
+        </>
+      )}
+
+      {view.kind === "istirahat" && !view.dipilih && (
         <Kartu>
           <p className="text-lg font-medium">😴 Rest day</p>
           <p className="mt-1 text-sm text-slate-400">

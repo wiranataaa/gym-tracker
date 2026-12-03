@@ -167,3 +167,23 @@ test("colekanMalam: diam kalau jatah penuh, sudah latihan hari ini, di-skip, ata
   assert.equal(malam("2026-12-04", [], 3, true), null); // di-skip
   assert.equal(malam("2026-12-05", []), null); // Sabtu
 });
+
+test("hari istirahat yang dipilih: titik 😴, bukan bolos, dan nggak masuk sisa hari", () => {
+  // Rab 2 Des latihan, Kam 3 Des dipilih istirahat
+  const m = ringkasMinggu({ today: "2026-12-03", tanggalSelesai: ["2026-11-27", "2026-12-02"], hariLatihan: KERJA, target: 3, tanggalIstirahat: ["2026-12-03"] });
+  assert.deepEqual(
+    m.titik.map((t) => t.status),
+    ["lewat", "lewat", "selesai", "istirahat", "nanti"],
+  );
+  assert.equal(m.sisaHari, 1);
+  assert.equal(barisTitik(m.titik), "Mon ❌ · Tue ❌ · Wed ✅ · Thu 😴 · Fri ▫️");
+});
+
+test("colekanPagi: jadwal selang-seling (istirahat di antara) nggak dihitung hari kosong", () => {
+  // Latihan Sen 30 Nov, istirahat Sel 1 Des dan Kam 3 Des, latihan Rab 2 Des -> Jumat nggak dicolek
+  const tanpa = colekanPagi({ today: "2026-12-04", tanggalSelesai: ["2026-11-30"], hariLatihan: KERJA, abaikanHariIni: false });
+  assert.equal(tanpa.hariKerjaKosong, 3);
+  const dengan = colekanPagi({ today: "2026-12-04", tanggalSelesai: ["2026-11-30"], hariLatihan: KERJA, abaikanHariIni: false, tanggalIstirahat: ["2026-12-01", "2026-12-03"] });
+  assert.equal(dengan.hariKerjaKosong, 1);
+  assert.equal(dengan.level, 0);
+});

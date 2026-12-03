@@ -46,6 +46,8 @@ export async function pesanPagi(ctx: Ctx): Promise<void> {
     const vol = sKemarin.reduce((a, s) => a + s.volumeKg, 0);
     const energi = sKemarin.find((s) => s.energy)?.energy;
     lines.push(`🏋️ Yesterday: ${sKemarin.map((s) => s.dayName).join(" + ")} — ${sets} sets · ${fmtInt(vol)} kg${energi ? ` · energy ${energi}/5` : ""}`);
+  } else if (konsistensi.tanggalIstirahat.includes(kemarin)) {
+    lines.push("🏋️ Yesterday was your planned rest day.");
   } else if (settings.workout_days.includes(isoWeekday(kemarin))) {
     // Kalau sudah beberapa hari kosong, colekan di bawah yang bicara; kalau cuma kemarin, santai saja
     lines.push(konsistensi.pagi.level > 0 ? "🏋️ No training yesterday." : "🏋️ No training yesterday. That’s fine, pick up the same workout today.");

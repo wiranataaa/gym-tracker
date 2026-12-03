@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { buatKesimpulanSesi } from "@/lib/ai/summary.ts";
 import { requireOwner, supabaseAuth } from "@/lib/auth.ts";
-import { sahWaktuGym } from "@/lib/program/waktu.ts";
+import { hariIstirahat, sahPilihan, type PilihanHari } from "@/lib/program/waktu.ts";
 import { hapusTidur, mulaiTidur, simpanTidur, ubahMulaiTidur } from "@/lib/tidur/db.ts";
 import { jamWIB } from "@/lib/tidur/hitung.ts";
 import { todayWIB } from "@/lib/time.ts";
@@ -125,11 +125,19 @@ export async function ubahMode(mode: "normal" | "singkat"): Promise<Result> {
   return { ok: true };
 }
 
-/** Rencana jam gym hari ini (pagi / malam); null = kosongkan. */
-export async function pilihWaktuGym(waktu: "pagi" | "malam" | null): Promise<Result> {
+/** Rencana hari ini: gym pagi, gym malam, atau hari istirahat; null = kosongkan. */
+export async function pilihWaktuGym(waktu: PilihanHari | null): Promise<Result> {
   await requireOwner();
-  if (waktu !== null && !sahWaktuGym(waktu)) return { ok: false, error: "Invalid choice" };
-  await savePlan(todayWIB(), { plan: waktu ? { waktu_gym: waktu } : [] });
+  if (waktu !== null && !sahPilihan(waktu)) return { ok: false, error: "Invalid choice" };
+  const today = todayWIB();
+  const plan = await getTodayPlan(today);
+  if (waktu === "istirahat") {
+    if (await getOpenSession(today)) return { ok: false, error: "Session already started" };
+    await savePlan(today, { plan: { waktu_gym: "istirahat" }, status: "dilewati" });
+  } else {
+    // Dari hari istirahat balik ke latihan: buka lagi hari ini
+    await savePlan(today, { plan: waktu ? { waktu_gym: waktu } : [], ...(hariIstirahat(plan) ? { status: "disarankan" as const } : {}) });
+  }
   refresh();
   return { ok: true };
 }

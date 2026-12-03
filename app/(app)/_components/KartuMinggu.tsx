@@ -7,6 +7,7 @@ const TITIK: Record<StatusHari, { kelas: string; isi: string }> = {
   lewat: { kelas: "bg-red-500/15 text-red-300/80", isi: "✕" },
   nanti: { kelas: "bg-white/5 text-slate-600", isi: "" },
   sebelum: { kelas: "bg-white/[0.03] text-slate-700", isi: "" },
+  istirahat: { kelas: "bg-indigo-400/15 text-indigo-200", isi: "z" },
 };
 
 /** Titik Senin-Jumat minggu ini + skor konsistensi + colekan anti-bolos kalau perlu. */

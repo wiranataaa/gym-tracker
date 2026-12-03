@@ -28,7 +28,7 @@ import { pratinjauBerikutnya } from "../workout/berikutnya.ts";
 import { ambilCalon, batalkanGanti, lakukanGanti } from "../workout/ganti.ts";
 import { ambilKesimpulanView } from "../workout/kesimpulan.ts";
 import { gerakanBeres, gerakanSekarang, hitungSet, teksDilewati } from "../program/lewati.ts";
-import { PESAN_WAKTU, type WaktuGym } from "../program/waktu.ts";
+import { hariIstirahat, PESAN_WAKTU, type PilihanHari } from "../program/waktu.ts";
 import { bannerTimbang } from "../workout/today.ts";
 import { callbackSuplemen, catatKardio, pilihMenu, showGantiMenu, tampilSuplemen } from "./menuSuplemen.ts";
 import { perintahRamadan } from "./ramadan.ts";
@@ -86,6 +86,7 @@ const MENU_BUTTONS: Keyboard = [
   [
     { text: "☀️ Train AM", data: "wk:pagi" },
     { text: "🌙 Train PM", data: "wk:malam" },
+    { text: "😴 Rest day", data: "wk:istirahat" },
   ],
   [
     { text: "😮‍💨 Short version", data: "singkat" },
@@ -138,6 +139,15 @@ async function showToday(ctx: Ctx, today: string, force = false): Promise<void> 
   const settings = await getSettings();
   const plan = await getTodayPlan(today);
 
+  if (hariIstirahat(plan)) {
+    await ctx.send("😴 Rest day, your call. No nagging today and the queue stays put. Changed your mind? Tap below.", [
+      [
+        { text: "☀️ Train AM", data: "wk:pagi" },
+        { text: "🌙 Train PM", data: "wk:malam" },
+      ],
+    ]);
+    return;
+  }
   if (plan?.status === "dilewati") {
     await ctx.send("You skipped today. The queue doesn’t move; tomorrow it’s the same workout. Changed your mind? Send /train.");
     return;
@@ -188,9 +198,18 @@ async function setMode(ctx: Ctx, today: string, mode: "normal" | "singkat"): Pro
   await showToday(ctx, today, true);
 }
 
-async function setWaktuGym(ctx: Ctx, today: string, waktu: WaktuGym): Promise<void> {
+async function setWaktuGym(ctx: Ctx, today: string, waktu: PilihanHari): Promise<void> {
+  if (waktu === "istirahat") {
+    if (await getOpenSession(today)) {
+      await ctx.send("Today’s session is already running. To stop, send /finish.");
+      return;
+    }
+    await savePlan(today, { plan: { waktu_gym: "istirahat" }, status: "dilewati" });
+    await ctx.send(PESAN_WAKTU.istirahat);
+    return;
+  }
   const plan = await getTodayPlan(today);
-  // Kalau tadinya di-skip, memilih jam berarti jadi latihan lagi
+  // Kalau tadinya di-skip atau istirahat, memilih jam berarti jadi latihan lagi
   await savePlan(today, { plan: { waktu_gym: waktu }, ...(plan?.status === "dilewati" ? { status: "disarankan" as const } : {}) });
   await ctx.send(PESAN_WAKTU[waktu]);
 }
@@ -662,7 +681,8 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
     if (await handleNutriCallback(ctx, data)) return;
     if (data === "mulai") return void (await startWorkout(ctx, today));
     if (data === "singkat") return setMode(ctx, today, "singkat");
-    if (data === "wk:pagi" || data === "wk:malam") return setWaktuGym(ctx, today, data === "wk:pagi" ? "pagi" : "malam");
+    const wk = data.match(/^wk:(pagi|malam|istirahat)$/);
+    if (wk) return setWaktuGym(ctx, today, wk[1] as PilihanHari);
     if (data === "skip") return skipToday(ctx, today);
     if (data === "menu") return showToday(ctx, today, true);
     if (data === "ganti") return showGantiMenu(ctx, today);

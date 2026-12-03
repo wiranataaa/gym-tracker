@@ -5,8 +5,9 @@ import type { WaktuGym } from "../program/waktu.ts";
 import { awalMinggu, geser, skorKonsistensi } from "../report/hitung.ts";
 import { isoWeekday, namaHari } from "../time.ts";
 
-/** "sebelum" = hari sebelum sesi pertama yang pernah tercatat (belum mulai pakai app, bukan bolos). */
-export type StatusHari = "selesai" | "hari_ini" | "lewat" | "nanti" | "sebelum";
+/** "sebelum" = hari sebelum sesi pertama yang pernah tercatat (belum mulai pakai app, bukan bolos).
+ *  "istirahat" = hari latihan yang sengaja dijadikan hari istirahat (tombol Rest day), bukan bolos. */
+export type StatusHari = "selesai" | "hari_ini" | "lewat" | "nanti" | "sebelum" | "istirahat";
 export type TitikHari = { tanggal: string; label: string; status: StatusHari };
 
 export type Minggu = {
@@ -30,12 +31,15 @@ type MasukanMinggu = {
   /** hari latihan di pengaturan, 1 = Senin ... 7 = Minggu */
   hariLatihan: number[];
   target: number;
+  /** tanggal yang dipilih sebagai hari istirahat */
+  tanggalIstirahat?: string[];
 };
 
 /** Ringkasan minggu berjalan: satu titik per hari latihan (plus hari lain yang kebetulan dipakai latihan). */
 export function ringkasMinggu(m: MasukanMinggu): Minggu {
   const mulai = awalMinggu(m.today);
   const selesaiSet = new Set(m.tanggalSelesai);
+  const istirahat = new Set(m.tanggalIstirahat ?? []);
   const titik: TitikHari[] = [];
   // Sebelum sesi pertama yang pernah tercatat, hari yang lewat belum dihitung bolos
   const awalPakai = [...m.tanggalSelesai].sort()[0] ?? m.today;
@@ -46,7 +50,9 @@ export function ringkasMinggu(m: MasukanMinggu): Minggu {
     if (!hariKerja && !selesaiSet.has(tanggal)) continue;
     const status: StatusHari = selesaiSet.has(tanggal)
       ? "selesai"
-      : tanggal === m.today
+      : istirahat.has(tanggal)
+        ? "istirahat"
+        : tanggal === m.today
         ? "hari_ini"
         : tanggal < awalPakai
           ? "sebelum"
@@ -83,7 +89,7 @@ function selisihHari(a: string, b: string): number {
  * Dihitung dari hari KERJA yang kosong berturut-turut (weekend nggak dihitung, jadi Senin habis
  * Jumat latihan nggak dicolek). `abaikanHariIni` = hari ini sudah latihan, lagi latihan, atau sengaja di-skip.
  */
-export function colekanPagi(m: { today: string; tanggalSelesai: string[]; hariLatihan: number[]; abaikanHariIni: boolean }): Colekan {
+export function colekanPagi(m: { today: string; tanggalSelesai: string[]; hariLatihan: number[]; abaikanHariIni: boolean; tanggalIstirahat?: string[] }): Colekan {
   if (m.abaikanHariIni || !m.hariLatihan.includes(isoWeekday(m.today))) return TIDAK;
   const selesaiSet = new Set(m.tanggalSelesai);
   if (selesaiSet.has(m.today)) return TIDAK;
@@ -97,7 +103,8 @@ export function colekanPagi(m: { today: string; tanggalSelesai: string[]; hariLa
   const hariSejak = selisihHari(m.today, terakhir);
   let kosong = 0;
   for (let d = geser(m.today, -1); d > terakhir; d = geser(d, -1)) {
-    if (m.hariLatihan.includes(isoWeekday(d))) kosong++;
+    // Hari istirahat yang dipilih sendiri bukan hari kosong
+    if (m.hariLatihan.includes(isoWeekday(d)) && !(m.tanggalIstirahat ?? []).includes(d)) kosong++;
   }
 
   if (hariSejak >= 7) {
@@ -155,7 +162,7 @@ export function colekanMalam(m: { today: string; minggu: Minggu; hariLatihan: nu
   return `No session logged today. ${status} ${butuh} to go, ${sisaHari} training days left (including today). If you’re going tonight, go. Tired? Do the 30-minute version.`;
 }
 
-const IKON: Record<StatusHari, string> = { selesai: "✅", hari_ini: "👉", lewat: "❌", nanti: "▫️", sebelum: "▫️" };
+const IKON: Record<StatusHari, string> = { selesai: "✅", hari_ini: "👉", lewat: "❌", nanti: "▫️", sebelum: "▫️", istirahat: "😴" };
 
 /** Satu baris untuk bot: "Sen ✅ · Sel ❌ · Rab 👉 · Kam ▫️ · Jum ▫️". */
 export function barisTitik(titik: TitikHari[]): string {

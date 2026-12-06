@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireOwner } from "@/lib/auth.ts";
 import { getTargets, isStandar, LABEL_KONDISI, listMeasurements } from "@/lib/body/db.ts";
 import { dailyValues, movingAverage7, outlook, weeklyRate } from "@/lib/body/trend.ts";
@@ -115,10 +116,10 @@ export default async function BadanPage() {
       )}
 
       {laporan && (
-        <details className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-          <summary className="cursor-pointer text-sm font-medium text-slate-300">📊 Latest weekly report ({tglSingkat(laporan.week_end)})</summary>
-          <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{laporan.report_text}</p>
-        </details>
+        <Link href={`/laporan?w=${laporan.week_end}`} className="flex items-center justify-between rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm active:bg-white/10">
+          <span className="font-medium text-slate-300">📊 Latest weekly report ({tglSingkat(laporan.week_end)})</span>
+          <span className="text-slate-400">Charts →</span>
+        </Link>
       )}
 
       <div>

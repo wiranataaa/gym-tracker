@@ -3,6 +3,7 @@ import { requireOwner } from "@/lib/auth.ts";
 import { fmtKg, tglSingkat } from "@/lib/time.ts";
 import { exercisesWithData, getProgress } from "@/lib/workout/history.ts";
 import { GrafikGaris } from "../_components/GrafikGaris.tsx";
+import { TabProgres } from "./TabProgres.tsx";
 
 export default async function ProgresPage({ searchParams }: { searchParams: Promise<{ g?: string }> }) {
   await requireOwner();
@@ -16,6 +17,7 @@ export default async function ProgresPage({ searchParams }: { searchParams: Prom
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Progress</h1>
+      <TabProgres aktif="gerakan" />
 
       {!selected || !progress ? (
         <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-5 text-center text-sm text-slate-400">

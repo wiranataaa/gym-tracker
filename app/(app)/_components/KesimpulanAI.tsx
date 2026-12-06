@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { fmtInt, fmtKg } from "@/lib/time.ts";
 import type { KesimpulanView } from "@/lib/workout/kesimpulan.ts";
 import { buatKesimpulanApp } from "../actions.ts";
+import { VisualKesimpulan } from "./VisualKesimpulan.tsx";
 
 /**
  * Kesimpulan AI satu hari latihan. Dibuat hanya kalau tombolnya ditekan (setelah makan malam, whey, dan
@@ -12,7 +13,8 @@ import { buatKesimpulanApp } from "../actions.ts";
 export function KesimpulanAI({ data }: { data: KesimpulanView }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const { teks, basi, tercatat, bisa } = data;
+  const [tampil, setTampil] = useState<"visual" | "teks">("visual");
+  const { teks, basi, tercatat, bisa, visual } = data;
 
   if (!teks && !bisa) return null;
 
@@ -33,7 +35,28 @@ export function KesimpulanAI({ data }: { data: KesimpulanView }) {
   return (
     <section className="space-y-3 rounded-2xl border border-emerald-400/20 bg-emerald-500/[0.06] p-4">
       {teks ? (
-        <p className="whitespace-pre-wrap text-sm leading-relaxed">{teks}</p>
+        <>
+          {visual && (
+            <div className="grid grid-cols-2 gap-1 rounded-xl bg-black/20 p-1 text-sm">
+              {(["visual", "teks"] as const).map((k) => (
+                <button key={k} onClick={() => setTampil(k)} aria-pressed={tampil === k} className={`rounded-lg py-2 ${tampil === k ? "bg-white/15 font-medium" : "text-slate-400"}`}>
+                  {k === "visual" ? "📊 Charts" : "📝 Full text"}
+                </button>
+              ))}
+            </div>
+          )}
+          {visual && tampil === "visual" ? (
+            <>
+              <p className="font-medium">{teks.split("\n")[0]}</p>
+              <VisualKesimpulan data={visual} />
+              <button onClick={() => setTampil("teks")} className="w-full rounded-xl bg-white/5 py-2.5 text-sm text-slate-300">
+                📝 Read what to keep and improve
+              </button>
+            </>
+          ) : (
+            <p className="whitespace-pre-wrap text-sm leading-relaxed">{teks}</p>
+          )}
+        </>
       ) : (
         <div>
           <p className="font-medium">🧠 AI summary</p>

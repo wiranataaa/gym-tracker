@@ -1,6 +1,7 @@
 import { bacaKesimpulan } from "../ai/summary.ts";
 import { dayTotals } from "../nutrition/db.ts";
 import { dosisHari } from "../suplemen/db.ts";
+import { bacaVisualKesimpulan, type VisualKesimpulan } from "../visual/hitung.ts";
 import { getSettings } from "./db.ts";
 import { bacaDipakai, catatanBasi, sesiBasi, type Tercatat } from "./kesimpulanCek.ts";
 
@@ -12,6 +13,8 @@ export type KesimpulanView = {
   /** ada set kerja, jadi ada yang bisa disimpulkan */
   bisa: boolean;
   teks: string | null;
+  /** angka yang dipakai kesimpulan, siap digambar */
+  visual: VisualKesimpulan | null;
   /** terisi kalau catatan sudah berubah sejak kesimpulan dibuat */
   basi: string | null;
   tercatat: Tercatat;
@@ -26,6 +29,7 @@ export async function ambilKesimpulanView(sessionId: number, tanggal: string, ju
     sessionId,
     bisa: jumlahSet > 0,
     teks: tersimpan?.teks ?? null,
+    visual: tersimpan ? bacaVisualKesimpulan(tersimpan.raw) : null,
     basi: tersimpan ? (sesiBasi(tersimpan.raw, sessionId, jumlahSet) ?? catatanBasi(bacaDipakai(tersimpan.raw), tercatat)) : null,
     tercatat,
     targetKcal: settings.target_kcal,

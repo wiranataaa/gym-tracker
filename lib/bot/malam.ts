@@ -95,6 +95,6 @@ export async function laporanMingguan(ctx: Ctx, opts: { tulis: boolean } = { tul
     const ok = await simpanDanTerapkan(laporan, teks);
     if (!ok && laporan.kalori.berubah) teks += "\n\n(Calorie target change postponed: the report table isn’t ready.)";
   }
-  await ctx.send(teks, [[{ text: "📱 Open app", url: APP_URL }]]);
+  await ctx.send(teks, [[{ text: "📊 See it with charts", url: `${APP_URL}/laporan?w=${today}` }]]);
   return "terkirim";
 }

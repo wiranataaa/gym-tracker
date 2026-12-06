@@ -13,7 +13,7 @@ const TAB = [
 
 export function NavBawah() {
   const path = usePathname();
-  const aktif = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+  const aktif = (href: string) => (href === "/" ? path === "/" : path.startsWith(href) || (href === "/progres" && path.startsWith("/laporan")));
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-[#0b0f14]/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur">

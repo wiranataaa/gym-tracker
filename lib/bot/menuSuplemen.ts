@@ -54,7 +54,8 @@ export async function catatKardio(ctx: Ctx, today: string, menit: number): Promi
 
 // ---------- Suplemen ----------
 
-const adaMakro = (s: { kcal: number; proteinG: number }) => s.kcal > 0 || s.proteinG > 0;
+// Yang berkalori (whey) bisa beberapa dosis sehari; sisanya (creatine) sekali sehari.
+const banyakDosis = (s: { kcal: number }) => s.kcal > 0;
 
 export async function tampilSuplemen(ctx: Ctx, today: string): Promise<void> {
   const [list, hitung] = await Promise.all([listSuplemen(true), hitungHariIni(today)]);
@@ -66,14 +67,14 @@ export async function tampilSuplemen(ctx: Ctx, today: string): Promise<void> {
   const rows: Keyboard = [];
   for (const s of list) {
     const n = hitung.get(s.id) ?? 0;
-    if (adaMakro(s)) {
+    if (banyakDosis(s)) {
       lines.push(`${n > 0 ? "✅" : "⬜"} ${s.name} — ${s.doseDesc}: ${n}x (${fmtInt(s.kcal)} kcal · P ${fmtKg(s.proteinG)} g per dose, counted in nutrition)`);
       rows.push([
         { text: `➕ ${s.name.split(" ")[0]} +1`, data: `sp:${s.id}` },
         ...(n > 0 ? [{ text: "↩️ Undo", data: `spx:${s.id}` }] : []),
       ]);
     } else {
-      lines.push(`${n > 0 ? "✅" : "⬜"} ${s.name} — ${s.doseDesc}${n > 0 ? " (taken)" : ""}`);
+      lines.push(`${n > 0 ? "✅" : "⬜"} ${s.name} — ${s.doseDesc}${s.proteinG > 0 ? ` (P ${fmtKg(s.proteinG)} g, counted in nutrition)` : ""}${n > 0 ? " · taken" : ""}`);
       rows.push([{ text: n > 0 ? `↩️ Undo ${s.name.split(" ")[0]}` : `✅ ${s.name.split(" ")[0]} taken`, data: n > 0 ? `spx:${s.id}` : `sp:${s.id}` }]);
     }
   }
@@ -100,16 +101,16 @@ export async function callbackSuplemen(ctx: Ctx, today: string, data: string): P
 
   // Yang tanpa kalori (creatine) cukup sekali sehari; ketukan kedua nggak menggandakan
   const sudah = (await hitungHariIni(today)).get(id) ?? 0;
-  if (!adaMakro(sup) && sudah > 0) {
+  if (!banyakDosis(sup) && sudah > 0) {
     await ctx.send(`✅ ${sup.name} already logged today.`);
     return true;
   }
 
   await catatSuplemen(id, today);
-  if (adaMakro(sup)) {
+  if (sup.kcal > 0 || sup.proteinG > 0) {
     const [t, s] = await Promise.all([dayTotals(today), getSettings()]);
     await ctx.send(
-      `🥤 ${sup.name} +1 (${fmtInt(sup.kcal)} kcal · P ${fmtKg(sup.proteinG)} g).\n📊 Today: ${fmtInt(t.kcal)} / ${fmtInt(s.target_kcal)} kcal · protein ${fmtKg(t.proteinG)} / ${s.target_protein_g} g`,
+      `${banyakDosis(sup) ? "🥤" : "✅"} ${sup.name} ${banyakDosis(sup) ? "+1" : "logged"} (${fmtInt(sup.kcal)} kcal · P ${fmtKg(sup.proteinG)} g).\n📊 Today: ${fmtInt(t.kcal)} / ${fmtInt(s.target_kcal)} kcal · protein ${fmtKg(t.proteinG)} / ${s.target_protein_g} g`,
     );
   } else {
     await ctx.send(`✅ ${sup.name} logged. Daily consistency is what counts.`);

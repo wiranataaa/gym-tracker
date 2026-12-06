@@ -18,6 +18,9 @@ export type SuplemenView = {
   count: number;
 };
 
+// Yang berkalori (whey) bisa beberapa dosis sehari; sisanya (creatine) checklist sekali sehari.
+// Protein/kalori tetap masuk ke nutrisi selama nilainya > 0.
+const banyakDosis = (s: { kcal: number }) => s.kcal > 0;
 const adaMakro = (s: { kcal: number; proteinG: number }) => s.kcal > 0 || s.proteinG > 0;
 
 export function PanelSuplemen({ items, bisaCatat }: { items: SuplemenView[]; bisaCatat: boolean }) {
@@ -30,7 +33,7 @@ export function PanelSuplemen({ items, bisaCatat }: { items: SuplemenView[]; bis
         <KartuSuplemen key={`${s.id}-${s.kcal}-${s.proteinG}-${s.doseDesc}-${s.pengingat}`} s={s} bisaCatat={bisaCatat} />
       ))}
       <p className="px-1 text-xs text-slate-500">
-        Whey counts toward today’s calories and protein. Set the numbers from your product label. Creatine has no calories, so it’s only tracked for daily consistency.
+        Whey counts toward today’s calories and protein. Set the numbers from your product label. Creatine is a once-a-day check, and its protein (if your label lists any) counts toward today’s protein too.
       </p>
     </div>
   );
@@ -38,6 +41,7 @@ export function PanelSuplemen({ items, bisaCatat }: { items: SuplemenView[]; bis
 
 function KartuSuplemen({ s, bisaCatat }: { s: SuplemenView; bisaCatat: boolean }) {
   const makro = adaMakro(s);
+  const multi = banyakDosis(s);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [atur, setAtur] = useState(false);
@@ -64,22 +68,22 @@ function KartuSuplemen({ s, bisaCatat }: { s: SuplemenView; bisaCatat: boolean }
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium">
-            {makro ? "🥤" : "💊"} {s.name}
+            {multi ? "🥤" : "💊"} {s.name}
           </p>
           <p className="text-xs text-slate-400">
             {s.doseDesc}
-            {makro ? ` · ${fmtInt(s.kcal)} kcal · P ${fmtKg(s.proteinG)} g` : " · no calories"}
+            {multi ? ` · ${fmtInt(s.kcal)} kcal · P ${fmtKg(s.proteinG)} g` : makro ? ` · P ${fmtKg(s.proteinG)} g (counted in nutrition)` : " · no calories"}
           </p>
         </div>
         <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${udah ? "bg-emerald-500/20 text-emerald-200" : "bg-white/10 text-slate-300"}`}>
-          {makro ? `${s.count}x today` : udah ? "✓ taken" : "not yet"}
+          {multi ? `${s.count}x today` : udah ? "✓ taken" : "not yet"}
         </span>
       </div>
 
       {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
 
       <div className="mt-3 flex gap-2">
-        {makro ? (
+        {multi ? (
           <>
             <button disabled={pending || !bisaCatat} onClick={() => jalan(() => catatSuplemenApp(s.id))} className="flex-1 rounded-xl bg-emerald-500 py-3 font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-50">
               {pending ? "…" : "➕ +1 dose"}

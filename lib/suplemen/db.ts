@@ -2,7 +2,7 @@ import { takaran } from "../label.ts";
 import { db, must } from "../supabase.ts";
 import { todayWIB } from "../time.ts";
 
-// Suplemen: creatine (checklist harian, tanpa kalori) dan whey (dihitung ke kalori/protein lewat tabel meals).
+// Suplemen: creatine (checklist sekali sehari) dan whey (beberapa dosis). Kalori/protein yang > 0 masuk ke tabel meals.
 
 export type Suplemen = {
   id: number;

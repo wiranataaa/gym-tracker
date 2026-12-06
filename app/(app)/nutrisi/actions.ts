@@ -86,8 +86,8 @@ export async function catatSuplemenApp(id: number): Promise<Result> {
   if (!validId(id)) return { ok: false, error: "Invalid data" };
   const sup = await getSuplemen(id);
   if (!sup) return { ok: false, error: "Supplement not found" };
-  const makro = sup.kcal > 0 || sup.proteinG > 0;
-  if (!makro && ((await hitungHariIni(todayWIB())).get(id) ?? 0) > 0) return { ok: false, error: "Already logged today" };
+  // Cuma yang berkalori (whey) yang boleh beberapa dosis sehari
+  if (sup.kcal <= 0 && ((await hitungHariIni(todayWIB())).get(id) ?? 0) > 0) return { ok: false, error: "Already logged today" };
   await catatSuplemen(id, todayWIB());
   refresh();
   return { ok: true };

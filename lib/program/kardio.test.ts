@@ -46,3 +46,8 @@ test("deskripsi menyebut menit, incline, dan kecepatan", () => {
   assert.match(k.deskripsi, /incline/);
   assert.match(k.deskripsi, /km\/h/);
 });
+
+test("kardio recomp: naik pelan nggak mengurangi kardio", () => {
+  assert.equal(rekomendasiKardio({ mode: "normal", lajuBeratKg: 0.1, fase: "recomp" }).menit, 20);
+  assert.equal(rekomendasiKardio({ mode: "normal", lajuBeratKg: -0.3, fase: "recomp" }).menit, 20);
+});

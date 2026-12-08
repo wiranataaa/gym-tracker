@@ -25,6 +25,7 @@ import { ambilCalon, batalkanGanti, lakukanGanti, semuaCalon, type Calon } from 
 import { buatGerakan, type GerakanPilihan } from "@/lib/program/atur.ts";
 import type { InputGerakan } from "@/lib/program/gerakanBaru.ts";
 import { rapikanIncline, rapikanSpeed } from "@/lib/program/kardioDetail.ts";
+import { simpanKardioBebas } from "@/lib/kardio/db.ts";
 import { buildMenu } from "@/lib/workout/menu.ts";
 
 // Setiap aksi WAJIB cek login dulu: Server Action bisa dipanggil langsung lewat POST.
@@ -251,6 +252,24 @@ export async function simpanKardio(
   const lengkap = await saveCardio(open.id, hapus ? null : menit, hapus ? { inclinePct: null, speedKmh: null } : { inclinePct: incline, speedKmh: speed });
   refresh();
   if (!lengkap && !hapus) return { ok: true, catatan: "Minutes saved. Incline and speed need database update 014 first." };
+  return { ok: true };
+}
+
+/** Kardio di hari istirahat (treadmill tanpa angkat beban), satu catatan per hari. Menit 0 = hapus. */
+export async function simpanKardioIstirahat(
+  menit: number,
+  inclinePct: number | null = null,
+  speedKmh: number | null = null,
+): Promise<{ ok: true; catatan?: string } | { ok: false; error: string }> {
+  await requireOwner();
+  if (!Number.isInteger(menit) || menit < 0 || menit > 240) return { ok: false, error: "Those minutes don’t make sense" };
+  const incline = rapikanIncline(inclinePct);
+  const speed = rapikanSpeed(speedKmh);
+  if (incline === undefined) return { ok: false, error: "Incline must be 0-30%" };
+  if (speed === undefined) return { ok: false, error: "Speed must be 1-25 km/h" };
+  const ok = await simpanKardioBebas(todayWIB(), menit, { inclinePct: incline, speedKmh: speed });
+  if (!ok) return { ok: false, error: "Couldn’t save: run database update 015 in Supabase first." };
+  refresh();
   return { ok: true };
 }
 

@@ -1,3 +1,4 @@
+import { bacaFase, type Fase } from "../program/fase.ts";
 import type { OverrideRamadan } from "../ramadan/ramadan.ts";
 import { db, must } from "../supabase.ts";
 
@@ -13,6 +14,7 @@ export type Pengaturan = {
   ramadanOverride: OverrideRamadan;
   ramadanStart: string;
   lebaranDate: string;
+  fase: Fase;
 };
 
 type Row = {
@@ -35,7 +37,9 @@ export async function ambilPengaturan(): Promise<Pengaturan> {
       .eq("id", 1)
       .single(),
   ) as Row;
+  const fase = await db().from("settings").select("goal_phase").eq("id", 1).single();
   return {
+    fase: bacaFase(fase.error ? null : (fase.data as { goal_phase: string }).goal_phase),
     targetKcal: r.target_kcal,
     kcalMaintenance: r.kcal_maintenance,
     targetProteinG: r.target_protein_g,
@@ -48,7 +52,8 @@ export async function ambilPengaturan(): Promise<Pengaturan> {
   };
 }
 
-export async function simpanPengaturanDb(p: Pengaturan): Promise<void> {
+/** Mengembalikan false kalau fase gagal disimpan (SQL 015 belum dijalankan). */
+export async function simpanPengaturanDb(p: Pengaturan): Promise<boolean> {
   must(
     await db()
       .from("settings")
@@ -66,6 +71,8 @@ export async function simpanPengaturanDb(p: Pengaturan): Promise<void> {
       })
       .eq("id", 1),
   );
+  const { error } = await db().from("settings").update({ goal_phase: p.fase }).eq("id", 1);
+  return !error;
 }
 
 const LABEL_FITUR: Record<string, string> = {

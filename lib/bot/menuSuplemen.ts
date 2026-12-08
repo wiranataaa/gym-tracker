@@ -3,7 +3,8 @@ import { batalSuplemen, catatSuplemen, getSuplemen, hitungHariIni, listSuplemen 
 import type { Keyboard } from "../telegram.ts";
 import { bacaPerintahKardio, teksKardio } from "../program/kardioDetail.ts";
 import { fmtInt, fmtKg } from "../time.ts";
-import { getOpenSession, getSettings, loadProgram, savePlan, saveCardio } from "../workout/db.ts";
+import { getFinishedSession, getOpenSession, getSettings, loadProgram, savePlan, saveCardio } from "../workout/db.ts";
+import { simpanKardioBebas } from "../kardio/db.ts";
 import type { Ctx } from "./handlers.ts";
 
 // ---------- Ganti menu (variasi kalau latihan tiap hari) ----------
@@ -48,18 +49,25 @@ export async function catatKardio(ctx: Ctx, today: string, teks: string): Promis
     );
     return;
   }
-  const open = await getOpenSession(today);
-  if (!open) {
-    await ctx.send("No session running today. Start with /train or log a set first, then log cardio.");
-    return;
-  }
   const detail = { inclinePct: p.inclinePct, speedKmh: p.speedKmh };
-  const lengkap = await saveCardio(open.id, p.menit === 0 ? null : p.menit, p.menit === 0 ? { inclinePct: null, speedKmh: null } : detail);
+  const kosong = { inclinePct: null, speedKmh: null };
+  // Masuk ke sesi hari ini (yang jalan, atau yang sudah selesai). Tanpa sesi = kardio hari istirahat.
+  const sesi = (await getOpenSession(today)) ?? (await getFinishedSession(today));
+  let lengkap: boolean;
+  if (sesi) {
+    lengkap = await saveCardio(sesi.id, p.menit === 0 ? null : p.menit, p.menit === 0 ? kosong : detail);
+  } else {
+    if (!(await simpanKardioBebas(today, p.menit, detail))) {
+      await ctx.send("No workout today, and rest-day cardio needs database update 015 first. Ask for it to be run in Supabase.");
+      return;
+    }
+    lengkap = true;
+  }
   if (p.menit === 0) {
     await ctx.send("Cardio cleared for today.");
     return;
   }
-  const lines = [`🚶 Cardio logged: ${teksKardio(p.menit, lengkap ? detail : null)}. Nice!`];
+  const lines = [`🚶 ${sesi ? "Cardio" : "Rest-day cardio"} logged: ${teksKardio(p.menit, lengkap ? detail : null)}. Nice!`];
   if (!lengkap && (p.inclinePct != null || p.speedKmh != null)) lines.push("(Incline/speed not saved yet: database update 014 hasn’t been run.)");
   if (p.inclinePct == null && p.speedKmh == null) lines.push("Tip: add incline and speed too, e.g. cardio 20 10 5.5");
   await ctx.send(lines.join("\n"));

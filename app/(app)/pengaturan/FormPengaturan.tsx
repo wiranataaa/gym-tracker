@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import type { Pengaturan } from "@/lib/pengaturan/db.ts";
 import type { OverrideRamadan } from "@/lib/ramadan/ramadan.ts";
+import { KET_FASE, LABEL_FASE, type Fase } from "@/lib/program/fase.ts";
 import { Stepper } from "../_components/Stepper.tsx";
 import { simpanPengaturan } from "./actions.ts";
 
@@ -35,17 +36,32 @@ export function FormPengaturan({ awal }: { awal: Pengaturan }) {
 
   return (
     <div className="space-y-4">
+      <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
+        <p className="font-medium">🧭 Goal phase</p>
+        <div className="space-y-2">
+          {(["bulk", "recomp"] as Fase[]).map((f) => (
+            <label key={f} className={`flex cursor-pointer items-start gap-3 rounded-xl p-3 text-sm ${p.fase === f ? "bg-emerald-500/15 ring-1 ring-emerald-400/40" : "bg-white/5"}`}>
+              <input type="radio" name="fase" checked={p.fase === f} onChange={() => ubah("fase", f)} className="mt-0.5 h-5 w-5 accent-emerald-500" />
+              <span>
+                <span className="font-medium">{LABEL_FASE[f]}</span>
+                <span className="block text-xs text-slate-400">{KET_FASE[f]}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+      </section>
+
       <section className="space-y-4 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
         <p className="font-medium">🍽️ Nutrition targets</p>
-        <Stepper label="Calories (lean bulk)" unit="kcal" value={p.targetKcal} step={50} min={1800} max={4500} onChange={(n) => ubah("targetKcal", Math.round(n))} />
+        <Stepper label={`Calories (${LABEL_FASE[p.fase].toLowerCase()})`} unit="kcal" value={p.targetKcal} step={50} min={1800} max={4500} onChange={(n) => ubah("targetKcal", Math.round(n))} />
         <Stepper label="Maintenance calories (Ramadan)" unit="kcal" value={p.kcalMaintenance} step={50} min={1800} max={4500} onChange={(n) => ubah("kcalMaintenance", Math.round(n))} />
         <Stepper label="Protein" unit="g" value={p.targetProteinG} step={5} min={60} max={300} onChange={(n) => ubah("targetProteinG", Math.round(n))} />
-        <p className="text-xs text-slate-500">The lean-bulk calorie target also auto-adjusts every Sunday night (±150 kcal) based on your weight trend.</p>
+        <p className="text-xs text-slate-500">This calorie target auto-adjusts every Sunday night (±150 kcal) based on your 7-day weight trend{p.fase === "recomp" ? ": down if the weight keeps creeping up, up if it drops too fast" : ""}.</p>
       </section>
 
       <section className="space-y-4 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
         <p className="font-medium">🎯 Goals and training</p>
-        <Stepper label="Main goal weight" unit="kg" value={p.targetWeightKg} step={0.5} min={40} max={150} onChange={(n) => ubah("targetWeightKg", n)} />
+        <Stepper label={p.fase === "recomp" ? "Weight to hold (±1 kg)" : "Main goal weight"} unit="kg" value={p.targetWeightKg} step={0.5} min={40} max={150} onChange={(n) => ubah("targetWeightKg", n)} />
         <Stepper label="Next goal (after Eid)" unit="kg" value={p.stretchTargetKg} step={0.5} min={40} max={150} onChange={(n) => ubah("stretchTargetKg", n)} />
         <div>
           <p className="mb-1.5 text-xs uppercase tracking-wide text-slate-400">Sessions per week</p>

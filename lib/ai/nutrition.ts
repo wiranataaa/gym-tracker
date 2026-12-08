@@ -36,7 +36,7 @@ export type EstimateResult =
   | { ok: true; data: EstimasiData; model: string; inputTokens: number; outputTokens: number }
   | { ok: false; reason: string };
 
-const SYSTEM = `You are a nutritionist estimating calories and macros from a photo or description of food, for one adult who is lean bulking and trains at the gym.
+const SYSTEM = `You are a nutritionist estimating calories and macros from a photo or description of food, for one adult who trains at the gym.
 
 Rules:
 - You know Indonesian food: nasi putih/padang/goreng, ayam geprek/bakar/goreng, rendang, soto, gado-gado, pecel, bakso, mie ayam, fried snacks (gorengan), tempeh, tofu, eggs, warteg vegetables, and so on.

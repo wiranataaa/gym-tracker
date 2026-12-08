@@ -16,6 +16,8 @@ import { hariKeRamadan } from "../ramadan/ramadan.ts";
 import { pengingatTimbang } from "./pengingat.ts";
 import { teksBagiRamadan } from "./ramadan.ts";
 import { barisTidurPagi } from "./tidur.ts";
+import { ambilKardioBebas } from "../kardio/db.ts";
+import { teksKardio } from "../program/kardioDetail.ts";
 
 export const APP_URL = process.env.APP_URL ?? "https://gym-tracker-nu-two-90.vercel.app";
 
@@ -28,7 +30,7 @@ export async function pesanPagi(ctx: Ctx): Promise<void> {
   const today = ctx.today ?? todayWIB();
   const kemarin = addDays(today, -1);
 
-  const [sesi, nut, settings, st, suplemen, konsistensi, fotoTerakhir] = await Promise.all([
+  const [sesi, nut, settings, st, suplemen, konsistensi, fotoTerakhir, kardioKemarin] = await Promise.all([
     listSessions(40),
     dayTotals(kemarin),
     getSettings(),
@@ -36,6 +38,7 @@ export async function pesanPagi(ctx: Ctx): Promise<void> {
     belumDiminum(today),
     ambilKonsistensi(today),
     tanggalFotoTerakhir(),
+    ambilKardioBebas(kemarin),
   ]);
   const sKemarin = sesi.filter((s) => s.date === kemarin && s.status === "selesai" && s.totalSets > 0);
 
@@ -54,6 +57,7 @@ export async function pesanPagi(ctx: Ctx): Promise<void> {
   } else {
     lines.push("🏋️ Yesterday was a rest day.");
   }
+  if (kardioKemarin) lines.push(`🚶 Rest-day cardio yesterday: ${teksKardio(kardioKemarin.menit, kardioKemarin)}`);
 
   // Anti-bolos: titik minggu ini + colekan kalau sudah beberapa hari kerja kosong
   const { minggu } = konsistensi;

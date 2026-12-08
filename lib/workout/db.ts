@@ -7,6 +7,7 @@ import { ramadanAktif, type OverrideRamadan } from "../ramadan/ramadan.ts";
 import { todayWIB } from "../time.ts";
 import type { ExerciseSession } from "../program/types.ts";
 import type { DetailKardio } from "../program/kardioDetail.ts";
+import { bacaFase, type Fase } from "../program/fase.ts";
 
 export type ExerciseRow = {
   id: number;
@@ -47,6 +48,8 @@ export type Settings = {
   deload_aktif: boolean;
   deload_sampai: string | null;
   deload_terakhir: string | null;
+  /** lean bulk atau recomp (SQL 015; bawaan bulk) */
+  fase: Fase;
 };
 
 export type SessionRow = {
@@ -165,8 +168,10 @@ export async function getSettings(today: string = todayWIB()): Promise<Settings>
   }
 
   const aktif = ramadanAktif(today, { override: r.ramadan_override, mulai: r.ramadan_start, lebaran: r.lebaran_date });
+  const fase = await db().from("settings").select("goal_phase").eq("id", 1).single();
   return {
     ...r,
+    fase: bacaFase(fase.error ? null : (fase.data as { goal_phase: string }).goal_phase),
     target_kcal_normal: r.target_kcal,
     target_kcal: aktif ? r.kcal_maintenance : r.target_kcal,
     ramadan_aktif: aktif,

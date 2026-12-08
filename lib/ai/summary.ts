@@ -2,7 +2,8 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { db, must } from "../supabase.ts";
-import { getSessionById } from "../workout/db.ts";
+import { getSessionById, getSettings } from "../workout/db.ts";
+import type { Fase } from "../program/fase.ts";
 import { angkaTurunan, buildSummaryInput, type SummaryInput } from "../workout/summaryData.ts";
 import { logUsage } from "./usage.ts";
 import { angkaTidakDikenal } from "./validasi.ts";
@@ -24,7 +25,12 @@ const Kesimpulan = z.object({
 });
 type KesimpulanData = z.infer<typeof Kesimpulan>;
 
-const SYSTEM = `You are a gym buddy who knows the data, writing a daily workout summary for Nata (27, lean bulking, aiming to gain weight slowly).
+const TUJUAN: Record<Fase, string> = {
+  bulk: "lean bulking, aiming to gain weight slowly",
+  recomp: "in a recomp: holding his weight while losing belly fat and keeping/building muscle, so protein and not overshooting calories matter most",
+};
+
+const system = (fase: Fase) => `You are a gym buddy who knows the data, writing a daily workout summary for Nata (27, ${TUJUAN[fase]}).
 
 Hard rules:
 - Use ONLY numbers that appear in DATA. Don't calculate, guess, or round new numbers. Only mention a difference when it's obvious from two numbers in the data.
@@ -129,7 +135,7 @@ async function tanyaAi(input: SummaryInput, tambahan?: string): Promise<Kesimpul
   const response = await client.messages.parse({
     model: MODEL,
     max_tokens: 3000,
-    system: SYSTEM,
+    system: system((await getSettings()).fase),
     output_config: { effort: "low", format: zodOutputFormat(Kesimpulan) },
     messages: [
       {

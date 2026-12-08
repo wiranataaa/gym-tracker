@@ -1,3 +1,5 @@
+import { daftarKardioBebas } from "../kardio/db.ts";
+import { posisiRecomp, RENTANG_RECOMP_KG, type Fase } from "../program/fase.ts";
 import { dailyValues, outlook, weeklyRate, windowAverage } from "../body/trend.ts";
 import { listMeasurements, getTargets } from "../body/db.ts";
 import { PANDUAN_DELOAD } from "../program/deload.ts";
@@ -26,12 +28,16 @@ export type Laporan = {
     hariLagi: number | null;
     butuhPerMinggu: number | null;
     proyeksiKg: number | null;
+    /** laporan lama nggak punya: dianggap bulk */
+    fase?: Fase;
   };
   pr: { nama: string; e1rm: number; kg: number; reps: number }[];
   stagnan: string[];
   nutrisi: { hariTercatat: number; rataKcal: number | null; rataProtein: number | null; hariProteinTercapai: number; targetKcal: number; targetProtein: number };
   kalori: Penyesuaian & { sebelum: number };
   deload: StatusDeload;
+  /** kardio di hari istirahat minggu itu (laporan lama nggak punya) */
+  kardioBebas?: { kali: number; menit: number };
 };
 
 const koma = (n: number) => String(n);
@@ -91,6 +97,8 @@ export async function hitungLaporan(hariMinggu: string): Promise<Laporan> {
     if (stagnan(p.points.map((x) => x.e1rm))) stag.push(ex.name);
   }
 
+  const kardioBebas = await daftarKardioBebas(mulai, hariMinggu);
+
   // --- Nutrisi 7 hari ---
   const hari = await recentDays(7, hariMinggu);
   const nutrisi: Laporan["nutrisi"] = {
@@ -105,7 +113,7 @@ export async function hitungLaporan(hariMinggu: string): Promise<Laporan> {
   // Yang disesuaikan adalah target biasa (lean bulk). Saat Ramadan targetnya dijaga, nggak diubah otomatis.
   const kalori = {
     sebelum: settings.target_kcal_normal,
-    ...sesuaikanKalori({ kcalSekarang: settings.target_kcal_normal, lajuMingguIni: laju, lajuMingguLalu: lajuLalu, ramadan: settings.ramadan_aktif }),
+    ...sesuaikanKalori({ kcalSekarang: settings.target_kcal_normal, lajuMingguIni: laju, lajuMingguLalu: lajuLalu, ramadan: settings.ramadan_aktif, fase: settings.fase }),
   };
 
   return {
@@ -128,12 +136,14 @@ export async function hitungLaporan(hariMinggu: string): Promise<Laporan> {
       hariLagi: o?.daysLeft ?? null,
       butuhPerMinggu: o?.neededPerWeek ?? null,
       proyeksiKg: o?.projectedKg ?? null,
+      fase: settings.fase,
     },
     pr,
     stagnan: stag,
     nutrisi,
     kalori,
     deload: await cekDeload(hariMinggu),
+    kardioBebas: { kali: kardioBebas.length, menit: kardioBebas.reduce((a, k) => a + k.menit, 0) },
   };
 }
 
@@ -148,6 +158,7 @@ export function formatLaporan(l: Laporan): string {
   if (l.sesi.streak > 0) x.push(`• Streak: ${l.sesi.streak} week${l.sesi.streak === 1 ? "" : "s"} in a row on target`);
   else if (l.sesi.selesai === 0) x.push("• No training this week. That’s fine; the program picks up where it left off.");
   if (l.sesi.singkat > 0) x.push(`• ${l.sesi.singkat} short-version sessions (they still count)`);
+  if (l.kardioBebas && l.kardioBebas.kali > 0) x.push(`• Rest-day cardio: ${l.kardioBebas.kali}x, ${l.kardioBebas.menit} min total 🚶`);
   x.push("");
 
   // Berat
@@ -158,7 +169,10 @@ export function formatLaporan(l: Laporan): string {
   } else {
     const dibanding = b.rataMingguLalu != null ? ` (last week ${fmtKg(b.rataMingguLalu)} → ${tanda(Math.round((b.rataSekarang - b.rataMingguLalu) * 100) / 100)} kg)` : "";
     x.push(`• 7-day average: ${fmtKg(b.rataSekarang)} kg${dibanding}`);
-    if (b.hariLagi != null && b.hariLagi > 0) {
+    if (b.fase === "recomp") {
+      const pos = posisiRecomp(b.rataSekarang, b.targetKg);
+      x.push(`• Recomp: holding ${fmtKg(b.targetKg)} ± ${RENTANG_RECOMP_KG} kg → ${pos === "pas" ? "in range ✅" : pos === "di_atas" ? "above the range, the calorie rule below handles it" : "below the range, make sure you eat enough"}`);
+    } else if (b.hariLagi != null && b.hariLagi > 0) {
       x.push(`• Goal ${fmtKg(b.targetKg)} kg by ${tglLengkap(b.targetTanggal)}: ${b.hariLagi} days left${b.butuhPerMinggu != null ? `, needs ±${fmtKg(b.butuhPerMinggu)} kg/week` : ""}`);
       if (b.proyeksiKg != null) x.push(`• At the current pace: about ${fmtKg(b.proyeksiKg)} kg by then`);
     }

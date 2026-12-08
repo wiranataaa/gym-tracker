@@ -69,3 +69,28 @@ test("stagnan: butuh >= 4 sesi dan 3 terakhir nggak melampaui rekor sebelumnya",
   assert.equal(stagnan([80, 82, 84, 86, 85]), false); // 86 > semua sebelum 3 terakhir (82? 80,82)
   assert.equal(stagnan([80, 82, 84, 84, 84, 84]), true);
 });
+
+test("sesuaikanKalori recomp: berat terjaga -> tetap", () => {
+  const r = sesuaikanKalori({ kcalSekarang: 2500, lajuMingguIni: 0.1, lajuMingguLalu: -0.2, ramadan: false, fase: "recomp" });
+  assert.equal(r.berubah, false);
+  // di bulk, laju segini 2 minggu berturut-turut justru menaikkan kalori
+  const bulk = sesuaikanKalori({ kcalSekarang: 2500, lajuMingguIni: 0.1, lajuMingguLalu: 0.1, ramadan: false });
+  assert.equal(bulk.kcalBaru, 2650);
+  const recomp = sesuaikanKalori({ kcalSekarang: 2500, lajuMingguIni: 0.1, lajuMingguLalu: 0.1, ramadan: false, fase: "recomp" });
+  assert.equal(recomp.berubah, false);
+});
+
+test("sesuaikanKalori recomp: naik terus -> turun 150", () => {
+  assert.equal(sesuaikanKalori({ kcalSekarang: 2500, lajuMingguIni: 0.3, lajuMingguLalu: 0.3, ramadan: false, fase: "recomp" }).kcalBaru, 2350);
+  assert.equal(sesuaikanKalori({ kcalSekarang: 2500, lajuMingguIni: 0.6, lajuMingguLalu: null, ramadan: false, fase: "recomp" }).kcalBaru, 2350);
+  assert.equal(sesuaikanKalori({ kcalSekarang: 2500, lajuMingguIni: 0.3, lajuMingguLalu: 0.1, ramadan: false, fase: "recomp" }).berubah, false);
+});
+
+test("sesuaikanKalori recomp: turun terlalu cepat -> naik 150, turun pelan -> tetap", () => {
+  assert.equal(sesuaikanKalori({ kcalSekarang: 2500, lajuMingguIni: -0.7, lajuMingguLalu: null, ramadan: false, fase: "recomp" }).kcalBaru, 2650);
+  assert.equal(sesuaikanKalori({ kcalSekarang: 2500, lajuMingguIni: -0.4, lajuMingguLalu: -0.4, ramadan: false, fase: "recomp" }).berubah, false);
+});
+
+test("sesuaikanKalori recomp: Ramadan tetap ditahan", () => {
+  assert.equal(sesuaikanKalori({ kcalSekarang: 2500, lajuMingguIni: 0.8, lajuMingguLalu: 0.8, ramadan: true, fase: "recomp" }).berubah, false);
+});

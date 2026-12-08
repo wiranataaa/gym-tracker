@@ -114,7 +114,7 @@ export async function buildMenu(today: string, mode: "normal" | "singkat", force
     pilihan: days,
     ramadan: settings.ramadan_aktif,
     deload: settings.deload_aktif,
-    kardio: rekomendasiKardio({ mode, recovery, lajuBeratKg: laju, ramadan: settings.ramadan_aktif }),
+    kardio: rekomendasiKardio({ mode, recovery, lajuBeratKg: laju, ramadan: settings.ramadan_aktif, fase: settings.fase }),
     items: rencana.map((i) => ({
       exercise: i.exercise,
       position: i.position,

@@ -1,6 +1,12 @@
 // Rekomendasi kardio (jalan di treadmill). Murni hitungan kode.
-// Tujuannya kardio ringan (zona 2, masih bisa ngobrol) yang nggak ganggu pemulihan dan nggak
-// terlalu membakar kalori di fase lean bulk, tapi membantu jantung dan menjaga perut tetap rapi.
+// Tujuannya kardio ringan (zona 2, masih bisa ngobrol) yang nggak ganggu pemulihan. Saat lean bulk
+// jangan kebanyakan (kalori kebakar); saat recomp kardio ikut bantu membakar lemak.
+
+import type { Fase } from "./fase.ts";
+
+/** Saran kardio di hari istirahat (tanpa angkat beban). */
+export const SARAN_KARDIO_ISTIRAHAT =
+  "Rest-day cardio (optional): treadmill incline walk 30–45 min, 10–12% incline, 5–5.5 km/h, easy enough to talk. It burns fat without hurting recovery.";
 
 export type Kardio = {
   menit: number;
@@ -26,8 +32,10 @@ export function rekomendasiKardio(args: {
   /** laju berat kg/minggu dari rata-rata 7 hari; null = belum cukup data */
   lajuBeratKg: number | null;
   ramadan?: boolean;
+  /** bawaan bulk */
+  fase?: Fase;
 }): Kardio {
-  const { mode, recovery, lajuBeratKg, ramadan } = args;
+  const { mode, recovery, lajuBeratKg, ramadan, fase = "bulk" } = args;
   let menit = recovery ? 35 : KARDIO_DASAR_MENIT;
   const alasan: string[] = [];
 
@@ -44,7 +52,7 @@ export function rekomendasiKardio(args: {
         ? "gaining fast (>0.5 kg/week), more cardio"
         : "gaining fast (>0.5 kg/week): cardio capped at 20 min to fit the hour, add walking outside the gym",
     );
-  } else if (lajuBeratKg != null && lajuBeratKg < 0.2) {
+  } else if (fase === "bulk" && lajuBeratKg != null && lajuBeratKg < 0.2) {
     menit -= 5;
     alasan.push("gaining slowly (<0.2 kg/week), less cardio so you burn fewer calories");
   }

@@ -1,3 +1,4 @@
+import type { Fase } from "../program/fase.ts";
 // Hitungan laporan mingguan. Murni kode, tanpa AI.
 
 function toDay(date: string): number {
@@ -67,12 +68,15 @@ export function sesuaikanKalori(args: {
   lajuMingguIni: number | null;
   lajuMingguLalu: number | null;
   ramadan: boolean;
+  /** bawaan "bulk" */
+  fase?: Fase;
 }): Penyesuaian {
-  const { kcalSekarang, lajuMingguIni: now, lajuMingguLalu: prev, ramadan } = args;
+  const { kcalSekarang, lajuMingguIni: now, lajuMingguLalu: prev, ramadan, fase = "bulk" } = args;
   const tetap = (alasan: string): Penyesuaian => ({ kcalBaru: kcalSekarang, berubah: false, alasan });
 
   if (ramadan) return tetap("Ramadan mode is on: the target is held, no auto-adjustment.");
   if (now == null) return tetap("Not enough weigh-ins yet (needs a 7-day average in two consecutive weeks).");
+  if (fase === "recomp") return sesuaikanRecomp(kcalSekarang, now, prev, tetap);
 
   if (now > 0.5) {
     const baru = Math.max(KCAL_MIN, kcalSekarang - LANGKAH_KCAL);
@@ -90,6 +94,30 @@ export function sesuaikanKalori(args: {
 
   if (now < 0.2) return tetap(`Up ${now} kg this week, below 0.2. If next week is slow too, the target goes up ${LANGKAH_KCAL} kcal.`);
   return tetap(`Pace of ${now} kg/week is within 0.2-0.5. Target stays.`);
+}
+
+/**
+ * Recomp (berat dijaga): turun pelan nggak apa-apa (lemak yang turun), naik terus berarti surplus.
+ *  - naik > 0,5 kg/minggu, atau > 0,25 kg/minggu 2 minggu berturut-turut -> -150 kcal
+ *  - turun > 0,5 kg/minggu (terlalu cepat, otot bisa ikut hilang)          -> +150 kcal
+ *  - di antaranya                                                          -> tetap
+ */
+function sesuaikanRecomp(kcal: number, now: number, prev: number | null, tetap: (a: string) => Penyesuaian): Penyesuaian {
+  if (now > 0.5 || (now > 0.25 && prev != null && prev > 0.25)) {
+    const baru = Math.max(KCAL_MIN, kcal - LANGKAH_KCAL);
+    const kenapa = now > 0.5 ? `Up ${now} kg this week` : `Up ${prev} and ${now} kg the last 2 weeks`;
+    return baru === kcal
+      ? tetap(`${kenapa}, but the target is already at the safe minimum.`)
+      : { kcalBaru: baru, berubah: true, alasan: `${kenapa}. Recomp means holding weight, so the target drops ${LANGKAH_KCAL} kcal.` };
+  }
+  if (now < -0.5) {
+    const baru = Math.min(KCAL_MAKS, kcal + LANGKAH_KCAL);
+    return baru === kcal
+      ? tetap(`Down ${-now} kg this week, but the target is already at the safe maximum.`)
+      : { kcalBaru: baru, berubah: true, alasan: `Down ${-now} kg this week (faster than 0.5). Target goes up ${LANGKAH_KCAL} kcal so you keep your muscle.` };
+  }
+  if (now > 0.25) return tetap(`Up ${now} kg this week. If it’s up again next week, the target drops ${LANGKAH_KCAL} kcal.`);
+  return tetap(`Weight change ${now >= 0 ? "+" : ""}${now} kg/week: holding steady, good for recomp. Target stays.`);
 }
 
 /**

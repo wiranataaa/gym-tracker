@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { INCLINE_MAKS, SPEED_MAKS, SPEED_MIN, teksKardio, type DetailKardio } from "@/lib/program/kardioDetail.ts";
-import { simpanKardio } from "../actions.ts";
+import { simpanKardio, simpanKardioIstirahat } from "../actions.ts";
 import { Stepper } from "./Stepper.tsx";
 
 type Props = {
@@ -15,6 +15,8 @@ type Props = {
   detail: DetailKardio | null;
   /** incline/speed sesi kardio terakhir, buat isian awal */
   terakhir: DetailKardio | null;
+  /** hari istirahat: dicatat tanpa sesi angkat beban */
+  istirahat?: boolean;
 };
 
 // Saran treadmill (8–10% incline, 5–5.5 km/jam): dipakai kalau belum pernah mencatat
@@ -22,7 +24,7 @@ const INCLINE_SARAN = 10;
 const SPEED_SARAN = 5.5;
 
 // Kardio: saran menit dari kode, dicatat setelah selesai (menit + incline + kecepatan treadmill).
-export function KartuKardio({ menitSaran, deskripsi, alasan, tersimpan, detail, terakhir }: Props) {
+export function KartuKardio({ menitSaran, deskripsi, alasan, tersimpan, detail, terakhir, istirahat = false }: Props) {
   const [min, setMenit] = useState(tersimpan ?? menitSaran);
   const [incline, setIncline] = useState(detail?.inclinePct ?? terakhir?.inclinePct ?? INCLINE_SARAN);
   const [speed, setSpeed] = useState(detail?.speedKmh ?? terakhir?.speedKmh ?? SPEED_SARAN);
@@ -34,7 +36,7 @@ export function KartuKardio({ menitSaran, deskripsi, alasan, tersimpan, detail, 
     setError(null);
     setInfo(null);
     start(async () => {
-      const r = await simpanKardio(menit, incline, speed);
+      const r = await (istirahat ? simpanKardioIstirahat : simpanKardio)(menit, incline, speed);
       if (!r.ok) setError(r.error);
       else if (r.catatan) setInfo(r.catatan);
     });
@@ -43,7 +45,7 @@ export function KartuKardio({ menitSaran, deskripsi, alasan, tersimpan, detail, 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-medium">🚶 Cardio</p>
+        <p className="font-medium">🚶 {istirahat ? "Rest-day cardio" : "Cardio"}</p>
         {tersimpan ? (
           <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs text-emerald-200">✓ {teksKardio(tersimpan, detail)}</span>
         ) : (
@@ -75,7 +77,7 @@ export function KartuKardio({ menitSaran, deskripsi, alasan, tersimpan, detail, 
             Remove log
           </button>
         ) : (
-          <span className="flex items-center justify-center text-xs text-slate-500">After lifting</span>
+          <span className="flex items-center justify-center text-xs text-slate-500">{istirahat ? "Log it after your walk" : "After lifting"}</span>
         )}
       </div>
     </section>

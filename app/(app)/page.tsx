@@ -6,6 +6,10 @@ import { listTidur, tidurAktif, tidurTerakhir } from "@/lib/tidur/db.ts";
 import { TARGET_TIDUR_JAM } from "@/lib/tidur/hitung.ts";
 import { namaHari, todayWIB, fmtInt, fmtKg } from "@/lib/time.ts";
 import { teksKardio } from "@/lib/program/kardioDetail.ts";
+import { ambilKardioBebas } from "@/lib/kardio/db.ts";
+import { SARAN_KARDIO_ISTIRAHAT } from "@/lib/program/kardio.ts";
+import { getLastCardioDetail } from "@/lib/workout/db.ts";
+import { KartuKardio } from "./_components/KartuKardio.tsx";
 import { loadTodayView } from "@/lib/workout/today.ts";
 import { PanelTidur } from "./_components/PanelTidur.tsx";
 import { BannerTimbang } from "./_components/BannerTimbang.tsx";
@@ -33,6 +37,8 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
     tidurTerakhir(),
     ambilKonsistensi(today),
   ]);
+  const hariIstirahat = view.kind === "istirahat" || view.kind === "skip";
+  const [kardioBebas, kardioTerakhir] = hariIstirahat ? await Promise.all([ambilKardioBebas(today), getLastCardioDetail()]) : [null, null];
 
   return (
     <div className="space-y-4">
@@ -87,7 +93,7 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
         <Kartu>
           <p className="text-lg font-medium">😴 Rest day</p>
           <p className="mt-1 text-sm text-slate-400">
-            You train Monday–Friday. An easy walk or some stretching is enough. Next workout: {view.dayName}.
+            You train Monday–Friday. A treadmill walk (below) or some stretching is enough. Next workout: {view.dayName}.
           </p>
           <Link href="/?paksa=1" className="mt-4 block rounded-xl bg-white/10 px-4 py-3 text-center font-medium active:bg-white/20">
             💪 Train anyway
@@ -96,6 +102,18 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
       )}
 
       {view.kind === "skip" && <PanelSkip />}
+
+      {hariIstirahat && (
+        <KartuKardio
+          istirahat
+          menitSaran={30}
+          deskripsi={SARAN_KARDIO_ISTIRAHAT}
+          alasan=""
+          tersimpan={kardioBebas?.menit ?? null}
+          detail={kardioBebas}
+          terakhir={kardioBebas ?? kardioTerakhir}
+        />
+      )}
 
       {(view.kind === "istirahat" || view.kind === "skip") && view.berikutnya && <KartuBerikutnya data={view.berikutnya} />}
 

@@ -48,16 +48,18 @@ export async function simpanPengaturan(p: Pengaturan): Promise<Result> {
   if (!dalam(p.targetWeightKg, 40, 150) || !dalam(p.stretchTargetKg, 40, 150)) return { ok: false, error: "Goal weight must be 40-150 kg" };
   if (p.stretchTargetKg < p.targetWeightKg) return { ok: false, error: "The next goal can’t be lower than the main goal" };
   if (!["auto", "on", "off"].includes(p.ramadanOverride)) return { ok: false, error: "Invalid Ramadan mode" };
+  if (p.fase !== "bulk" && p.fase !== "recomp") return { ok: false, error: "Invalid goal phase" };
   if (!TANGGAL.test(p.ramadanStart) || !TANGGAL.test(p.lebaranDate)) return { ok: false, error: "Invalid date" };
   const lama = selisihHari(p.ramadanStart, p.lebaranDate);
   if (lama < 28 || lama > 32) return { ok: false, error: "The first fasting day to Eid should be 29-30 days. Check the dates." };
 
-  await simpanPengaturanDb({
+  const faseOk = await simpanPengaturanDb({
     ...p,
     targetWeightKg: Math.round(p.targetWeightKg * 10) / 10,
     stretchTargetKg: Math.round(p.stretchTargetKg * 10) / 10,
   });
   for (const path of ["/", "/nutrisi", "/badan", "/pengaturan"]) revalidatePath(path);
+  if (!faseOk) return { ok: false, error: "Saved, except the goal phase: run database update 015 in Supabase first." };
   return { ok: true };
 }
 

@@ -5,6 +5,8 @@ import { dailyValues, movingAverage7, outlook, weeklyRate } from "@/lib/body/tre
 import { listFoto, urlFoto } from "@/lib/foto/db.ts";
 import { bandingkan, hariSejakFoto, kelompokkan, SUDUT, type Sudut } from "@/lib/foto/hitung.ts";
 import { laporanTerakhir } from "@/lib/report/mingguan.ts";
+import { posisiRecomp, RENTANG_RECOMP_KG } from "@/lib/program/fase.ts";
+import { getSettings } from "@/lib/workout/db.ts";
 import { fmtKg, tglLengkap, tglSingkat, todayWIB } from "@/lib/time.ts";
 import { BarisTimbangan } from "./BarisTimbangan.tsx";
 import { FormTimbang } from "./FormTimbang.tsx";
@@ -17,7 +19,8 @@ const SUMBER: Record<string, string> = { manual: "app", telegram: "Telegram", fo
 export default async function BadanPage() {
   await requireOwner();
   const today = todayWIB();
-  const [list, t, laporan, fotoBaris] = await Promise.all([listMeasurements(), getTargets(), laporanTerakhir(), listFoto()]);
+  const [list, t, laporan, fotoBaris, settings] = await Promise.all([listMeasurements(), getTargets(), laporanTerakhir(), listFoto(), getSettings()]);
+  const recomp = settings.fase === "recomp";
   const fotoGrup = kelompokkan(fotoBaris);
   const fotoUrl = await urlFoto(fotoBaris.map((f) => f.path));
   const beratTeks = (kg: number | null) => (kg == null ? null : `${fmtKg(kg)} kg`);
@@ -50,6 +53,8 @@ export default async function BadanPage() {
   const o = outlook({ daily: harian, today, targetKg: t.targetKg, targetDate: t.lebaranDate });
   const terakhir = list[0];
   const komposisi = list.find((m) => m.bodyFatPct != null);
+  // komposisi paling awal, buat perbandingan saat recomp
+  const komposisiAwal = [...list].reverse().find((m) => m.bodyFatPct != null);
 
   const signed = (n: number) => `${n >= 0 ? "+" : ""}${fmtKg(n)}`;
 
@@ -78,7 +83,34 @@ export default async function BadanPage() {
         </div>
       )}
 
-      {o && (
+      {o && recomp && (
+        <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm">
+          <p className="font-medium">🎯 Recomp: hold {fmtKg(t.targetKg)} ± {RENTANG_RECOMP_KG} kg until {tglLengkap(t.lebaranDate)}</p>
+          <ul className="mt-2 space-y-1 text-slate-300">
+            <li>
+              7-day average {fmtKg(o.currentAvg)} kg:{" "}
+              {{ pas: "in range ✅", di_atas: "above the range, ease off the oily food", di_bawah: "below the range, eat a bit more" }[posisiRecomp(o.currentAvg, t.targetKg)]}
+            </li>
+            {rate != null && <li>Pace {signed(rate)} kg/week (aim for roughly 0, a slow drop is fine)</li>}
+            {komposisi && komposisiAwal && komposisi !== komposisiAwal && (
+              <li>
+                Body fat {fmtKg(komposisiAwal.bodyFatPct!)}% → <b>{fmtKg(komposisi.bodyFatPct!)}%</b>
+                {komposisi.visceralFat != null && komposisiAwal.visceralFat != null && (
+                  <>
+                    {" "}
+                    · visceral {fmtKg(komposisiAwal.visceralFat)} → <b>{fmtKg(komposisi.visceralFat)}</b>
+                  </>
+                )}
+              </li>
+            )}
+          </ul>
+          <p className="mt-3 text-xs text-slate-500">
+            In a recomp the scale barely moves; the win shows in body fat, your waist, and progress photos. Compare scale readings only when taken in the same condition. Next goal: {fmtKg(t.stretchKg)} kg after Eid.
+          </p>
+        </div>
+      )}
+
+      {o && !recomp && (
         <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm">
           <p className="font-medium">🎯 Goal: {fmtKg(t.targetKg)} kg by {tglLengkap(t.lebaranDate)}</p>
           <ul className="mt-2 space-y-1 text-slate-300">

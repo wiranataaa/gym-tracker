@@ -32,6 +32,9 @@ import { ambilKesimpulanView } from "../workout/kesimpulan.ts";
 import { gerakanBeres, gerakanSekarang, hitungSet, teksDilewati } from "../program/lewati.ts";
 import { hariIstirahat, PESAN_WAKTU, type PilihanHari } from "../program/waktu.ts";
 import { bannerTimbang } from "../workout/today.ts";
+import { SARAN_KARDIO_ISTIRAHAT } from "../program/kardio.ts";
+
+const TEKS_KARDIO_ISTIRAHAT = `🚶 ${SARAN_KARDIO_ISTIRAHAT}\nLog it: cardio 40 12 5.5 (minutes, incline %, km/h)`;
 import { callbackSuplemen, catatKardio, pilihMenu, showGantiMenu, tampilSuplemen } from "./menuSuplemen.ts";
 import { perintahRamadan } from "./ramadan.ts";
 import { callbackDeload, perintahDeload } from "./deload.ts";
@@ -142,7 +145,7 @@ async function showToday(ctx: Ctx, today: string, force = false): Promise<void> 
   const plan = await getTodayPlan(today);
 
   if (hariIstirahat(plan)) {
-    await ctx.send("😴 Rest day, your call. No nagging today and the queue stays put. Changed your mind? Tap below.", [
+    await ctx.send(`😴 Rest day, your call. No nagging today and the queue stays put.\n\n${TEKS_KARDIO_ISTIRAHAT}\n\nChanged your mind? Tap below.`, [
       [
         { text: "☀️ Train AM", data: "wk:pagi" },
         { text: "🌙 Train PM", data: "wk:malam" },
@@ -155,7 +158,7 @@ async function showToday(ctx: Ctx, today: string, force = false): Promise<void> 
     return;
   }
   if (!force && !isWorkoutDay(today, settings)) {
-    await ctx.send("😴 Today is a rest day. An easy walk or stretching is enough.\nWant to train anyway? Tap below.", [
+    await ctx.send(`😴 Today is a rest day.\n\n${TEKS_KARDIO_ISTIRAHAT}\n\nWant to lift anyway? Tap below.`, [
       [{ text: "💪 Train anyway", data: "menu" }],
     ]);
     return;
@@ -207,7 +210,7 @@ async function setWaktuGym(ctx: Ctx, today: string, waktu: PilihanHari): Promise
       return;
     }
     await savePlan(today, { plan: { waktu_gym: "istirahat" }, status: "dilewati" });
-    await ctx.send(PESAN_WAKTU.istirahat);
+    await ctx.send(`${PESAN_WAKTU.istirahat}\n\n${TEKS_KARDIO_ISTIRAHAT}`);
     return;
   }
   const plan = await getTodayPlan(today);

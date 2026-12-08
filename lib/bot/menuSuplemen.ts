@@ -1,6 +1,7 @@
 import { dayTotals } from "../nutrition/db.ts";
 import { batalSuplemen, catatSuplemen, getSuplemen, hitungHariIni, listSuplemen } from "../suplemen/db.ts";
 import type { Keyboard } from "../telegram.ts";
+import { bacaPerintahKardio, teksKardio } from "../program/kardioDetail.ts";
 import { fmtInt, fmtKg } from "../time.ts";
 import { getOpenSession, getSettings, loadProgram, savePlan, saveCardio } from "../workout/db.ts";
 import type { Ctx } from "./handlers.ts";
@@ -38,9 +39,13 @@ export async function pilihMenu(ctx: Ctx, today: string, dayId: number, tampilka
 
 // ---------- Kardio ----------
 
-export async function catatKardio(ctx: Ctx, today: string, menit: number): Promise<void> {
-  if (!Number.isInteger(menit) || menit < 0 || menit > 240) {
-    await ctx.send("Those minutes look wrong. Example: cardio 20");
+/** "cardio 20" atau "cardio 20 10 5.5" (menit, incline %, km/jam). */
+export async function catatKardio(ctx: Ctx, today: string, teks: string): Promise<void> {
+  const p = bacaPerintahKardio(teks);
+  if (p === "salah") {
+    await ctx.send(
+      ["Couldn’t read that. Examples:", "• cardio 20 (minutes)", "• cardio 20 10 5.5 (minutes, incline %, speed km/h)", "• cardio 20 incline 12 speed 5"].join("\n"),
+    );
     return;
   }
   const open = await getOpenSession(today);
@@ -48,8 +53,16 @@ export async function catatKardio(ctx: Ctx, today: string, menit: number): Promi
     await ctx.send("No session running today. Start with /train or log a set first, then log cardio.");
     return;
   }
-  await saveCardio(open.id, menit);
-  await ctx.send(menit === 0 ? "Cardio cleared for today." : `🚶 ${menit} min of cardio logged. Nice!`);
+  const detail = { inclinePct: p.inclinePct, speedKmh: p.speedKmh };
+  const lengkap = await saveCardio(open.id, p.menit === 0 ? null : p.menit, p.menit === 0 ? { inclinePct: null, speedKmh: null } : detail);
+  if (p.menit === 0) {
+    await ctx.send("Cardio cleared for today.");
+    return;
+  }
+  const lines = [`🚶 Cardio logged: ${teksKardio(p.menit, lengkap ? detail : null)}. Nice!`];
+  if (!lengkap && (p.inclinePct != null || p.speedKmh != null)) lines.push("(Incline/speed not saved yet: database update 014 hasn’t been run.)");
+  if (p.inclinePct == null && p.speedKmh == null) lines.push("Tip: add incline and speed too, e.g. cardio 20 10 5.5");
+  await ctx.send(lines.join("\n"));
 }
 
 // ---------- Suplemen ----------

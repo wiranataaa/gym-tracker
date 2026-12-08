@@ -5,6 +5,7 @@ import { requireOwner } from "@/lib/auth.ts";
 import { simpanPengaturanDb, type Pengaturan } from "@/lib/pengaturan/db.ts";
 import { todayWIB } from "@/lib/time.ts";
 import { akhiriDeload, mulaiDeload } from "@/lib/workout/db.ts";
+import { gantiDiProgram } from "@/lib/program/atur.ts";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -58,4 +59,13 @@ export async function simpanPengaturan(p: Pengaturan): Promise<Result> {
   });
   for (const path of ["/", "/nutrisi", "/badan", "/pengaturan"]) revalidatePath(path);
   return { ok: true };
+}
+
+/** Ganti gerakan di program untuk seterusnya (Settings → Your program). */
+export async function gantiProgramApp(pdeId: number, keId: number): Promise<{ ok: true; dari: string; ke: string } | { ok: false; error: string }> {
+  await requireOwner();
+  if (![pdeId, keId].every((n) => Number.isInteger(n) && n > 0)) return { ok: false, error: "Invalid data" };
+  const r = await gantiDiProgram(pdeId, keId);
+  if (r.ok) for (const path of ["/", "/pengaturan"]) revalidatePath(path);
+  return r;
 }

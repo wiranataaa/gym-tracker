@@ -5,6 +5,7 @@ import { kutipanHariIni, kutipanSelesai } from "@/lib/kutipan.ts";
 import { listTidur, tidurAktif, tidurTerakhir } from "@/lib/tidur/db.ts";
 import { TARGET_TIDUR_JAM } from "@/lib/tidur/hitung.ts";
 import { namaHari, todayWIB, fmtInt, fmtKg } from "@/lib/time.ts";
+import { teksKardio } from "@/lib/program/kardioDetail.ts";
 import { loadTodayView } from "@/lib/workout/today.ts";
 import { PanelTidur } from "./_components/PanelTidur.tsx";
 import { BannerTimbang } from "./_components/BannerTimbang.tsx";
@@ -124,7 +125,7 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
               <Angka label="Energy" nilai={view.recap.energy ? `${view.recap.energy}/5` : "-"} />
             </div>
             <p className="mt-3 text-sm text-slate-300">
-              🚶 Cardio: {view.recap.cardioMin ? `${view.recap.cardioMin} min` : "not logged (log it from the Today tab during a session, or send the bot: cardio 20)"}
+              🚶 Cardio: {view.recap.cardioMin ? teksKardio(view.recap.cardioMin, view.recap.cardioDetail) : "not logged (log it from the Today tab during a session, or send the bot: cardio 20 10 5.5)"}
             </p>
           </Kartu>
 

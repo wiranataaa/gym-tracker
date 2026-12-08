@@ -21,7 +21,10 @@ import {
   setSkipped,
   startSession,
 } from "@/lib/workout/db.ts";
-import { ambilCalon, batalkanGanti, lakukanGanti, type Calon } from "@/lib/workout/ganti.ts";
+import { ambilCalon, batalkanGanti, lakukanGanti, semuaCalon, type Calon } from "@/lib/workout/ganti.ts";
+import { buatGerakan, type GerakanPilihan } from "@/lib/program/atur.ts";
+import type { InputGerakan } from "@/lib/program/gerakanBaru.ts";
+import { rapikanIncline, rapikanSpeed } from "@/lib/program/kardioDetail.ts";
 import { buildMenu } from "@/lib/workout/menu.ts";
 
 // Setiap aksi WAJIB cek login dulu: Server Action bisa dipanggil langsung lewat POST.
@@ -189,13 +192,37 @@ export async function calonGantiApp(exerciseId: number): Promise<{ ok: true; cal
   return ambilCalon(todayWIB(), exerciseId);
 }
 
-export async function gantiGerakanApp(dariId: number, keId: number): Promise<Result> {
+/** Semua gerakan lain (bukan cuma saran), buat dipilih bebas di panel ganti. */
+export async function semuaGerakanGantiApp(exerciseId: number): Promise<{ ok: true; gerakan: GerakanPilihan[] } | { ok: false; error: string }> {
+  await requireOwner();
+  if (!Number.isInteger(exerciseId) || exerciseId <= 0) return { ok: false, error: "Invalid exercise" };
+  return semuaCalon(todayWIB(), exerciseId);
+}
+
+/** `permanen`: sekalian ubah program (gerakan ini diganti untuk seterusnya). */
+export async function gantiGerakanApp(dariId: number, keId: number, permanen = false): Promise<Result> {
   await requireOwner();
   if (![dariId, keId].every((n) => Number.isInteger(n) && n > 0)) return { ok: false, error: "Invalid exercise" };
-  const r = await lakukanGanti(todayWIB(), dariId, keId);
+  const r = await lakukanGanti(todayWIB(), dariId, keId, permanen === true);
   if (!r.ok) return r;
   refresh();
+  if (r.permanen) revalidatePath("/pengaturan");
   return { ok: true };
+}
+
+/** Bikin gerakan baru (yang belum ada di daftar). Mengembalikan id-nya. */
+export async function buatGerakanApp(input: InputGerakan): Promise<{ ok: true; id: number; nama: string } | { ok: false; error: string }> {
+  await requireOwner();
+  if (!input || typeof input !== "object") return { ok: false, error: "Invalid data" };
+  const r = await buatGerakan({
+    name: String(input.name ?? ""),
+    muscleGroup: String(input.muscleGroup ?? ""),
+    kind: input.kind,
+    equipment: String(input.equipment ?? ""),
+    incrementKg: input.incrementKg == null ? null : Number(input.incrementKg),
+  });
+  if (r.ok) revalidatePath("/pengaturan");
+  return r;
 }
 
 export async function batalGantiApp(keId: number): Promise<Result> {
@@ -206,14 +233,24 @@ export async function batalGantiApp(keId: number): Promise<Result> {
   return r;
 }
 
-/** Catat menit kardio (jalan di treadmill) di sesi yang sedang berjalan. 0 = kosongkan. */
-export async function simpanKardio(menit: number): Promise<Result> {
+/** Catat kardio (treadmill) di sesi yang sedang berjalan: menit, incline %, km/jam. Menit 0 = kosongkan. */
+export async function simpanKardio(
+  menit: number,
+  inclinePct: number | null = null,
+  speedKmh: number | null = null,
+): Promise<{ ok: true; catatan?: string } | { ok: false; error: string }> {
   await requireOwner();
   if (!Number.isInteger(menit) || menit < 0 || menit > 240) return { ok: false, error: "Those minutes don’t make sense" };
+  const incline = rapikanIncline(inclinePct);
+  const speed = rapikanSpeed(speedKmh);
+  if (incline === undefined) return { ok: false, error: "Incline must be 0-30%" };
+  if (speed === undefined) return { ok: false, error: "Speed must be 1-25 km/h" };
   const open = await getOpenSession(todayWIB());
   if (!open) return { ok: false, error: "No session in progress" };
-  await saveCardio(open.id, menit === 0 ? null : menit);
+  const hapus = menit === 0;
+  const lengkap = await saveCardio(open.id, hapus ? null : menit, hapus ? { inclinePct: null, speedKmh: null } : { inclinePct: incline, speedKmh: speed });
   refresh();
+  if (!lengkap && !hapus) return { ok: true, catatan: "Minutes saved. Incline and speed need database update 014 first." };
   return { ok: true };
 }
 

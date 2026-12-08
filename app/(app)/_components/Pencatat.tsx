@@ -236,7 +236,7 @@ export function Pencatat({ view }: { view: Berjalan }) {
                   {pending ? "Saving…" : `Save ${warmup[e.exerciseId] ? "warm-up set" : `set ${n + 1}`}`}
                 </button>
 
-                {!penuh && !dilewati && <PanelGanti key={`ganti-${e.exerciseId}`} exerciseId={e.exerciseId} onGanti={(keId) => setOpenId(keId)} />}
+                {!penuh && !dilewati && <PanelGanti key={`ganti-${e.exerciseId}`} exerciseId={e.exerciseId} nama={e.name} bolehPermanen={n === 0} onGanti={(keId) => setOpenId(keId)} />}
 
                 {e.gantiDari && n === 0 && (
                   <button
@@ -272,7 +272,7 @@ export function Pencatat({ view }: { view: Berjalan }) {
         );
       })}
 
-      <KartuKardio menitSaran={view.kardio.menit} deskripsi={view.kardio.deskripsi} alasan={view.kardio.alasan} tersimpan={view.cardioMin} />
+      <KartuKardio menitSaran={view.kardio.menit} deskripsi={view.kardio.deskripsi} alasan={view.kardio.alasan} tersimpan={view.cardioMin} detail={view.cardioDetail} terakhir={view.cardioTerakhir} />
 
       {!showEnergy ? (
         <button onClick={() => setShowEnergy(true)} className="w-full rounded-2xl bg-white/10 px-5 py-4 text-base font-medium active:bg-white/20">

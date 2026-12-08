@@ -2,6 +2,7 @@ import { namaProgram } from "../label.ts";
 import { db, must } from "../supabase.ts";
 import { todayWIB } from "../time.ts";
 import { buatCsv } from "./csv.ts";
+import { getCardioDetail } from "../workout/db.ts";
 
 // Data untuk export CSV (dibuka di Google Sheets). Baca-saja.
 
@@ -28,13 +29,14 @@ async function csvLatihan(): Promise<string> {
     db().from("program_days").select("id,name").then((r) => must(r) as { id: number; name: string }[]),
     db()
       .from("workout_sets")
-      .select("id,set_number,weight_kg,reps,rpe,is_warmup,exercises(name),workout_sessions(session_date,mode,energy,cardio_min,program_day_id,status)")
+      .select("id,session_id,set_number,weight_kg,reps,rpe,is_warmup,exercises(name),workout_sessions(session_date,mode,energy,cardio_min,program_day_id,status)")
       .order("id")
       .limit(50000)
       .then(
         (r) =>
           must(r) as unknown as {
             id: number;
+            session_id: number;
             set_number: number;
             weight_kg: number;
             reps: number;
@@ -46,6 +48,7 @@ async function csvLatihan(): Promise<string> {
       ),
   ]);
   const nama = new Map(days.map((d) => [d.id, d.name]));
+  const kardio = await getCardioDetail([...new Set(sets.map((s) => s.session_id))]);
   const rows = sets
     .sort((a, b) => (a.workout_sessions.session_date === b.workout_sessions.session_date ? a.id - b.id : a.workout_sessions.session_date < b.workout_sessions.session_date ? -1 : 1))
     .map((s) => [
@@ -55,6 +58,8 @@ async function csvLatihan(): Promise<string> {
       EN[s.workout_sessions.status] ?? s.workout_sessions.status,
       s.workout_sessions.energy,
       s.workout_sessions.cardio_min,
+      kardio.get(s.session_id)?.inclinePct ?? null,
+      kardio.get(s.session_id)?.speedKmh ?? null,
       s.exercises.name,
       s.set_number,
       s.weight_kg,
@@ -64,7 +69,7 @@ async function csvLatihan(): Promise<string> {
       s.is_warmup ? 0 : Math.round(s.weight_kg * s.reps * 100) / 100,
     ]);
   return buatCsv(
-    ["date", "program", "mode", "session_status", "energy_1_5", "cardio_min", "exercise", "set_number", "weight_kg", "reps", "rpe", "warmup", "volume_kg"],
+    ["date", "program", "mode", "session_status", "energy_1_5", "cardio_min", "cardio_incline_pct", "cardio_speed_kmh", "exercise", "set_number", "weight_kg", "reps", "rpe", "warmup", "volume_kg"],
     rows,
   );
 }

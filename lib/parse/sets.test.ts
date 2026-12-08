@@ -122,3 +122,13 @@ test("resolve: ambigu kalau beberapa cocok sama kuat", () => {
   ]);
   assert.equal(r.kind, "ambiguous");
 });
+
+test("resolveExercise: nama ganda diutamakan yang ada di menu hari ini", () => {
+  const list = [
+    { id: 2, name: "Barbell Bench Press", aliases: ["bench"] },
+    { id: 33, name: "Dumbbell Bench Press", aliases: ["bench", "db bench"] },
+  ];
+  assert.equal(resolveExercise("bench", list).kind, "ambiguous");
+  const r = resolveExercise("bench", list, [33, 5]);
+  assert.ok(r.kind === "found" && r.exercise.id === 33);
+});

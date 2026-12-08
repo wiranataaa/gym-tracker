@@ -6,6 +6,7 @@ import type { JenisHari, ProgramDay, SessionLite } from "../program/queue.ts";
 import { ramadanAktif, type OverrideRamadan } from "../ramadan/ramadan.ts";
 import { todayWIB } from "../time.ts";
 import type { ExerciseSession } from "../program/types.ts";
+import type { DetailKardio } from "../program/kardioDetail.ts";
 
 export type ExerciseRow = {
   id: number;
@@ -360,8 +361,33 @@ export async function getSessionById(id: number): Promise<SessionRow | null> {
   return must(await db().from("workout_sessions").select(SESSION_COLS).eq("id", id).maybeSingle());
 }
 
-export async function saveCardio(sessionId: number, minutes: number | null): Promise<void> {
+/**
+ * Simpan kardio. Incline/speed disimpan terpisah supaya menit tetap tersimpan walau kolomnya belum ada
+ * (SQL 014 belum dijalankan). Mengembalikan false kalau incline/speed gagal disimpan.
+ */
+export async function saveCardio(sessionId: number, minutes: number | null, detail?: DetailKardio): Promise<boolean> {
   must(await db().from("workout_sessions").update({ cardio_min: minutes }).eq("id", sessionId));
+  if (!detail) return true;
+  const { error } = await db()
+    .from("workout_sessions")
+    .update({ cardio_incline_pct: detail.inclinePct, cardio_speed_kmh: detail.speedKmh })
+    .eq("id", sessionId);
+  return !error;
+}
+
+/** Incline/speed kardio per sesi. Kosong kalau kolomnya belum ada. */
+export async function getCardioDetail(sessionIds: number[]): Promise<Map<number, DetailKardio>> {
+  const m = new Map<number, DetailKardio>();
+  if (sessionIds.length === 0) return m;
+  const { data, error } = await db().from("workout_sessions").select("id,cardio_incline_pct,cardio_speed_kmh").in("id", sessionIds);
+  if (error || !data) return m;
+  for (const r of data as { id: number; cardio_incline_pct: number | null; cardio_speed_kmh: number | null }[]) {
+    m.set(r.id, {
+      inclinePct: r.cardio_incline_pct == null ? null : Number(r.cardio_incline_pct),
+      speedKmh: r.cardio_speed_kmh == null ? null : Number(r.cardio_speed_kmh),
+    });
+  }
+  return m;
 }
 
 export async function finishSession(sessionId: number, energy: number | null): Promise<void> {
@@ -459,4 +485,18 @@ export async function addWeight(
   ) as { weight_kg: number }[];
   const avg7 = recent.reduce((s, r) => s + Number(r.weight_kg), 0) / Math.max(1, recent.length);
   return { previous: prev ? Number(prev.weight_kg) : null, avg7 };
+}
+
+/** Incline/speed kardio terakhir yang pernah dicatat (buat isian awal). null kalau belum ada atau kolomnya belum ada. */
+export async function getLastCardioDetail(): Promise<DetailKardio | null> {
+  const { data, error } = await db()
+    .from("workout_sessions")
+    .select("cardio_incline_pct,cardio_speed_kmh")
+    .not("cardio_speed_kmh", "is", null)
+    .order("session_date", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error || !data) return null;
+  const r = data as { cardio_incline_pct: number | null; cardio_speed_kmh: number | null };
+  return { inclinePct: r.cardio_incline_pct == null ? null : Number(r.cardio_incline_pct), speedKmh: r.cardio_speed_kmh == null ? null : Number(r.cardio_speed_kmh) };
 }

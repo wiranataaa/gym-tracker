@@ -1,6 +1,7 @@
 import { statusTimbang } from "../body/db.ts";
 import { pengingatTimbang } from "../bot/pengingat.ts";
 import type { Kardio } from "../program/kardio.ts";
+import type { DetailKardio } from "../program/kardioDetail.ts";
 import { roundingStep } from "../program/progression.ts";
 import { hitungSet, teksDilewati } from "../program/lewati.ts";
 import { bacaWaktuGym, hariIstirahat, type WaktuGym } from "../program/waktu.ts";
@@ -9,6 +10,8 @@ import { isoWeekday } from "../time.ts";
 import { pratinjauBerikutnya, type Pratinjau } from "./berikutnya.ts";
 import {
   closeStaleSessions,
+  getCardioDetail,
+  getLastCardioDetail,
   getFinishedSession,
   getHistory,
   getOpenSession,
@@ -55,6 +58,7 @@ export type Recap = {
   dayName: string;
   energy: number | null;
   cardioMin: number | null;
+  cardioDetail: DetailKardio | null;
   totalSets: number;
   volumeKg: number;
   exercises: { name: string; sets: number; bestWeightKg: number; bestReps: number; prevText: string | null }[];
@@ -95,6 +99,9 @@ export type TodayView =
       skipped: number[];
       kardio: Kardio;
       cardioMin: number | null;
+      cardioDetail: DetailKardio | null;
+      /** incline/speed terakhir yang pernah dicatat, buat isian awal */
+      cardioTerakhir: DetailKardio | null;
       timbang: string | null;
     }
   | { kind: "selesai"; recap: Recap; kesimpulan: KesimpulanView; timbang: string | null; berikutnya: Pratinjau | null };
@@ -142,7 +149,7 @@ export async function bannerTimbang(today: string, settings: Settings): Promise<
 }
 
 async function buildRecap(session: SessionRow, today: string): Promise<Recap> {
-  const [rows, { days }, daftar, skipped] = await Promise.all([getSessionSets(session.id), loadProgram(), loadExercises(), getSkipped(session.id)]);
+  const [rows, { days }, daftar, skipped, detail] = await Promise.all([getSessionSets(session.id), loadProgram(), loadExercises(), getSkipped(session.id), getCardioDetail([session.id])]);
   const working = rows.filter((r) => !r.is_warmup);
   // Nama dari daftar semua gerakan, bukan dari program: gerakan yang sudah dikeluarkan dari program tetap bernama
   const names = new Map(daftar.map((e) => [e.id, e.name]));
@@ -177,6 +184,7 @@ async function buildRecap(session: SessionRow, today: string): Promise<Recap> {
     dayName: days.find((d) => d.id === session.program_day_id)?.name ?? "Workout",
     energy: session.energy,
     cardioMin: session.cardio_min,
+    cardioDetail: detail.get(session.id) ?? null,
     totalSets: working.length,
     volumeKg: working.reduce((a, r) => a + r.weight_kg * r.reps, 0),
     exercises,
@@ -191,12 +199,14 @@ export async function loadTodayView(today: string, force: boolean): Promise<Toda
   const [settings, plan, open] = await Promise.all([getSettings(), getTodayPlan(today), getOpenSession(today)]);
 
   if (open) {
-    const [menu, rows, timbang, skipped] = await Promise.all([
+    const [menu, rows, timbang, skipped, detail] = await Promise.all([
       buildMenu(today, open.mode, open.program_day_id),
       getSessionSets(open.id),
       bannerTimbang(today, settings),
       getSkipped(open.id),
+      getCardioDetail([open.id]),
     ]);
+    const cardioTerakhir = await getLastCardioDetail();
     if (!menu) return { kind: "tanpa_program" };
     return {
       kind: "berjalan",
@@ -209,6 +219,8 @@ export async function loadTodayView(today: string, force: boolean): Promise<Toda
       skipped,
       kardio: menu.kardio,
       cardioMin: open.cardio_min,
+      cardioDetail: detail.get(open.id) ?? null,
+      cardioTerakhir,
       timbang,
     };
   }

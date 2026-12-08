@@ -100,7 +100,8 @@ function normalize(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 }
 
-export function resolveExercise(query: string, exercises: ExerciseRef[]): ResolveResult {
+/** `utamakan`: id gerakan di menu hari ini. Kalau nama cocok ke beberapa gerakan, yang ada di menu yang dipilih. */
+export function resolveExercise(query: string, exercises: ExerciseRef[], utamakan: number[] = []): ResolveResult {
   const q = normalize(query);
   if (!q) return { kind: "none" };
 
@@ -115,7 +116,11 @@ export function resolveExercise(query: string, exercises: ExerciseRef[]): Resolv
   for (const matches of tiers) {
     const hits = exercises.filter((e) => names(e).some(matches));
     if (hits.length === 1) return { kind: "found", exercise: hits[0] };
-    if (hits.length > 1) return { kind: "ambiguous", candidates: hits };
+    if (hits.length > 1) {
+      const diMenu = hits.filter((e) => utamakan.includes(e.id));
+      if (diMenu.length === 1) return { kind: "found", exercise: diMenu[0] };
+      return { kind: "ambiguous", candidates: hits };
+    }
   }
   return { kind: "none" };
 }

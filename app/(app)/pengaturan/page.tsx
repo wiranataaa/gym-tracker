@@ -5,6 +5,8 @@ import { fmtInt, todayWIB } from "@/lib/time.ts";
 import { cekDeload } from "@/lib/report/deloadCek.ts";
 import { FormPengaturan } from "./FormPengaturan.tsx";
 import { KartuDeload } from "./KartuDeload.tsx";
+import { KartuProgram } from "./KartuProgram.tsx";
+import { daftarProgram, semuaGerakan } from "@/lib/program/atur.ts";
 
 // Perkiraan kurs buat tampilan saja; biaya aslinya dalam USD di tagihan Anthropic.
 const KURS_IDR = 16500;
@@ -18,7 +20,7 @@ const EKSPOR = [
 export default async function PengaturanPage() {
   await requireOwner();
   const today = todayWIB();
-  const [awal, biaya, deload] = await Promise.all([ambilPengaturan(), biayaBulanIni(today), cekDeload(today)]);
+  const [awal, biaya, deload, program, gerakan] = await Promise.all([ambilPengaturan(), biayaBulanIni(today), cekDeload(today), daftarProgram(), semuaGerakan()]);
 
   return (
     <div className="space-y-4">
@@ -32,6 +34,8 @@ export default async function PengaturanPage() {
       <KartuDeload aktif={deload.aktif} sampai={deload.sampai} perlu={deload.perlu} alasan={deload.alasan} />
 
       <FormPengaturan awal={awal} />
+
+      <KartuProgram hari={program} gerakan={gerakan} />
 
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
         <p className="font-medium">💸 AI cost this month</p>

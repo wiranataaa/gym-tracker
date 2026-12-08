@@ -4,10 +4,12 @@ import type { ExerciseSession } from "../program/types.ts";
 import { parseSetText, resolveExercise } from "../parse/sets.ts";
 import type { Keyboard } from "../telegram.ts";
 import { fmtInt, fmtKg, todayWIB } from "../time.ts";
+import { teksKardio } from "../program/kardioDetail.ts";
 import {
   addWeight,
   closeStaleSessions,
   finishSession,
+  getCardioDetail,
   getHistory,
   getOpenSession,
   getSessionById,
@@ -68,7 +70,7 @@ const HELP = [
   "Plain sentences work too, e.g. did bench 60 kg 10 reps 3 sets (I confirm before logging)",
   "/supps — log creatine and whey",
   "/sleep — recap + \"going to sleep\" / \"I'm awake\" buttons (or /wake). Manual: /sleep 23:30 6:00 slept well",
-  "cardio 20 — log cardio minutes (treadmill walk)",
+  "cardio 20 10 5.5 — log cardio: minutes, incline %, speed km/h (incline/speed optional)",
   "📸 Send a food photo — I estimate calories and protein",
   "⚖️ Send a Tanita screenshot with the caption 'tanita' — I read every body composition number (you confirm before saving)",
   "/food white rice + grilled chicken + 2 tempeh — estimate from text. Forgot the photo? Just type it: 'had 2 slices of pizza'",
@@ -271,7 +273,7 @@ async function closeWorkout(ctx: Ctx, today: string, sessionId: number, energy: 
   }
   lines.push(`Energy: ${energy}/5`);
   const sesiNow = await getSessionById(sessionId);
-  if (sesiNow?.cardio_min) lines.push(`🚶 Cardio: ${sesiNow.cardio_min} min`);
+  if (sesiNow?.cardio_min) lines.push(`🚶 Cardio: ${teksKardio(sesiNow.cardio_min, (await getCardioDetail([sesiNow.id])).get(sesiNow.id) ?? null)}`);
 
   const skipped = await getSkipped(sessionId);
   if (skipped.length > 0 && sesiNow) {
@@ -285,7 +287,7 @@ async function closeWorkout(ctx: Ctx, today: string, sessionId: number, energy: 
   const next = await pratinjauBerikutnya(today, settings);
   if (next) lines.push(`Next: ${next.kapan} · ${next.dayName}`);
   lines.push(`🎯 Don’t forget nutrition: ${fmtInt(settings.target_kcal)} kcal · protein ${settings.target_protein_g} g`);
-  if (!sesiNow?.cardio_min) lines.push("🚶 No cardio yet? Log it with: cardio 20 (minutes)");
+  if (!sesiNow?.cardio_min) lines.push("🚶 No cardio yet? Log it with: cardio 20 10 5.5 (minutes, incline %, km/h)");
 
   // Pengingat timbang di gym (hari latihan terakhir minggu itu)
   const timbang = await bannerTimbang(today, settings);
@@ -424,6 +426,7 @@ async function tawarkanGanti(ctx: Ctx, today: string): Promise<void> {
   r.calon.forEach((c, i) => lines.push(`${i + 1}. ${c.name} — ${c.alat}`, `   ${c.target}`));
   const tombol: Keyboard = r.calon.map((c, i) => [{ text: `${i + 1}. ${c.name}`, data: `gt:${sekarang.exerciseId}:${c.id}` }]);
   tombol.push([{ text: "❌ Never mind", data: "gt:x" }]);
+  lines.push("", "Want a different exercise, or to change your program for good? Open the app → Swap exercise → Pick any exercise.");
   await ctx.send(lines.join("\n"), tombol);
 }
 
@@ -527,7 +530,10 @@ async function logText(ctx: Ctx, today: string, text: string): Promise<void> {
   if (!parsed.ok) return tanyaKalimatBebas(ctx, text);
 
   const exercises = await loadExercises();
-  const found = resolveExercise(parsed.exerciseQuery, exercises);
+  // Nama yang cocok ke beberapa gerakan ("bench"): utamakan yang ada di menu hari ini
+  const sesiIni = await getOpenSession(today);
+  const menuIni = await buildMenu(today, sesiIni?.mode ?? (await currentMode(today)), sesiIni?.program_day_id);
+  const found = resolveExercise(parsed.exerciseQuery, exercises, menuIni?.items.map((p) => p.exercise.id) ?? []);
   if (found.kind === "none") {
     await ctx.send(`"${parsed.exerciseQuery}" isn’t in the list. Available exercises:\n${exercises.map((e) => `• ${e.name}`).join("\n")}`);
     return;
@@ -774,15 +780,15 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
         return sudahBangun(ctx);
       case "/cardio":
       case "/kardio":
-        return catatKardio(ctx, today, parseInt(rest[0] ?? "", 10));
+        return catatKardio(ctx, today, rest.join(" "));
       default:
         return ctx.send("Unknown command. Send /help for the list.");
     }
   }
 
-  // "kardio 20" (menit) tanpa garis miring
-  const kardio = text.toLowerCase().match(/^(?:kardio|cardio)\s+(\d{1,3})$/);
-  if (kardio) return catatKardio(ctx, today, parseInt(kardio[1], 10));
+  // "kardio 20" / "cardio 20 10 5.5" (menit, incline, speed) tanpa garis miring
+  const kardio = text.match(/^(?:kardio|cardio)\s+(\d.*)$/i);
+  if (kardio) return catatKardio(ctx, today, kardio[1]);
 
   return logText(ctx, today, text);
 }

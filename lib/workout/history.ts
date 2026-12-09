@@ -13,6 +13,8 @@ export type SessionSummary = {
   energy: number | null;
   totalSets: number;
   volumeKg: number;
+  /** menit kardio yang dicatat di sesi ini */
+  cardioMin: number | null;
 };
 
 type SessionBase = {
@@ -22,6 +24,7 @@ type SessionBase = {
   mode: "normal" | "singkat";
   status: "berjalan" | "selesai" | "dilewati";
   energy: number | null;
+  cardio_min: number | null;
 };
 
 async function dayNames(): Promise<Map<number, string>> {
@@ -33,7 +36,7 @@ export async function listSessions(limit = 40): Promise<SessionSummary[]> {
   const sessions = must(
     await db()
       .from("workout_sessions")
-      .select("id,session_date,program_day_id,mode,status,energy")
+      .select("id,session_date,program_day_id,mode,status,energy,cardio_min")
       .in("status", ["selesai", "berjalan"])
       .order("session_date", { ascending: false })
       .order("started_at", { ascending: false })
@@ -64,6 +67,7 @@ export async function listSessions(limit = 40): Promise<SessionSummary[]> {
       energy: s.energy,
       totalSets: mine.length,
       volumeKg: mine.reduce((a, x) => a + x.weight_kg * x.reps, 0),
+      cardioMin: s.cardio_min,
     };
   });
 }
@@ -76,6 +80,7 @@ export type SessionDetail = {
   mode: "normal" | "singkat";
   status: "berjalan" | "selesai" | "dilewati";
   energy: number | null;
+  cardioMin: number | null;
   exercises: {
     exerciseId: number;
     name: string;
@@ -87,7 +92,7 @@ export async function getSessionDetail(id: number): Promise<SessionDetail | null
   const s = must(
     await db()
       .from("workout_sessions")
-      .select("id,session_date,program_day_id,mode,status,energy")
+      .select("id,session_date,program_day_id,mode,status,energy,cardio_min")
       .eq("id", id)
       .maybeSingle(),
   ) as SessionBase | null;
@@ -132,6 +137,7 @@ export async function getSessionDetail(id: number): Promise<SessionDetail | null
     mode: s.mode,
     status: s.status,
     energy: s.energy,
+    cardioMin: s.cardio_min,
     exercises,
   };
 }

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { requireOwner } from "@/lib/auth.ts";
 import { fmtInt, tglPendek } from "@/lib/time.ts";
 import { getSessionDetail } from "@/lib/workout/history.ts";
+import { getCardioDetail } from "@/lib/workout/db.ts";
+import { teksKardio } from "@/lib/program/kardioDetail.ts";
 import { ambilKesimpulanView } from "@/lib/workout/kesimpulan.ts";
 import { KesimpulanAI } from "../../_components/KesimpulanAI.tsx";
 import { BarisSet } from "./BarisSet.tsx";
@@ -22,7 +24,10 @@ export default async function DetailSesiPage({ params }: { params: Promise<{ id:
 
   const working = s.exercises.flatMap((e) => e.sets.filter((x) => !x.isWarmup));
   const volume = working.reduce((a, x) => a + x.weightKg * x.reps, 0);
-  const kesimpulan = s.status === "selesai" ? await ambilKesimpulanView(s.id, s.date, working.length) : null;
+  const [kesimpulan, kardio] = await Promise.all([
+    s.status === "selesai" ? ambilKesimpulanView(s.id, s.date, working.length) : Promise.resolve(null),
+    s.cardioMin ? getCardioDetail([s.id]) : Promise.resolve(new Map()),
+  ]);
 
   return (
     <div className="space-y-4">
@@ -53,6 +58,13 @@ export default async function DetailSesiPage({ params }: { params: Promise<{ id:
           </div>
         </section>
       ))}
+
+      {s.cardioMin ? (
+        <section className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
+          <p className="font-medium">🚶 Cardio</p>
+          <p className="mt-1 text-sm text-slate-300">{teksKardio(s.cardioMin, kardio.get(s.id) ?? null)}</p>
+        </section>
+      ) : null}
 
       <HapusSesi id={s.id} />
     </div>

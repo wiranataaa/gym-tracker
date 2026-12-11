@@ -3,6 +3,7 @@ import { bandingkan, setTerbaik, type Banding } from "../program/compare.ts";
 import { detectPR, estimate1RM } from "../program/pr.ts";
 import { pilihHariIni } from "../program/queue.ts";
 import { dayTotals } from "../nutrition/db.ts";
+import { batasLemak } from "../nutrition/lemak.ts";
 import { db, must } from "../supabase.ts";
 import { dosisHari } from "../suplemen/db.ts";
 import { listTidur, tidurHari } from "../tidur/db.ts";
@@ -45,6 +46,9 @@ export type SummaryInput = {
     target_kcal: number;
     protein_g: number;
     target_protein_g: number;
+    /** lemak hari itu dan batas hariannya (dihitung dari target kalori) */
+    lemak_g: number;
+    batas_lemak_g: number;
     jumlah_makan_tercatat: number;
   };
   /** dosis suplemen yang tercatat hari itu (0 = belum dicatat, belum tentu nggak diminum) */
@@ -217,6 +221,8 @@ export async function buildSummaryInput(sessionId: number): Promise<SummaryInput
       target_kcal: settings.target_kcal,
       protein_g: r0(totals.proteinG),
       target_protein_g: settings.target_protein_g,
+      lemak_g: r0(totals.fatG),
+      batas_lemak_g: batasLemak(settings.target_kcal).maksG,
       jumlah_makan_tercatat: totals.count,
     },
     suplemen,
@@ -244,5 +250,6 @@ export function angkaTurunan(input: SummaryInput): number[] {
   const n = input.nutrisi_hari_ini;
   out.push(Math.max(0, n.target_kcal - n.kcal), Math.max(0, n.target_protein_g - n.protein_g));
   out.push(Math.round((n.kcal / n.target_kcal) * 100), Math.round((n.protein_g / n.target_protein_g) * 100));
+  out.push(Math.abs(n.batas_lemak_g - n.lemak_g), Math.round((n.lemak_g / n.batas_lemak_g) * 100));
   return out;
 }

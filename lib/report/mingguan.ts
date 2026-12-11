@@ -1,4 +1,5 @@
 import { daftarKardioBebas } from "../kardio/db.ts";
+import { batasLemak } from "../nutrition/lemak.ts";
 import { posisiRecomp, RENTANG_RECOMP_KG, type Fase } from "../program/fase.ts";
 import { dailyValues, outlook, weeklyRate, windowAverage } from "../body/trend.ts";
 import { listMeasurements, getTargets } from "../body/db.ts";
@@ -33,7 +34,18 @@ export type Laporan = {
   };
   pr: { nama: string; e1rm: number; kg: number; reps: number }[];
   stagnan: string[];
-  nutrisi: { hariTercatat: number; rataKcal: number | null; rataProtein: number | null; hariProteinTercapai: number; targetKcal: number; targetProtein: number };
+  nutrisi: {
+    hariTercatat: number;
+    rataKcal: number | null;
+    rataProtein: number | null;
+    hariProteinTercapai: number;
+    targetKcal: number;
+    targetProtein: number;
+    /** laporan lama nggak punya field lemak */
+    rataLemak?: number | null;
+    batasLemak?: number;
+    hariLemakAman?: number;
+  };
   kalori: Penyesuaian & { sebelum: number };
   deload: StatusDeload;
   /** kardio di hari istirahat minggu itu (laporan lama nggak punya) */
@@ -108,6 +120,9 @@ export async function hitungLaporan(hariMinggu: string): Promise<Laporan> {
     hariProteinTercapai: hari.filter((h) => h.proteinG >= settings.target_protein_g).length,
     targetKcal: settings.target_kcal,
     targetProtein: settings.target_protein_g,
+    rataLemak: hari.length ? Math.round(hari.reduce((a, h) => a + h.fatG, 0) / hari.length) : null,
+    batasLemak: batasLemak(settings.target_kcal).maksG,
+    hariLemakAman: hari.filter((h) => h.fatG <= batasLemak(settings.target_kcal).maksG).length,
   };
 
   // Yang disesuaikan adalah target biasa (lean bulk). Saat Ramadan targetnya dijaga, nggak diubah otomatis.
@@ -199,6 +214,7 @@ export function formatLaporan(l: Laporan): string {
   } else {
     x.push(`• ${n.hariTercatat} days logged · average ${fmtInt(n.rataKcal)} kcal (target ${fmtInt(n.targetKcal)}) · protein ${n.rataProtein} g (target ${n.targetProtein})`);
     x.push(`• Protein target hit ${n.hariProteinTercapai} of ${n.hariTercatat} days`);
+    if (n.rataLemak != null && n.batasLemak != null) x.push(`• Fat: average ${n.rataLemak} g (limit ${n.batasLemak} g), under the limit ${n.hariLemakAman ?? 0} of ${n.hariTercatat} days`);
   }
   x.push("");
 

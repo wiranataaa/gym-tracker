@@ -221,19 +221,20 @@ export async function dayTotals(date: string): Promise<{ kcal: number; proteinG:
 }
 
 /** Rata-rata kalori/protein dari hari yang ada catatannya, n hari terakhir (termasuk hari ini). */
-export async function recentDays(n: number, today: string): Promise<{ date: string; kcal: number; proteinG: number }[]> {
+export async function recentDays(n: number, today: string): Promise<{ date: string; kcal: number; proteinG: number; fatG: number }[]> {
   const from = addDays(today, -(n - 1));
   const rows = must(
-    await db().from("meals").select("meal_date,total_kcal,protein_g").eq("status", "tersimpan").gte("meal_date", from).lte("meal_date", today),
-  ) as { meal_date: string; total_kcal: number; protein_g: number }[];
-  const m = new Map<string, { kcal: number; proteinG: number }>();
+    await db().from("meals").select("meal_date,total_kcal,protein_g,fat_g").eq("status", "tersimpan").gte("meal_date", from).lte("meal_date", today),
+  ) as { meal_date: string; total_kcal: number; protein_g: number; fat_g: number }[];
+  const m = new Map<string, { kcal: number; proteinG: number; fatG: number }>();
   for (const r of rows) {
-    const cur = m.get(r.meal_date) ?? { kcal: 0, proteinG: 0 };
+    const cur = m.get(r.meal_date) ?? { kcal: 0, proteinG: 0, fatG: 0 };
     cur.kcal += Number(r.total_kcal);
     cur.proteinG += Number(r.protein_g);
+    cur.fatG += Number(r.fat_g);
     m.set(r.meal_date, cur);
   }
-  return [...m.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, v]) => ({ date, kcal: Math.round(v.kcal), proteinG: Math.round(v.proteinG) }));
+  return [...m.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([date, v]) => ({ date, kcal: Math.round(v.kcal), proteinG: Math.round(v.proteinG), fatG: Math.round(v.fatG) }));
 }
 
 /** Ubah pengali porsi: total dan rentang dihitung ulang dari item. */

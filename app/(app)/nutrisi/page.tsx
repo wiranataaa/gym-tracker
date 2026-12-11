@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth.ts";
 import { persen, sisa } from "@/lib/nutrition/calc.ts";
+import { batasLemak, IKON_LEMAK, kalimatLemak, persenKaloriDariLemak, persenLemak, statusLemak } from "@/lib/nutrition/lemak.ts";
 import { bagiRamadan } from "@/lib/ramadan/ramadan.ts";
 import { dayTotals, listFavorites, listMeals, recentDays, signedPhotoUrls } from "@/lib/nutrition/db.ts";
 import { addDays, fmtInt, fmtKg, tglPendek, todayWIB } from "@/lib/time.ts";
@@ -58,11 +59,16 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
 
   const kcalPct = persen(totals.kcal, settings.target_kcal);
   const protPct = persen(totals.proteinG, settings.target_protein_g);
+  const lemak = batasLemak(settings.target_kcal);
+  const lemakStatus = statusLemak(totals.fatG, lemak.maksG);
+  const lemakPct = persenLemak(totals.fatG, lemak.maksG);
   const avg = recent.length
     ? {
         kcal: Math.round(recent.reduce((a, r) => a + r.kcal, 0) / recent.length),
         protein: Math.round(recent.reduce((a, r) => a + r.proteinG, 0) / recent.length),
         hariProtein: recent.filter((r) => r.proteinG >= settings.target_protein_g).length,
+        lemak: Math.round(recent.reduce((a, r) => a + r.fatG, 0) / recent.length),
+        hariLemakAman: recent.filter((r) => r.fatG <= lemak.maksG).length,
       }
     : null;
 
@@ -88,15 +94,40 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
       <div className="space-y-4 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
         <Bar judul="Calories" nilai={`${fmtInt(totals.kcal)} / ${fmtInt(settings.target_kcal)} kcal`} pct={kcalPct} warna="bg-emerald-400" />
         <Bar judul="Protein" nilai={`${fmtKg(totals.proteinG)} / ${settings.target_protein_g} g`} pct={protPct} warna="bg-sky-400" />
+        <Bar
+          judul="Fat (limit)"
+          nilai={`${fmtKg(totals.fatG)} / ${lemak.maksG} g max`}
+          pct={lemakPct}
+          warna={lemakStatus === "lewat" ? "bg-red-400" : lemakStatus === "hampir" ? "bg-amber-400" : "bg-emerald-400"}
+        />
+        <p className={`text-sm ${lemakStatus === "lewat" ? "text-red-300" : lemakStatus === "hampir" ? "text-amber-200" : "text-slate-300"}`}>
+          {IKON_LEMAK[lemakStatus]} Fat: {kalimatLemak(totals.fatG, lemak.maksG)}
+          {totals.kcal > 0 && <span className="text-slate-500"> · {persenKaloriDariLemak(totals.fatG, totals.kcal)}% of today’s calories</span>}
+        </p>
         <p className="text-sm text-slate-300">
           {sisa(totals.kcal, settings.target_kcal) > 0 || sisa(totals.proteinG, settings.target_protein_g) > 0
             ? `Left: ${fmtInt(sisa(totals.kcal, settings.target_kcal))} kcal · protein ${fmtKg(sisa(totals.proteinG, settings.target_protein_g))} g`
             : "🎉 Today’s target hit"}
         </p>
         <p className="text-xs text-slate-500">
-          Carbs {fmtKg(totals.carbsG)} g · Fat {fmtKg(totals.fatG)} g · {totals.count} meals saved
+          Carbs {fmtKg(totals.carbsG)} g · {totals.count} meals saved
         </p>
       </div>
+
+      <details className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm text-slate-300">
+        <summary className="cursor-pointer font-medium">Why is my fat limit {lemak.maksG} g?</summary>
+        <div className="mt-2 space-y-2 text-slate-400">
+          <p>
+            Your calorie target is {fmtInt(settings.target_kcal)} kcal. Fat has 9 kcal per gram, so a ceiling of about 27% of calories is <b className="text-slate-200">{lemak.maksG} g</b>. Every extra 10 g of fat is 90 kcal.
+          </p>
+          <p>
+            Try not to go under about <b className="text-slate-200">{lemak.minG} g</b> (20%): your hormones and vitamin absorption need some fat. The limit moves by itself when your calorie target changes.
+          </p>
+          <p>
+            Fat doesn’t get burned off your belly by ab workouts. Staying under the limit most days, along with the calorie target, is what lets belly fat shrink. The usual culprits at warteg or padang: coconut-milk gravy, rendang, fried chicken with skin, gorengan, and extra cooking oil. Ask for little or no gravy.
+          </p>
+        </div>
+      </details>
 
       {settings.ramadan_aktif && (
         <div className="space-y-2 rounded-2xl border border-indigo-300/20 bg-indigo-400/10 p-4 text-sm">
@@ -112,7 +143,7 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
 
       {avg && (
         <p className="px-1 text-sm text-slate-400">
-          Last 7 days (logged days): average {fmtInt(avg.kcal)} kcal · protein {avg.protein} g · protein target hit {avg.hariProtein}/{recent.length} days
+          Last 7 days (logged days): average {fmtInt(avg.kcal)} kcal · protein {avg.protein} g · protein target hit {avg.hariProtein}/{recent.length} days · fat {avg.lemak} g (under the limit {avg.hariLemakAman}/{recent.length} days)
         </p>
       )}
 

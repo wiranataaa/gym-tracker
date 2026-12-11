@@ -38,6 +38,7 @@ Hard rules:
 - Write in casual English, short and to the point. Name specific exercises and numbers. Write numbers in English format (2,700 and 62.5). Never mention data field names or phrases like "status is"; just say it naturally.
 - Be honest: if progress stalled or reps dropped, say so plainly with one concrete suggestion. No generic motivation unrelated to the data.
 - If jumlah_makan_tercatat = 0, say no meals were logged today; don't guess calories.
+- "lemak_g" is fat eaten and "batas_lemak_g" is his daily fat ceiling (he wants to lose belly fat). Mention fat briefly in the nutrition part: say if he stayed under the ceiling or went over (by how much, only if that difference is obvious from the two numbers). If over, give one concrete tip like grilled instead of fried, or little or no coconut-milk gravy.
 - "suplemen" = doses logged that day. 0 means NOT LOGGED, not necessarily not taken; say "not logged". Mention supplements briefly in the nutrition part. Whey is already included in the calories and protein.
 - If "ditulis" is "a later day", that day is already over: write in the past tense, treat the nutrition numbers as final, and never say "today", "tonight", or tell him to still do something that day. Tips should be about next time. "besok" is the day after the workout date.
 - If "ditulis" is "same day", the nutrition numbers are what's logged so far.
@@ -113,7 +114,7 @@ export function kesimpulanCadangan(i: SummaryInput): KesimpulanData {
     nutrisi:
       (n.jumlah_makan_tercatat === 0
         ? "No meals logged."
-        : `${n.kcal.toLocaleString("en-US")} of ${n.target_kcal.toLocaleString("en-US")} kcal, protein ${n.protein_g} of ${n.target_protein_g} g.`) +
+        : `${n.kcal.toLocaleString("en-US")} of ${n.target_kcal.toLocaleString("en-US")} kcal, protein ${n.protein_g} of ${n.target_protein_g} g, fat ${n.lemak_g} of ${n.batas_lemak_g} g max${n.lemak_g > n.batas_lemak_g ? " (over)" : ""}.`) +
       (i.suplemen.length > 0 ? ` ${i.suplemen.map((s) => `${s.nama}: ${s.diminum > 0 ? `${s.diminum}x` : "not logged"}`).join(", ")}.` : ""),
     tidur: tidurCadangan(i),
     besok: i.besok.jenis === "latihan" ? `${i.besok.hari}: ${i.besok.nama_program ?? "workout"}.` : `${i.besok.hari} is a rest day. After that: ${i.besok.nama_program ?? "workout"}.`,

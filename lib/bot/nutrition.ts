@@ -14,6 +14,7 @@ import {
   uploadPhoto,
   type Meal,
 } from "../nutrition/db.ts";
+import { batasLemak, IKON_LEMAK, kalimatLemak, statusLemak } from "../nutrition/lemak.ts";
 import type { Keyboard } from "../telegram.ts";
 import { fmtInt, fmtKg, todayWIB } from "../time.ts";
 import { getSettings } from "../workout/db.ts";
@@ -25,11 +26,13 @@ const KONFIDENSI: Record<string, string> = { rendah: "low 🟠", sedang: "medium
 
 async function progressLine(date: string): Promise<string> {
   const [t, s] = await Promise.all([dayTotals(date), getSettings()]);
+  const lemak = batasLemak(s.target_kcal);
   const kcalSisa = sisa(t.kcal, s.target_kcal);
   const protSisa = sisa(t.proteinG, s.target_protein_g);
   return [
     `📊 Today: ${fmtInt(t.kcal)} / ${fmtInt(s.target_kcal)} kcal (${persen(t.kcal, s.target_kcal)}%)`,
     `Protein ${fmtKg(t.proteinG)} / ${s.target_protein_g} g (${persen(t.proteinG, s.target_protein_g)}%)`,
+    `${IKON_LEMAK[statusLemak(t.fatG, lemak.maksG)]} Fat ${fmtKg(t.fatG)} / ${lemak.maksG} g max (${kalimatLemak(t.fatG, lemak.maksG)})`,
     kcalSisa > 0 || protSisa > 0 ? `Left: ${fmtInt(kcalSisa)} kcal · protein ${fmtKg(protSisa)} g` : "Today’s target hit 🎉",
   ].join("\n");
 }

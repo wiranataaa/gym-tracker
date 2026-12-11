@@ -1,5 +1,6 @@
 import { ambilKonsistensi } from "../konsistensi/db.ts";
 import { persen } from "../nutrition/calc.ts";
+import { batasLemak, kalimatLemak, statusLemak } from "../nutrition/lemak.ts";
 import { dayTotals } from "../nutrition/db.ts";
 import { labelOpsi, saranProtein } from "../nutrition/saran.ts";
 import { belumDiminum, listSuplemen } from "../suplemen/db.ts";
@@ -37,6 +38,7 @@ export async function pengingatProtein(ctx: Ctx): Promise<boolean> {
     `🥚 Protein reminder`,
     `Protein today ${fmtKg(t.proteinG)} / ${s.target_protein_g} g (${persen(t.proteinG, s.target_protein_g)}%) — about ${kurang} g short.`,
     `Calories ${fmtInt(t.kcal)} / ${fmtInt(s.target_kcal)} kcal.`,
+    ...(statusLemak(t.fatG, batasLemak(s.target_kcal).maksG) === "aman" ? [] : [`Fat ${fmtKg(t.fatG)} / ${batasLemak(s.target_kcal).maksG} g max (${kalimatLemak(t.fatG, batasLemak(s.target_kcal).maksG)}), so pick lean protein: grilled/boiled, not fried or in coconut-milk gravy.`]),
     "",
   ];
 

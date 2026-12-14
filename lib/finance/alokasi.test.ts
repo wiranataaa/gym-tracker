@@ -60,3 +60,11 @@ test("siklus pertama menampung setoran sebelum tanggal mulainya", () => {
   assert.equal(hitungTabungan(goals, entri, "2026-12-25", "2027-01-24", true).items[0].disetor, 500_000);
   assert.equal(hitungTabungan(goals, entri, "2026-12-25", "2027-01-24", false).items[0].disetor, 0);
 });
+
+import { sisaPemasukan } from "./alokasi.ts";
+
+test("sisa pemasukan hanya berkurang karena pengeluaran dan setoran goal", () => {
+  assert.equal(sisaPemasukan(18_000_000, 0, 0).sisa, 18_000_000);
+  assert.equal(sisaPemasukan(18_000_000, 200_000, 500_000).sisa, 17_300_000);
+  assert.equal(sisaPemasukan(1_000_000, 1_500_000, 0).sisa, -500_000);
+});

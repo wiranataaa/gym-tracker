@@ -109,6 +109,7 @@ export async function simpanStrukApp(input: StrukSimpan): Promise<{ ok: true; en
       revalidatePath("/uang");
       revalidatePath("/uang/harian");
       revalidatePath("/uang/budget");
+      revalidatePath("/uang/income");
       revalidatePath("/uang/rekening");
       if (gagal) return { ok: false, error: `Saved, but not as installments. ${gagal}` };
       return { ok: true, entri: split.grup.length };
@@ -121,6 +122,7 @@ export async function simpanStrukApp(input: StrukSimpan): Promise<{ ok: true; en
   revalidatePath("/uang");
   revalidatePath("/uang/harian");
   revalidatePath("/uang/budget");
+  revalidatePath("/uang/income");
   revalidatePath("/uang/rekening");
   if (gagal) return { ok: false, error: `Saved, but not as installments. ${gagal}` };
   return { ok: true, entri: 1 };

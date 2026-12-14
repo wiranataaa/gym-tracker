@@ -20,7 +20,7 @@ import { POLA_GAJI } from "@/lib/finance/alokasi.ts";
 type Result = { ok: true; pesan?: string } | { ok: false; error: string };
 
 const refresh = () => {
-  for (const p of ["/uang", "/uang/harian", "/uang/budget", "/uang/goals", "/uang/rekening"]) revalidatePath(p);
+  for (const p of ["/uang", "/uang/harian", "/uang/income", "/uang/budget", "/uang/goals", "/uang/rekening"]) revalidatePath(p);
 };
 const validId = (n: number) => Number.isInteger(n) && n > 0;
 const tanggalOk = (t: string) => /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t));

@@ -30,7 +30,7 @@ export default async function GoalsPage() {
       {total > 0 && <p className="px-1 text-sm text-slate-400">Set aside so far: <b className="text-slate-100">{fmtRp(total)}</b></p>}
       {k.tabungan.totalAlokasi > 0 && (
         <p className="px-1 text-sm text-slate-400">
-          This month: <b className="text-slate-100">{fmtRp(k.tabungan.totalDisetor)}</b> set aside of {fmtRp(k.tabungan.totalAlokasi)} planned. The plan is taken out of your income in the Budget tab.
+          This month: <b className="text-slate-100">{fmtRp(k.tabungan.totalDisetor)}</b> set aside of {fmtRp(k.tabungan.totalAlokasi)} planned. What you set aside also comes off “left from this month’s income” in the Income tab.
         </p>
       )}
       <PanelGoals goals={goalViews} perluPerBulan={k.perluPerBulan} rataTabungan={k.rataTabungan} akun={k.akun.filter((a) => a.kind !== "paylater").map((a) => ({ id: a.id, nama: a.name }))} />

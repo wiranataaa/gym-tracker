@@ -164,7 +164,7 @@ function FormGoal({ g, akun, onSelesai }: { g?: GoalView; akun: AkunGoal[]; onSe
       </div>
       <input value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" placeholder="Target, e.g. 25jt" className={input} />
       <label className="block text-xs text-slate-400">
-        Set aside each month (optional). This comes out of your income in the Budget tab, so you only fill it in here.
+        Set aside each month (optional). Used for the “this month” progress on the goal card.
         <input value={bulanan} onChange={(e) => setBulanan(e.target.value)} inputMode="decimal" placeholder="e.g. 1,5jt" className={`${input} mt-1`} />
       </label>
       <label className="block text-xs text-slate-400">

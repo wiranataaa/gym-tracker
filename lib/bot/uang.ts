@@ -1,4 +1,5 @@
 import { bacaStruk, type ImageType } from "../ai/struk.ts";
+import { sisaPemasukan } from "../finance/alokasi.ts";
 import { ambilKasFloat, ambilMulai, ambilPengaturan, buatTx, listAkun, cariGoal, statusKeuangan, getTx, hapusTx, ingatanKategori, ingatKategori, aturBudgetBulan, budgetSiap, aturSaldo, semuaTx, tambahSetoran, ubahTx, type Tx } from "../finance/db.ts";
 import { ambilKeadaan, bulanBerjalan, type Keadaan } from "../finance/keadaan.ts";
 import { buatRingkasanUang } from "../ai/ringkasUang.ts";
@@ -392,10 +393,9 @@ export async function perintahBudget(ctx: Ctx, arg: string): Promise<void> {
     else lines.push("", `Left overall: ${fmtRp(k.totalPos.sisa)} of ${fmtRp(k.totalPos.totalBudget)}${k.totalPos.tanpaBudget > 0 ? ` · ${fmtRp(k.totalPos.tanpaBudget)} spent outside these` : ""}`);
     const tanpa = ex.filter((c) => !k.budget.has(c.id));
     if (tanpa.length) lines.push(`No budget yet: ${tanpa.map((c) => c.name).join(", ")}`);
-    if (k.tabungan.items.length) lines.push(`💎 Goals: set aside ${fmtRp(k.tabungan.totalDisetor)} of ${fmtRp(k.tabungan.totalAlokasi)} planned this month`);
     if (k.pemasukan.total > 0) {
-      const belum = k.pemasukan.total - k.totalPos.totalBudget - k.tabungan.totalAlokasi;
-      lines.push(belum === 0 ? "Every rupiah of your income has a job ✅" : belum > 0 ? `Left to assign: ${fmtRp(belum)} (income ${fmtRp(k.pemasukan.total)} − budgets − goals)` : `⚠️ Over-assigned by ${fmtRp(-belum)} (income ${fmtRp(k.pemasukan.total)})`);
+      const r = sisaPemasukan(k.pemasukan.total, k.bulan.keluar, k.tabungan.totalDisetor);
+      lines.push(`💵 Left from this month’s income: ${fmtRp(r.sisa)} (of ${fmtRp(r.total)}, ${fmtRp(r.pengeluaran)} spent, ${fmtRp(r.disisihkan)} set aside for goals)`);
     }
     lines.push("", "Set one: /budget food 2jt (stays for the next months until you change it) · remove: /budget food off");
     return void (await ctx.send(lines.join("\n"), [[{ text: "📊 Open Budget", url: `${APP_URL}/uang/budget` }]]));

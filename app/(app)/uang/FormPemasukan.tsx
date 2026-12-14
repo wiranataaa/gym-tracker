@@ -12,7 +12,7 @@ const BARU = -1;
 const input = "mt-1 w-full rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60";
 
 /** Catat pemasukan (gaji, jualan, kerjaan sampingan) ke satu rekening, lalu boleh dibagi ke rekening lain. */
-export function FormPemasukan({ akun, sumber, utamaId, hariIni, gajiBiasa }: { akun: AkunGaji[]; sumber: SumberOpsi[]; utamaId: number; hariIni: string; gajiBiasa: number | null }) {
+export function FormPemasukan({ akun, sumber, utamaId, hariIni, gajiBiasa, terbuka = false }: { akun: AkunGaji[]; sumber: SumberOpsi[]; utamaId: number; hariIni: string; gajiBiasa: number | null; terbuka?: boolean }) {
   const gajiId = sumber.find((s) => POLA_GAJI.test(s.nama))?.id ?? sumber[0]?.id ?? BARU;
   const [sumberId, setSumberId] = useState<number>(gajiId);
   const [sumberBaru, setSumberBaru] = useState("");
@@ -34,10 +34,10 @@ export function FormPemasukan({ akun, sumber, utamaId, hariIni, gajiBiasa }: { a
   const siap = total > 0 && tinggal >= 0 && (sumberId !== BARU || sumberBaru.trim() !== "");
 
   return (
-    <details className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <summary className="cursor-pointer text-sm font-medium">💰 Add income (salary, sales, side jobs)</summary>
+    <details open={terbuka} className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
+      <summary className="cursor-pointer text-sm font-medium">➕ Add income (salary, freelance, sales…)</summary>
       <div className="mt-3 space-y-3">
-        <p className="text-xs text-slate-400">Everything you earn counts as income of the month, with each source listed separately in the Budget tab. The money lands in one account; you can move parts of it to other accounts right away (that is not spending).</p>
+        <p className="text-xs text-slate-400">Everything you earn counts as income of the month, with each source listed separately below. The money lands in one account; you can move parts of it to other accounts right away (that is not spending).</p>
         <label className="block text-xs text-slate-400">
           From
           <select value={sumberId} onChange={(e) => setSumberId(Number(e.target.value))} className={input}>

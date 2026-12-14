@@ -61,3 +61,11 @@ export function hitungTabungan(goals: GoalRencana[], entri: EntriGoalHitung[], a
   const jum = (f: (i: TabunganItem) => number) => items.reduce((t, i) => t + f(i), 0);
   return { items, totalBulanan: jum((i) => i.bulanan), totalDisetor: jum((i) => i.disetor), totalAlokasi: jum((i) => i.alokasi), totalSisaDisetor: jum((i) => i.sisaDisetor) };
 }
+
+/**
+ * Sisa pemasukan bulan ini: berkurang hanya oleh uang yang benar-benar keluar
+ * (pengeluaran tercatat) atau benar-benar disisihkan ke goal. Budget dan rencana goal belum mengurangi apa-apa.
+ */
+export function sisaPemasukan(total: number, pengeluaran: number, disisihkan: number): { total: number; pengeluaran: number; disisihkan: number; sisa: number } {
+  return { total, pengeluaran, disisihkan, sisa: total - pengeluaran - disisihkan };
+}

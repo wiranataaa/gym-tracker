@@ -176,7 +176,7 @@ async function setorGoal(ctx: Ctx, goalId: number, jumlah: number, today: string
   const k = await ambilKeadaan(today);
   const g = k.goals.find((x) => x.id === goalId);
   if (!g) return void (await ctx.send("Goal not found."));
-  await ctx.send(["🎯 " + `Set aside ${fmtRp(jumlah)} for ${g.icon} ${g.name}`, ...(pindah ? [`Moved from ${pindah.dari} to ${pindah.ke}`] : []), ...barisGoal(g, today)].join("\n"), [[{ text: "🎯 All goals", data: "fn:goals" }]]);
+  await ctx.send(["🎯 " + `Set aside ${fmtRp(jumlah)} for ${g.icon} ${g.name}`, ...(pindah ? [`Moved from ${pindah.dari} to ${pindah.ke ?? "the goal account"}`] : []), ...barisGoal(g, today)].join("\n"), [[{ text: "🎯 All goals", data: "fn:goals" }]]);
 }
 
 function barisGoal(g: Keadaan["goals"][number], today: string): string[] {
@@ -393,7 +393,7 @@ export async function perintahBudget(ctx: Ctx, arg: string): Promise<void> {
     const tanpa = ex.filter((c) => !k.budget.has(c.id));
     if (tanpa.length) lines.push(`No budget yet: ${tanpa.map((c) => c.name).join(", ")}`);
     if (k.pemasukan.total > 0) {
-      const r = sisaPemasukan(k.pemasukan.total, k.bulan.keluar, k.tabungan.totalDisetor);
+      const r = sisaPemasukan(k.pemasukan.total, k.bulan.keluar, k.tabungan.totalBersih);
       lines.push(`💵 Left from this month’s income: ${fmtRp(r.sisa)} (of ${fmtRp(r.total)}, ${fmtRp(r.pengeluaran)} spent, ${fmtRp(r.disisihkan)} set aside for goals)`);
     }
     lines.push("", "Set one: /budget food 2jt (stays for the next months until you change it) · remove: /budget food off");

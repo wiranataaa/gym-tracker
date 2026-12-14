@@ -40,7 +40,7 @@ export function sumberPemasukan(txs: TxHitung[], kategori: KatPemasukan[], bulan
 export type GoalRencana = { id: number; name: string; icon: string; isDone: boolean; bulanan: number | null };
 export type EntriGoalHitung = { goalId: number; jumlah: number; tanggal: string };
 export type TabunganItem = { goalId: number; nama: string; icon: string; bulanan: number; disetor: number; alokasi: number; sisaDisetor: number };
-export type Tabungan = { items: TabunganItem[]; totalBulanan: number; totalDisetor: number; totalAlokasi: number; totalSisaDisetor: number };
+export type Tabungan = { items: TabunganItem[]; totalBulanan: number; totalDisetor: number; totalAlokasi: number; totalSisaDisetor: number; /** semua setoran dikurangi pemakaian di siklus ini, semua goal */ totalBersih: number };
 
 /**
  * Jatah tiap goal di siklus ini = rencana bulanan, atau yang sudah disetor kalau lebih besar
@@ -59,7 +59,8 @@ export function hitungTabungan(goals: GoalRencana[], entri: EntriGoalHitung[], a
     items.push({ goalId: g.id, nama: g.name, icon: g.icon, bulanan, disetor, alokasi, sisaDisetor: Math.max(0, alokasi - disetor) });
   }
   const jum = (f: (i: TabunganItem) => number) => items.reduce((t, i) => t + f(i), 0);
-  return { items, totalBulanan: jum((i) => i.bulanan), totalDisetor: jum((i) => i.disetor), totalAlokasi: jum((i) => i.alokasi), totalSisaDisetor: jum((i) => i.sisaDisetor) };
+  const totalBersih = entri.filter((e) => e.tanggal >= dari && e.tanggal <= akhir).reduce((t, e) => t + e.jumlah, 0);
+  return { totalBersih, items, totalBulanan: jum((i) => i.bulanan), totalDisetor: jum((i) => i.disetor), totalAlokasi: jum((i) => i.alokasi), totalSisaDisetor: jum((i) => i.sisaDisetor) };
 }
 
 /**

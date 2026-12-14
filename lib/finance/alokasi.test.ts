@@ -68,3 +68,12 @@ test("sisa pemasukan hanya berkurang karena pengeluaran dan setoran goal", () =>
   assert.equal(sisaPemasukan(18_000_000, 200_000, 500_000).sisa, 17_300_000);
   assert.equal(sisaPemasukan(1_000_000, 1_500_000, 0).sisa, -500_000);
 });
+
+test("setoran bersih = setoran dikurangi pemakaian dari goal di siklus itu", () => {
+  const entri = [
+    { goalId: 1, jumlah: 500_000, tanggal: "2026-12-26" },
+    { goalId: 1, jumlah: -300_000, tanggal: "2027-01-28" }, // siklus berikutnya
+  ];
+  assert.equal(hitungTabungan(goals, entri, "2026-12-25", "2027-01-24", false).totalBersih, 500_000);
+  assert.equal(hitungTabungan(goals, entri, "2027-01-25", "2027-02-24", false).totalBersih, -300_000);
+});

@@ -448,24 +448,29 @@ export async function tambahSetoran(goalId: number, jumlah: number, tanggal: str
 }
 
 /**
- * Sisihkan (atau tarik) uang untuk goal. Kalau goal punya rekening simpanan yang beda dari rekening default,
- * uangnya sekalian dipindah (transfer) default -> rekening goal, atau sebaliknya waktu ditarik. Tanpa rekening, hanya dicatat.
+ * Sisihkan uang untuk goal. Kalau goal punya rekening simpanan yang beda dari rekening default, uangnya sekalian
+ * dipindah (transfer) default -> rekening goal. Tanpa rekening, hanya dicatat.
+ * Ambil (terpakai) dari goal = pengeluaran dari rekening goal itu (saldonya berkurang, TIDAK dikembalikan ke rekening lain).
+ * Tanpa rekening, ambil hanya melepas jatah goal-nya.
  */
-export async function setorKeGoal(goalId: number, jumlah: number, tanggal: string, ambil: boolean): Promise<{ dari: string; ke: string } | null> {
+export async function setorKeGoal(goalId: number, jumlah: number, tanggal: string, ambil: boolean, kategoriId: number | null = null): Promise<{ dari: string; ke: string | null } | null> {
   const [goals, akun] = await Promise.all([listGoals(), listAkun()]);
   const g = goals.find((x) => x.id === goalId);
   if (!g) throw new Error("Goal not found");
   const utama = akun.find((a) => a.isDefault && a.kind !== "paylater");
   const simpan = akun.find((a) => a.id === g.akunId && a.kind !== "paylater");
-  let pindah: { dari: string; ke: string } | null = null;
-  if (utama && simpan && utama.id !== simpan.id) {
-    const dari = ambil ? simpan : utama;
-    const ke = ambil ? utama : simpan;
-    await buatTx({ tanggal, jenis: "transfer", jumlah, akunId: dari.id, keAkunId: ke.id, catatan: `${ambil ? "Taken out of" : "Set aside for"} ${g.name}`, sumber: "web" });
-    pindah = { dari: dari.name, ke: ke.name };
+  let hasil: { dari: string; ke: string | null } | null = null;
+  if (ambil) {
+    if (simpan) {
+      await buatTx({ tanggal, jenis: "expense", jumlah, akunId: simpan.id, kategoriId, catatan: `Used from ${g.name}`, sumber: "web" });
+      hasil = { dari: simpan.name, ke: null };
+    }
+  } else if (utama && simpan && utama.id !== simpan.id) {
+    await buatTx({ tanggal, jenis: "transfer", jumlah, akunId: utama.id, keAkunId: simpan.id, catatan: `Set aside for ${g.name}`, sumber: "web" });
+    hasil = { dari: utama.name, ke: simpan.name };
   }
-  await tambahSetoran(goalId, ambil ? -jumlah : jumlah, tanggal, ambil ? "withdrawn" : null);
-  return pindah;
+  await tambahSetoran(goalId, ambil ? -jumlah : jumlah, tanggal, ambil ? "used" : null);
+  return hasil;
 }
 
 export async function hapusSetoran(id: number): Promise<void> {

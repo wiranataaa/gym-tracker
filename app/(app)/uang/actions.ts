@@ -198,19 +198,20 @@ export async function hapusGoalApp(id: number): Promise<Result> {
   return { ok: true };
 }
 
-export async function setoranApp(goalId: number, teks: string, ambil: boolean): Promise<Result> {
+export async function setoranApp(goalId: number, teks: string, ambil: boolean, kategoriId: number | null = null): Promise<Result> {
   await requireOwner();
   if (!validId(goalId)) return { ok: false, error: "Invalid goal" };
   const n = bacaRp(teks ?? "");
   if (n == null) return { ok: false, error: "Type an amount like 500.000 or 500rb" };
-  let pindah: { dari: string; ke: string } | null = null;
+  let pindah: { dari: string; ke: string | null } | null = null;
   try {
-    pindah = await setorKeGoal(goalId, n, todayWIB(), ambil);
+    if (kategoriId != null && !validId(kategoriId)) return { ok: false, error: "Invalid category" };
+    pindah = await setorKeGoal(goalId, n, todayWIB(), ambil, ambil ? kategoriId : null);
   } catch {
     return { ok: false, error: "Goal not found" };
   }
   refresh();
-  return { ok: true, pesan: pindah ? `Moved ${fmtRp(n)} from ${pindah.dari} to ${pindah.ke}` : ambil ? "Taken out" : "Set aside" };
+  return { ok: true, pesan: pindah ? (ambil ? `Used ${fmtRp(n)}: ${pindah.dari} is down by that amount (recorded as spending)` : `Moved ${fmtRp(n)} from ${pindah.dari} to ${pindah.ke}`) : ambil ? "Taken out of the goal" : "Set aside" };
 }
 
 export async function hapusSetoranApp(id: number): Promise<Result> {

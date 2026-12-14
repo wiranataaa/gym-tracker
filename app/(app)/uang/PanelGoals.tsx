@@ -29,7 +29,9 @@ export type GoalView = {
 
 export type AkunGoal = { id: number; nama: string };
 
-export function PanelGoals({ goals, perluPerBulan, rataTabungan, akun }: { goals: GoalView[]; perluPerBulan: number; rataTabungan: number | null; akun: AkunGoal[] }) {
+export type PosGoal = { id: number; label: string };
+
+export function PanelGoals({ goals, perluPerBulan, rataTabungan, akun, pos }: { goals: GoalView[]; perluPerBulan: number; rataTabungan: number | null; akun: AkunGoal[]; pos: PosGoal[] }) {
   const [tambah, setTambah] = useState(false);
   const aktif = goals.filter((g) => !g.isDone);
   const selesai = goals.filter((g) => g.isDone);
@@ -37,7 +39,7 @@ export function PanelGoals({ goals, perluPerBulan, rataTabungan, akun }: { goals
     <div className="space-y-2">
       {aktif.length === 0 && !tambah && <p className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm text-slate-400">No goals yet. Add your first one: emergency fund, MacBook, holiday, wedding fund, new phone…</p>}
       {aktif.map((g) => (
-        <KartuGoal key={`${g.id}-${g.terkumpul}-${g.target}-${g.deadline}-${g.akunId}`} g={g} akun={akun} />
+        <KartuGoal key={`${g.id}-${g.terkumpul}-${g.target}-${g.deadline}-${g.akunId}`} g={g} akun={akun} pos={pos} />
       ))}
       {perluPerBulan > 0 && (
         <p className="px-1 text-sm text-slate-300">
@@ -68,14 +70,15 @@ export function PanelGoals({ goals, perluPerBulan, rataTabungan, akun }: { goals
         </details>
       )}
       <p className="px-1 text-xs text-slate-500">
-        Setting money aside moves it from your default account to the account the goal is kept in (taking it out moves it back). A goal without an account only tracks the amount, so “free money” = what you could spend without touching a goal. This is a tracker, not financial advice.
+        Setting money aside moves it from your default account to the account the goal is kept in. When you use it, that account’s balance goes down (it counts as spending, it does not go back to another account). A goal without an account only tracks the amount, so “free money” = what you could spend without touching a goal. This is a tracker, not financial advice.
       </p>
     </div>
   );
 }
 
-function KartuGoal({ g, akun }: { g: GoalView; akun: AkunGoal[] }) {
+function KartuGoal({ g, akun, pos }: { g: GoalView; akun: AkunGoal[]; pos: PosGoal[] }) {
   const [jumlah, setJumlah] = useState("");
+  const [untuk, setUntuk] = useState<number | "">("");
   const [atur, setAtur] = useState(false);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -127,10 +130,23 @@ function KartuGoal({ g, akun }: { g: GoalView; akun: AkunGoal[] }) {
         <button disabled={pending || !jumlah.trim()} onClick={() => jalan(() => setoranApp(g.id, jumlah, false), () => setJumlah(""))} className="rounded-xl bg-emerald-500 px-3 text-sm font-semibold text-emerald-950 disabled:opacity-50">
           {pending ? "…" : "+ Set aside"}
         </button>
-        <button disabled={pending || !jumlah.trim()} onClick={() => jalan(() => setoranApp(g.id, jumlah, true), () => setJumlah(""))} className="rounded-xl bg-white/10 px-3 text-sm disabled:opacity-50">
-          − Take out
+        <button disabled={pending || !jumlah.trim()} onClick={() => jalan(() => setoranApp(g.id, jumlah, true, untuk === "" ? null : untuk), () => setJumlah(""))} className="rounded-xl bg-white/10 px-3 text-sm disabled:opacity-50">
+          − Use
         </button>
       </div>
+      {g.akunNama && (
+        <label className="mt-2 block text-xs text-slate-400">
+          “Use” = you spent it. {g.akunNama} goes down by that amount. Count it under (optional):
+          <select value={untuk} onChange={(e) => setUntuk(e.target.value ? Number(e.target.value) : "")} className="mt-1 w-full rounded-xl bg-black/30 px-3 py-2 text-sm text-slate-100 outline-none ring-1 ring-white/10">
+            <option value="">No budget category</option>
+            {pos.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
       {info && <p className="mt-2 text-sm text-emerald-300">✅ {info}</p>}
       <button onClick={() => setAtur(!atur)} className="mt-2 text-xs text-slate-400 underline">

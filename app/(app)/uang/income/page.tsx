@@ -21,7 +21,7 @@ export default async function IncomePage({ searchParams }: { searchParams: Promi
   const k = await ambilKeadaan(today, bulan);
 
   const inc = k.pemasukan;
-  const r = sisaPemasukan(inc.total, k.bulan.keluar, k.tabungan.totalDisetor);
+  const r = sisaPemasukan(inc.total, k.bulan.keluar, k.tabungan.totalBersih);
   const namaKat = (id: number | null) => (id == null ? "Other income" : (k.kategori.find((c) => c.id === id)?.name ?? "Other income"));
   const namaAkun = (id: number) => k.akun.find((a) => a.id === id)?.name ?? "?";
   const masuk = k.txs
@@ -42,7 +42,7 @@ export default async function IncomePage({ searchParams }: { searchParams: Promi
         <div className="space-y-0.5 pt-1 text-xs text-slate-400">
           <p>of {fmtRp(r.total)} income</p>
           <p>− {fmtRp(r.pengeluaran)} spent</p>
-          <p>− {fmtRp(r.disisihkan)} set aside for goals</p>
+          {r.disisihkan >= 0 ? <p>− {fmtRp(r.disisihkan)} set aside for goals</p> : <p>+ {fmtRp(-r.disisihkan)} paid from goals</p>}
         </div>
       </section>
 

@@ -15,7 +15,7 @@ export async function simpanTimbangan(input: { weightKg: number; kondisi: Kondis
   if (!KONDISI_VALID.includes(kondisi)) return { ok: false, error: "Invalid weigh-in condition" };
   await insertMeasurement(Math.round(weightKg * 100) / 100, kondisi);
   revalidatePath("/badan");
-  revalidatePath("/");
+  revalidatePath("/gym");
   return { ok: true };
 }
 
@@ -24,6 +24,6 @@ export async function hapusTimbangan(id: number): Promise<Result> {
   if (!Number.isInteger(id) || id <= 0) return { ok: false, error: "Invalid data" };
   await removeMeasurement(id);
   revalidatePath("/badan");
-  revalidatePath("/");
+  revalidatePath("/gym");
   return { ok: true };
 }

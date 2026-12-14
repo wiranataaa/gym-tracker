@@ -150,11 +150,11 @@ async function csvUang(): Promise<string> {
   const namaAkun = new Map(akun.map((a) => [a.id, a.name]));
   const namaKat = new Map(kat.map((c) => [c.id, c.name]));
   return buatCsv(
-    ["date", "type", "amount_idr", "category", "account", "to_account", "note", "source"],
+    ["date", "type", "amount_idr", "category", "account", "to_account", "payment_method", "note", "source"],
     txs
       .slice()
       .sort((a, b) => (a.tanggal < b.tanggal ? 1 : a.tanggal > b.tanggal ? -1 : b.id - a.id))
-      .map((t) => [t.tanggal, t.jenis, t.jumlah, t.kategoriId ? namaKat.get(t.kategoriId) : "", namaAkun.get(t.akunId), t.keAkunId ? namaAkun.get(t.keAkunId) : "", t.catatan ?? "", EN[t.sumber] ?? t.sumber]),
+      .map((t) => [t.tanggal, t.jenis, t.jumlah, t.kategoriId ? namaKat.get(t.kategoriId) : "", namaAkun.get(t.akunId), t.keAkunId ? namaAkun.get(t.keAkunId) : "", t.metode ?? "", t.catatan ?? "", EN[t.sumber] ?? t.sumber]),
   );
 }
 

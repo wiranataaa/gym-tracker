@@ -39,7 +39,7 @@ export function FormCatat() {
       </div>
       {info && <p className={`text-sm ${info.ok ? "text-emerald-300" : "text-red-300"}`}>{info.teks}</p>}
       <p className="text-xs text-slate-500">
-        Same as the bot: amount (25rb, 1,5jt, 25.000), what it was, optional account (bca, ocbc, seabank, jenius, gopay later…). “kemarin” = yesterday. You can also send a receipt photo to the bot with the caption “struk”.
+        Same as the bot: amount (25rb, 1,5jt, 25.000), what it was, optional account (bca, ocbc, seabank, jenius, gopay later…), and qris / cash / debit if you want. “kemarin” = yesterday.
       </p>
     </div>
   );

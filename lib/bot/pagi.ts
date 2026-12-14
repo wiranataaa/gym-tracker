@@ -109,8 +109,8 @@ export async function pesanPagi(ctx: Ctx): Promise<void> {
 
   const baris: Button[][] = [
     [
-      { text: "📱 Open app", url: APP_URL },
-      ...(tidur.perluCatat ? [{ text: "😴 Log sleep", url: APP_URL }] : []),
+      { text: "📱 Open app", url: `${APP_URL}/gym` },
+      ...(tidur.perluCatat ? [{ text: "😴 Log sleep", url: `${APP_URL}/gym` }] : []),
       ...(timbang.perlu ? [{ text: "⚖️ Log weigh-in", url: `${APP_URL}/badan` }] : []),
       ...(foto ? [{ text: "📸 Progress photo", url: `${APP_URL}/badan` }] : []),
     ],

@@ -36,6 +36,6 @@ export async function simpanTanitaApp(input: { data: KomposisiBaca; kondisi: Kon
   if (v.masalah.length > 0) return { ok: false, error: v.masalah.join(" ") };
 
   const r = await simpanKomposisi(input.data, input.kondisi, "foto_tanita");
-  for (const p of ["/badan", "/"]) revalidatePath(p);
+  for (const p of ["/badan", "/gym"]) revalidatePath(p);
   return { ok: true, duplikat: r.duplikat };
 }

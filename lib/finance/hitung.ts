@@ -1,4 +1,5 @@
 import { addDays } from "../time.ts";
+import type { Fungsi } from "./metode.ts";
 
 // Semua angka keuangan dihitung di sini (bukan AI). Murni kode.
 
@@ -46,6 +47,13 @@ export function ringkasKekayaan(saldo: SaldoAkun[]): Kekayaan {
 export function openingUntukTarget(akun: AkunHitung, txs: TxHitung[], target: number): number {
   const delta = txs.reduce((s, t) => s + efekAkun(t, akun.id), 0);
   return akun.kind === "paylater" ? target + delta : target - delta;
+}
+
+/** Total saldo per fungsi rekening (daily / savings / emergency / other). Paylater nggak dihitung (itu utang). */
+export function totalPerFungsi(saldo: SaldoAkun[], fungsi: Map<number, Fungsi>): Record<Fungsi, number> {
+  const out: Record<Fungsi, number> = { daily: 0, savings: 0, emergency: 0, other: 0 };
+  for (const s of saldo) if (s.kind !== "paylater") out[fungsi.get(s.id) ?? "other"] += s.saldo;
+  return out;
 }
 
 // ---------- Ringkasan bulan ----------

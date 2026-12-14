@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { IKON_METODE, LABEL_METODE, METODE, type Metode } from "@/lib/finance/metode.ts";
 import { fmtRp } from "@/lib/finance/uang.ts";
 import { hapusTxApp, ubahTxApp } from "./actions.ts";
 
@@ -17,6 +18,7 @@ export type TxView = {
   kategoriLabel: string;
   catatan: string | null;
   fotoUrl: string | null;
+  metode: Metode | null;
 };
 export type PilihanView = { id: number; label: string };
 
@@ -38,7 +40,7 @@ export function DaftarTx({ items, kategori, akun }: { items: TxView[]; kategori:
             </div>
             <div className="divide-y divide-white/5">
               {list.map((t) => (
-                <BarisTx key={`${t.id}-${t.kategoriId}-${t.akunId}`} t={t} kategori={kategori} akun={akun} />
+                <BarisTx key={`${t.id}-${t.kategoriId}-${t.akunId}-${t.metode}`} t={t} kategori={kategori} akun={akun} />
               ))}
             </div>
           </div>
@@ -71,7 +73,7 @@ function BarisTx({ t, kategori, akun }: { t: TxView; kategori: { expense: Piliha
             {t.jenis === "transfer" ? "🔁 Transfer" : t.kategoriLabel}
             {t.catatan ? <span className="text-slate-400"> · {t.catatan}</span> : null}
           </span>
-          <span className="block text-xs text-slate-500">{t.jenis === "transfer" ? `${t.akunNama} → ${t.keAkunNama}` : t.akunNama}</span>
+          <span className="block text-xs text-slate-500">{t.jenis === "transfer" ? `${t.akunNama} → ${t.keAkunNama}` : `${t.akunNama}${t.metode ? ` · ${IKON_METODE[t.metode]} ${LABEL_METODE[t.metode]}` : ""}`}</span>
         </span>
         <span className={`shrink-0 text-sm font-medium ${warna}`}>
           {tanda}
@@ -82,6 +84,22 @@ function BarisTx({ t, kategori, akun }: { t: TxView; kategori: { expense: Piliha
         <div className="mt-2 space-y-2 border-t border-white/5 pt-2">
           {t.jenis !== "transfer" && (
             <div className="grid grid-cols-2 gap-2">
+              <label className="col-span-2 text-xs text-slate-400">
+                Paid how
+                <select
+                  disabled={pending}
+                  value={t.metode ?? ""}
+                  onChange={(e) => jalan(() => ubahTxApp(t.id, { metode: e.target.value || null }))}
+                  className="mt-1 w-full rounded-xl bg-black/30 px-2 py-2 text-sm text-slate-100 outline-none ring-1 ring-white/10"
+                >
+                  <option value="">Not set</option>
+                  {METODE.map((m) => (
+                    <option key={m} value={m}>
+                      {IKON_METODE[m]} {LABEL_METODE[m]}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <label className="text-xs text-slate-400">
                 Category
                 <select

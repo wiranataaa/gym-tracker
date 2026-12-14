@@ -33,7 +33,7 @@ import { buildMenu } from "@/lib/workout/menu.ts";
 type Result = { ok: true } | { ok: false; error: string };
 
 function refresh() {
-  revalidatePath("/");
+  revalidatePath("/gym");
 }
 
 const idSah = (id: unknown): id is number => Number.isInteger(id) && (id as number) > 0;
@@ -318,6 +318,6 @@ export async function buatKesimpulanApp(sessionId: number): Promise<Result> {
   if (!idSah(sessionId)) return { ok: false, error: "Invalid session" };
   const r = await buatKesimpulanSesi(sessionId);
   if (!r.ok) return r;
-  for (const p of ["/", "/riwayat", `/riwayat/${sessionId}`]) revalidatePath(p);
+  for (const p of ["/gym", "/riwayat", `/riwayat/${sessionId}`]) revalidatePath(p);
   return { ok: true };
 }

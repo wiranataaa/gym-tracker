@@ -19,9 +19,13 @@ export type GoalView = {
   bulanTersisa: number | null;
   perBulan: number | null;
   terlambat: boolean;
+  akunId: number | null;
+  akunNama: string | null;
 };
 
-export function PanelGoals({ goals, perluPerBulan, rataTabungan }: { goals: GoalView[]; perluPerBulan: number; rataTabungan: number | null }) {
+export type AkunGoal = { id: number; nama: string };
+
+export function PanelGoals({ goals, perluPerBulan, rataTabungan, akun }: { goals: GoalView[]; perluPerBulan: number; rataTabungan: number | null; akun: AkunGoal[] }) {
   const [tambah, setTambah] = useState(false);
   const aktif = goals.filter((g) => !g.isDone);
   const selesai = goals.filter((g) => g.isDone);
@@ -29,7 +33,7 @@ export function PanelGoals({ goals, perluPerBulan, rataTabungan }: { goals: Goal
     <div className="space-y-2">
       {aktif.length === 0 && !tambah && <p className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm text-slate-400">No goals yet. Add your first one: emergency fund, MacBook, holiday, wedding fund, new phone…</p>}
       {aktif.map((g) => (
-        <KartuGoal key={`${g.id}-${g.terkumpul}-${g.target}-${g.deadline}`} g={g} />
+        <KartuGoal key={`${g.id}-${g.terkumpul}-${g.target}-${g.deadline}-${g.akunId}`} g={g} akun={akun} />
       ))}
       {perluPerBulan > 0 && (
         <p className="px-1 text-sm text-slate-300">
@@ -42,7 +46,7 @@ export function PanelGoals({ goals, perluPerBulan, rataTabungan }: { goals: Goal
           )}
         </p>
       )}
-      {tambah ? <FormGoal onSelesai={() => setTambah(false)} /> : (
+      {tambah ? <FormGoal akun={akun} onSelesai={() => setTambah(false)} /> : (
         <button onClick={() => setTambah(true)} className="w-full rounded-xl bg-white/10 py-2.5 text-sm">
           ➕ Add goal
         </button>
@@ -66,7 +70,7 @@ export function PanelGoals({ goals, perluPerBulan, rataTabungan }: { goals: Goal
   );
 }
 
-function KartuGoal({ g }: { g: GoalView }) {
+function KartuGoal({ g, akun }: { g: GoalView; akun: AkunGoal[] }) {
   const [jumlah, setJumlah] = useState("");
   const [atur, setAtur] = useState(false);
   const [pending, start] = useTransition();
@@ -102,6 +106,7 @@ function KartuGoal({ g }: { g: GoalView }) {
             ? `${g.terlambat ? "Past the deadline. " : ""}Set aside ${fmtRp(g.perBulan)} per month for ${g.bulanTersisa} month${g.bulanTersisa === 1 ? "" : "s"} (until ${g.deadlineLabel})`
             : `${fmtRp(g.sisa)} to go · no deadline`}
       </p>
+      {g.akunNama && <p className="mt-0.5 text-xs text-slate-500">🏦 Kept in {g.akunNama}</p>}
       <div className="mt-3 flex gap-2">
         <input value={jumlah} onChange={(e) => setJumlah(e.target.value)} inputMode="decimal" placeholder="amount, e.g. 1jt" className="min-w-0 flex-1 rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60" />
         <button disabled={pending || !jumlah.trim()} onClick={() => jalan(() => setoranApp(g.id, jumlah, false), () => setJumlah(""))} className="rounded-xl bg-emerald-500 px-3 text-sm font-semibold text-emerald-950 disabled:opacity-50">
@@ -115,24 +120,25 @@ function KartuGoal({ g }: { g: GoalView }) {
       <button onClick={() => setAtur(!atur)} className="mt-2 text-xs text-slate-400 underline">
         {atur ? "Close" : "Edit goal"}
       </button>
-      {atur && <FormGoal g={g} onSelesai={() => setAtur(false)} />}
+      {atur && <FormGoal g={g} akun={akun} onSelesai={() => setAtur(false)} />}
     </section>
   );
 }
 
-function FormGoal({ g, onSelesai }: { g?: GoalView; onSelesai: () => void }) {
+function FormGoal({ g, akun, onSelesai }: { g?: GoalView; akun: AkunGoal[]; onSelesai: () => void }) {
   const [nama, setNama] = useState(g?.nama ?? "");
   const [icon, setIcon] = useState(g?.icon ?? "🎯");
   const [target, setTarget] = useState(g ? String(g.target) : "");
   const [deadline, setDeadline] = useState(g?.deadline ?? "");
   const [selesai, setSelesai] = useState(g?.isDone ?? false);
+  const [akunId, setAkunId] = useState<number | "">(g?.akunId ?? "");
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   function simpan() {
     setError(null);
     start(async () => {
-      const r = g ? await ubahGoalApp(g.id, { name: nama, icon, target, deadline, isDone: selesai }) : await buatGoalApp({ name: nama, icon, target, deadline });
+      const r = g ? await ubahGoalApp(g.id, { name: nama, icon, target, deadline, isDone: selesai, akunId: akunId === "" ? null : akunId }) : await buatGoalApp({ name: nama, icon, target, deadline, akunId: akunId === "" ? null : akunId });
       if (!r.ok) setError(r.error);
       else onSelesai();
     });
@@ -149,6 +155,17 @@ function FormGoal({ g, onSelesai }: { g?: GoalView; onSelesai: () => void }) {
       <label className="block text-xs text-slate-400">
         Deadline (optional)
         <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={`${input} mt-1`} />
+      </label>
+      <label className="block text-xs text-slate-400">
+        Kept in account (optional)
+        <select value={akunId} onChange={(e) => setAkunId(e.target.value ? Number(e.target.value) : "")} className={`${input} mt-1`}>
+          <option value="">Not decided</option>
+          {akun.map((a) => (
+            <option key={a.id} value={a.id}>
+              {a.nama}
+            </option>
+          ))}
+        </select>
       </label>
       {g && (
         <label className="flex items-center gap-2 text-sm text-slate-300">

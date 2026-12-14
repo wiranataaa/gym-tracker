@@ -1,4 +1,5 @@
 import { addDays } from "../time.ts";
+import type { Metode } from "./metode.ts";
 import { cariUang } from "./uang.ts";
 
 // Ubah satu kalimat ("warteg 25rb", "+15jt gaji bca", "tf 1jt bca ke ocbc", "bayar gopay later 500rb")
@@ -20,6 +21,8 @@ export type HasilParse =
       keAkunId: number | null;
       kategoriId: number | null;
       catatan: string;
+      /** QRIS / cash / debit kalau disebut di kalimat */
+      metode: Metode | null;
       /** true kalau akunnya nggak disebut dan dipakai akun utama */
       akunDitebak: boolean;
     }
@@ -31,6 +34,7 @@ const KATA_BAYAR = new Set(["bayar", "bayarin", "lunasi", "lunas", "cicil", "pay
 const KATA_UMUM_BAYAR = new Set(["tagihan", "paylater", "later", "cicilan", "hutang", "utang", "bill", "pinjaman", "installment", "tunggakan"]);
 const KATA_TABUNG = new Set(["nabung", "tabung", "menabung", "save", "saving", "setor"]);
 const KATA_KEMARIN = new Set(["kemarin", "kmrn", "yesterday"]);
+const KATA_METODE: Record<string, Metode> = { qris: "qris", tunai: "cash", cash: "cash", debit: "debit" };
 const KATA_SAMBUNG = new Set(["dari", "from", "pake", "pakai", "via", "lewat", "dengan", "with", "ke", "to", "pakek"]);
 
 const bersih = (s: string) => s.toLowerCase().replace(/[,;:!?]+$/, "").replace(/\.$/, "");
@@ -120,6 +124,14 @@ export function parsePesan(teks: string, opsi: OpsiParse): HasilParse {
   }
   const utama = opsi.akun.find((a) => a.isDefault && a.kind !== "paylater") ?? opsi.akun.find((a) => a.kind === "bank") ?? null;
 
+  let metode: Metode | null = null;
+  kata.forEach((t, i) => {
+    if (!buang.has(i) && KATA_METODE[t]) {
+      metode = KATA_METODE[t];
+      buang.add(i);
+    }
+  });
+
   const sisa = () => kataAsli.filter((_, i) => !buang.has(i));
   const sisaKecil = () => sisa().map(bersih);
 
@@ -127,7 +139,7 @@ export function parsePesan(teks: string, opsi: OpsiParse): HasilParse {
   if (kata.some((t, i) => !buang.has(i) && KATA_TABUNG.has(t))) {
     const i = kata.findIndex((t, j) => !buang.has(j) && KATA_TABUNG.has(t));
     buang.add(i);
-    return { ok: true, jenis: "tabung", jumlah: uang.idr, tanggal, akunId: null, keAkunId: null, kategoriId: null, catatan: sisa().join(" "), akunDitebak: false };
+    return { ok: true, jenis: "tabung", jumlah: uang.idr, tanggal, akunId: null, keAkunId: null, kategoriId: null, catatan: sisa().join(" "), metode: null, akunDitebak: false };
   }
 
   const sisaTanpaUmum = sisaKecil().filter((t) => !KATA_BAYAR.has(t) && !KATA_UMUM_BAYAR.has(t) && !KATA_TRANSFER.has(t));
@@ -167,7 +179,7 @@ export function parsePesan(teks: string, opsi: OpsiParse): HasilParse {
     if (!dari || !ke) return { ok: false, alasan: "Which accounts? Example: tf 1jt bca ke ocbc" };
     if (dari.id === ke.id) return { ok: false, alasan: "From and to are the same account." };
     const catatan = sisa().filter((t) => !KATA_TRANSFER.has(bersih(t)) && !KATA_BAYAR.has(bersih(t))).join(" ");
-    return { ok: true, jenis: "transfer", jumlah: uang.idr, tanggal, akunId: dari.id, keAkunId: ke.id, kategoriId: null, catatan, akunDitebak: false };
+    return { ok: true, jenis: "transfer", jumlah: uang.idr, tanggal, akunId: dari.id, keAkunId: ke.id, kategoriId: null, catatan, metode: null, akunDitebak: false };
   }
 
   // Pemasukan
@@ -186,6 +198,7 @@ export function parsePesan(teks: string, opsi: OpsiParse): HasilParse {
       keAkunId: null,
       kategoriId: tebakKategori(catatan, "income", opsi.kategori, opsi.ingat ?? new Map()),
       catatan,
+      metode,
       akunDitebak: akunTanda.every((a) => a.akun.kind === "paylater"),
     };
   }
@@ -202,6 +215,7 @@ export function parsePesan(teks: string, opsi: OpsiParse): HasilParse {
     keAkunId: null,
     kategoriId: tebakKategori(catatan, "expense", opsi.kategori, opsi.ingat ?? new Map()),
     catatan,
+    metode,
     akunDitebak: !akunPakai,
   };
 }

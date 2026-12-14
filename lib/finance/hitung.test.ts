@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   bulanSampai, geserBulan, hariDalamBulan, hitungSaldo, openingUntukTarget, pengeluaranHarian, progresGoal,
-  rataTabunganBulanan, ringkasBulan, ringkasKekayaan, statusBudget, totalPerBulan, uangBebas, type AkunHitung, type TxHitung,
+  rataTabunganBulanan, ringkasBulan, ringkasKekayaan, statusBudget, totalPerBulan, totalPerFungsi, uangBebas, type AkunHitung, type TxHitung,
 } from "./hitung.ts";
 
 const akun: AkunHitung[] = [
@@ -126,4 +126,10 @@ test("total per bulan, uang bebas, rata tabungan", () => {
   ];
   assert.equal(rataTabunganBulanan(txs, "2026-12-14"), 7_000_000);
   assert.equal(rataTabunganBulanan([], "2026-12-14"), null);
+});
+
+test("saldo per fungsi rekening, paylater nggak dihitung", () => {
+  const saldo = hitungSaldo(akun, [tx({ jenis: "transfer", jumlah: 2_000_000, akunId: 1, keAkunId: 2 })]);
+  const f = totalPerFungsi(saldo, new Map([[1, "daily" as const], [2, "savings" as const], [5, "daily" as const]]));
+  assert.deepEqual(f, { daily: 3_000_000, savings: 3_000_000, emergency: 0, other: 0 });
 });

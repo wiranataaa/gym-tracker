@@ -1,11 +1,13 @@
+import { BUCKET } from "../nutrition/db.ts";
 import { db, must } from "../supabase.ts";
+import { bacaFungsi, bacaMetode, type Fungsi, type Metode } from "./metode.ts";
 import type { AkunRef, KatRef } from "./parse.ts";
 import { kunciIngatan } from "./parse.ts";
 import { openingUntukTarget, type GoalHitung, type TxHitung } from "./hitung.ts";
 
 // Akses database keuangan. Semua pembacaan aman kalau SQL 016 belum dijalankan (tabelnya belum ada).
 
-export type Akun = AkunRef & { openingIdr: number; isActive: boolean; sort: number };
+export type Akun = AkunRef & { openingIdr: number; isActive: boolean; sort: number; fungsi: Fungsi };
 export type Kategori = KatRef & { icon: string; budgetIdr: number | null; isActive: boolean; sort: number };
 export type Tx = TxHitung & {
   id: number;
@@ -14,38 +16,57 @@ export type Tx = TxHitung & {
   fotoPath: string | null;
   status: "draft" | "tersimpan";
   dibuat: string;
+  metode: Metode | null;
 };
-export type Goal = { id: number; name: string; icon: string; targetIdr: number; deadline: string | null; priority: number; isDone: boolean };
+export type Goal = { id: number; name: string; icon: string; targetIdr: number; deadline: string | null; priority: number; isDone: boolean; akunId: number | null };
 export type GoalEntry = { id: number; goalId: number; jumlah: number; tanggal: string; catatan: string | null };
 
-type AkunRow = { id: number; name: string; kind: Akun["kind"]; aliases: string[]; opening_idr: number; is_default: boolean; is_active: boolean; sort: number };
+type AkunRow = { id: number; name: string; kind: Akun["kind"]; aliases: string[]; opening_idr: number; is_default: boolean; is_active: boolean; sort: number; purpose: string };
 type KatRow = { id: number; name: string; kind: Kategori["kind"]; icon: string; keywords: string[]; budget_idr: number | null; is_active: boolean; sort: number };
 type TxRow = {
   id: number; tx_date: string; type: Tx["jenis"]; amount_idr: number; account_id: number; to_account_id: number | null; category_id: number | null;
-  note: string | null; source: Tx["sumber"]; photo_path: string | null; status: Tx["status"]; created_at: string;
+  note: string | null; source: Tx["sumber"]; photo_path: string | null; status: Tx["status"]; created_at: string; payment_method: string | null;
 };
 
-const TX_COLS = "id,tx_date,type,amount_idr,account_id,to_account_id,category_id,note,source,photo_path,status,created_at";
+const TX_COLS = "id,tx_date,type,amount_idr,account_id,to_account_id,category_id,note,source,photo_path,status,created_at,payment_method";
 
 const toAkun = (r: AkunRow): Akun => ({
-  id: r.id, name: r.name, kind: r.kind, aliases: r.aliases ?? [], openingIdr: Number(r.opening_idr), isDefault: r.is_default, isActive: r.is_active, sort: r.sort,
+  id: r.id, name: r.name, kind: r.kind, aliases: r.aliases ?? [], openingIdr: Number(r.opening_idr), isDefault: r.is_default, isActive: r.is_active, sort: r.sort, fungsi: bacaFungsi(r.purpose),
 });
 const toKat = (r: KatRow): Kategori => ({
   id: r.id, name: r.name, kind: r.kind, icon: r.icon, keywords: r.keywords ?? [], budgetIdr: r.budget_idr == null ? null : Number(r.budget_idr), isActive: r.is_active, sort: r.sort,
 });
 const toTx = (r: TxRow): Tx => ({
   id: r.id, tanggal: r.tx_date, jenis: r.type, jumlah: Number(r.amount_idr), akunId: r.account_id, keAkunId: r.to_account_id, kategoriId: r.category_id,
-  catatan: r.note, sumber: r.source, fotoPath: r.photo_path, status: r.status, dibuat: r.created_at,
+  catatan: r.note, sumber: r.source, fotoPath: r.photo_path, status: r.status, dibuat: r.created_at, metode: bacaMetode(r.payment_method),
 });
 
-/** SQL 016 sudah dijalankan? */
+/** Tabel Money lengkap? 016 = tabel dasar, 017 = fungsi rekening + cara bayar + tanggal mulai. */
+export async function statusKeuangan(): Promise<"ok" | "perlu016" | "perlu017"> {
+  const a = await db().from("fin_accounts").select("id").limit(1);
+  if (a.error) return "perlu016";
+  const b = await db().from("fin_accounts").select("purpose").limit(1);
+  const c = await db().from("fin_settings").select("tracking_start").limit(1);
+  return b.error || c.error ? "perlu017" : "ok";
+}
+
 export async function keuanganSiap(): Promise<boolean> {
-  const { error } = await db().from("fin_accounts").select("id").limit(1);
-  return !error;
+  return (await statusKeuangan()) === "ok";
+}
+
+/** Tanggal mulai pencatatan (null = nggak diatur). */
+export async function ambilMulai(): Promise<string | null> {
+  const { data, error } = await db().from("fin_settings").select("tracking_start").eq("id", 1).maybeSingle();
+  if (error || !data) return null;
+  return (data as { tracking_start: string | null }).tracking_start;
+}
+
+export async function aturMulai(tanggal: string | null): Promise<void> {
+  must(await db().from("fin_settings").upsert({ id: 1, tracking_start: tanggal, updated_at: new Date().toISOString() }).select("id"));
 }
 
 export async function listAkun(termasukNonaktif = false): Promise<Akun[]> {
-  let q = db().from("fin_accounts").select("id,name,kind,aliases,opening_idr,is_default,is_active,sort").order("sort").order("id");
+  let q = db().from("fin_accounts").select("id,name,kind,aliases,opening_idr,is_default,is_active,sort,purpose").order("sort").order("id");
   if (!termasukNonaktif) q = q.eq("is_active", true);
   return (must(await q) as AkunRow[]).map(toAkun);
 }
@@ -98,6 +119,7 @@ export type TxBaru = {
   sumber?: Tx["sumber"];
   fotoPath?: string | null;
   status?: Tx["status"];
+  metode?: Metode | null;
   aiRaw?: unknown;
 };
 
@@ -116,6 +138,7 @@ export async function buatTx(t: TxBaru): Promise<Tx> {
         source: t.sumber ?? "teks",
         photo_path: t.fotoPath ?? null,
         status: t.status ?? "tersimpan",
+        payment_method: t.jenis === "transfer" ? null : (t.metode ?? null),
         ai_raw: t.aiRaw ?? null,
       })
       .select(TX_COLS)
@@ -124,11 +147,12 @@ export async function buatTx(t: TxBaru): Promise<Tx> {
   return toTx(row);
 }
 
-export async function ubahTx(id: number, patch: { akunId?: number; kategoriId?: number | null; status?: Tx["status"]; tanggal?: string; jumlah?: number; catatan?: string | null }): Promise<void> {
+export async function ubahTx(id: number, patch: { akunId?: number; kategoriId?: number | null; status?: Tx["status"]; tanggal?: string; jumlah?: number; catatan?: string | null; metode?: Metode | null }): Promise<void> {
   const set: Record<string, unknown> = {};
   if (patch.akunId !== undefined) set.account_id = patch.akunId;
   if (patch.kategoriId !== undefined) set.category_id = patch.kategoriId;
   if (patch.status !== undefined) set.status = patch.status;
+  if (patch.metode !== undefined) set.payment_method = patch.metode;
   if (patch.tanggal !== undefined) set.tx_date = patch.tanggal;
   if (patch.jumlah !== undefined) set.amount_idr = Math.round(patch.jumlah);
   if (patch.catatan !== undefined) set.note = patch.catatan?.trim() ? patch.catatan.trim().slice(0, 120) : null;
@@ -168,6 +192,10 @@ export async function tambahAkun(name: string, kind: Akun["kind"]): Promise<{ ok
   return { ok: true };
 }
 
+export async function aturFungsiAkun(id: number, fungsi: Fungsi): Promise<void> {
+  must(await db().from("fin_accounts").update({ purpose: fungsi }).eq("id", id).select("id"));
+}
+
 export async function nonaktifkanAkun(id: number): Promise<void> {
   must(await db().from("fin_accounts").update({ is_active: false, is_default: false }).eq("id", id).select("id"));
 }
@@ -185,11 +213,11 @@ export async function aturBudget(kategoriId: number, budget: number | null): Pro
 
 // ---------- Goals ----------
 
-type GoalRow = { id: number; name: string; icon: string; target_idr: number; deadline: string | null; priority: number; is_done: boolean };
-const toGoal = (r: GoalRow): Goal => ({ id: r.id, name: r.name, icon: r.icon, targetIdr: Number(r.target_idr), deadline: r.deadline, priority: r.priority, isDone: r.is_done });
+type GoalRow = { id: number; name: string; icon: string; target_idr: number; deadline: string | null; priority: number; is_done: boolean; account_id: number | null };
+const toGoal = (r: GoalRow): Goal => ({ id: r.id, name: r.name, icon: r.icon, targetIdr: Number(r.target_idr), deadline: r.deadline, priority: r.priority, isDone: r.is_done, akunId: r.account_id });
 
 export async function listGoals(): Promise<Goal[]> {
-  const { data, error } = await db().from("fin_goals").select("id,name,icon,target_idr,deadline,priority,is_done").order("is_done").order("priority").order("id");
+  const { data, error } = await db().from("fin_goals").select("id,name,icon,target_idr,deadline,priority,is_done,account_id").order("is_done").order("priority").order("id");
   if (error || !data) return [];
   return (data as GoalRow[]).map(toGoal);
 }
@@ -210,18 +238,19 @@ export async function goalDenganTerkumpul(): Promise<(Goal & GoalHitung)[]> {
   return goals.map((g) => ({ ...g, terkumpul: total.get(g.id) ?? 0 }));
 }
 
-export async function buatGoal(g: { name: string; icon?: string; targetIdr: number; deadline: string | null }): Promise<void> {
+export async function buatGoal(g: { name: string; icon?: string; targetIdr: number; deadline: string | null; akunId?: number | null }): Promise<void> {
   const urut = (await listGoals()).length;
-  must(await db().from("fin_goals").insert({ name: g.name.trim().slice(0, 40), icon: g.icon?.trim().slice(0, 4) || "🎯", target_idr: Math.round(g.targetIdr), deadline: g.deadline, priority: urut }).select("id"));
+  must(await db().from("fin_goals").insert({ name: g.name.trim().slice(0, 40), icon: g.icon?.trim().slice(0, 4) || "🎯", target_idr: Math.round(g.targetIdr), deadline: g.deadline, priority: urut, account_id: g.akunId ?? null }).select("id"));
 }
 
-export async function ubahGoal(id: number, patch: { name?: string; icon?: string; targetIdr?: number; deadline?: string | null; isDone?: boolean }): Promise<void> {
+export async function ubahGoal(id: number, patch: { name?: string; icon?: string; targetIdr?: number; deadline?: string | null; isDone?: boolean; akunId?: number | null }): Promise<void> {
   const set: Record<string, unknown> = {};
   if (patch.name !== undefined) set.name = patch.name.trim().slice(0, 40);
   if (patch.icon !== undefined) set.icon = patch.icon.trim().slice(0, 4) || "🎯";
   if (patch.targetIdr !== undefined) set.target_idr = Math.round(patch.targetIdr);
   if (patch.deadline !== undefined) set.deadline = patch.deadline;
   if (patch.isDone !== undefined) set.is_done = patch.isDone;
+  if (patch.akunId !== undefined) set.account_id = patch.akunId;
   if (Object.keys(set).length === 0) return;
   must(await db().from("fin_goals").update(set).eq("id", id).select("id"));
 }
@@ -250,4 +279,20 @@ export function cariGoal(goals: Goal[], kata: string): Goal | null {
   const aktif = goals.filter((g) => !g.isDone);
   const pakai = aktif.length ? aktif : goals;
   return pakai.find((g) => g.name.toLowerCase() === q) ?? pakai.find((g) => g.name.toLowerCase().includes(q) || q.includes(g.name.toLowerCase())) ?? null;
+}
+
+/** Hapus foto struk dari penyimpanan (dibatalkan sebelum disimpan). Gagal diam-diam. */
+export async function hapusFotoUang(path: string): Promise<void> {
+  if (!/^\d{4}\/\d{2}\/[0-9a-f-]+\.(jpg|png|webp)$/.test(path)) return;
+  await db().storage.from(BUCKET).remove([path]);
+}
+
+/**
+ * Pindah uang antar rekening (transfer). Kalau goalId diisi, jumlah yang sama sekaligus dicatat sebagai
+ * uang yang disisihkan buat goal itu (jadi "pindah ke rekening tabungan" dan "sisihkan buat MacBook" satu langkah).
+ */
+export async function pindahUang(input: { tanggal: string; dari: number; ke: number; jumlah: number; goalId?: number | null; catatan?: string | null }): Promise<Tx> {
+  const tx = await buatTx({ tanggal: input.tanggal, jenis: "transfer", jumlah: input.jumlah, akunId: input.dari, keAkunId: input.ke, catatan: input.catatan, sumber: "web" });
+  if (input.goalId) await tambahSetoran(input.goalId, input.jumlah, input.tanggal, input.catatan ?? "moved to savings");
+  return tx;
 }

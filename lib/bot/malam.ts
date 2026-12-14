@@ -65,7 +65,7 @@ export async function colekanLatihan(ctx: Ctx): Promise<boolean> {
   const { malam } = await ambilKonsistensi(today);
   if (!malam) return false;
   // Pengingat rencana sudah punya ikon sendiri; colekan biasa diberi 💢
-  await ctx.send(malam.startsWith("🌙") ? malam : `💢 ${malam}`, [[{ text: "💪 Open app, start", url: APP_URL }]]);
+  await ctx.send(malam.startsWith("🌙") ? malam : `💢 ${malam}`, [[{ text: "💪 Open app, start", url: `${APP_URL}/gym` }]]);
   return true;
 }
 

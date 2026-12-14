@@ -26,7 +26,7 @@ export default async function PengaturanPage() {
   return (
     <div className="space-y-4">
       <div>
-        <Link href="/" className="text-sm text-slate-400">
+        <Link href="/gym" className="text-sm text-slate-400">
           ← Back
         </Link>
         <h1 className="text-2xl font-semibold">Settings</h1>

@@ -109,3 +109,12 @@ test("akun dari teks struk dan kunci ingatan", () => {
   assert.equal(akunDariTeks("cash", akun), null);
   assert.equal(kunciIngatan("  Warteg   Bu Tini "), "warteg bu tini");
 });
+
+test("cara bayar disebut di kalimat: qris, cash, debit", () => {
+  const a = ok("makan 25rb qris");
+  assert.deepEqual([a.metode, a.catatan, a.kategoriId], ["qris", "makan", 10]);
+  const b = ok("kopi 20rb tunai bca");
+  assert.deepEqual([b.metode, b.akunId, b.catatan], ["cash", 1, "kopi"]);
+  assert.equal(ok("warteg 25rb").metode, null);
+  assert.equal(ok("tf 1jt bca ke ocbc").metode, null);
+});

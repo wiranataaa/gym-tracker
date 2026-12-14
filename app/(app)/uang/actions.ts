@@ -4,15 +4,18 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import {
   aturBudget, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
-  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, type Akun,
+  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturMulai, pindahUang, type Akun,
 } from "@/lib/finance/db.ts";
+import { bacaMetode, FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
 import { bacaRp, fmtRp } from "@/lib/finance/uang.ts";
 import { todayWIB } from "@/lib/time.ts";
 
 type Result = { ok: true; pesan?: string } | { ok: false; error: string };
 
-const refresh = () => revalidatePath("/uang");
+const refresh = () => {
+  for (const p of ["/uang", "/uang/harian", "/uang/goals", "/uang/rekening"]) revalidatePath(p);
+};
 const validId = (n: number) => Number.isInteger(n) && n > 0;
 const tanggalOk = (t: string) => /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t));
 
@@ -26,18 +29,20 @@ export async function catatUangApp(teks: string): Promise<Result> {
   const r = parsePesan(t, { akun, kategori, ingat, today: todayWIB() });
   if (!r.ok) return { ok: false, error: r.alasan };
   if (r.jenis === "tabung") return { ok: false, error: "To set money aside for a goal, use the Goals section below" };
-  await buatTx({ tanggal: r.tanggal, jenis: r.jenis, jumlah: r.jumlah, akunId: r.akunId!, keAkunId: r.keAkunId, kategoriId: r.kategoriId, catatan: r.catatan, sumber: "web" });
+  await buatTx({ tanggal: r.tanggal, jenis: r.jenis, jumlah: r.jumlah, akunId: r.akunId!, keAkunId: r.keAkunId, kategoriId: r.kategoriId, catatan: r.catatan, metode: r.metode, sumber: "web" });
   refresh();
   return { ok: true, pesan: `${fmtRp(r.jumlah)} saved` };
 }
 
-export async function ubahTxApp(id: number, patch: { kategoriId?: number | null; akunId?: number }): Promise<Result> {
+export async function ubahTxApp(id: number, patch: { kategoriId?: number | null; akunId?: number; metode?: string | null }): Promise<Result> {
   await requireOwner();
   if (!validId(id)) return { ok: false, error: "Invalid data" };
   const tx = await getTx(id);
   if (!tx) return { ok: false, error: "That entry no longer exists" };
   if (patch.akunId !== undefined && !validId(patch.akunId)) return { ok: false, error: "Invalid account" };
-  await ubahTx(id, { akunId: patch.akunId, kategoriId: patch.kategoriId });
+  const metode = patch.metode === undefined ? undefined : patch.metode === null || patch.metode === "" ? null : bacaMetode(patch.metode);
+  if (metode === null && patch.metode) return { ok: false, error: "Invalid payment method" };
+  await ubahTx(id, { akunId: patch.akunId, kategoriId: patch.kategoriId, metode });
   if (patch.kategoriId) await ingatKategori(tx.catatan, patch.kategoriId);
   refresh();
   return { ok: true };
@@ -103,7 +108,7 @@ export async function aturBudgetApp(kategoriId: number, teks: string): Promise<R
   return { ok: true };
 }
 
-export async function buatGoalApp(input: { name: string; icon: string; target: string; deadline: string }): Promise<Result> {
+export async function buatGoalApp(input: { name: string; icon: string; target: string; deadline: string; akunId: number | null }): Promise<Result> {
   await requireOwner();
   const name = (input.name ?? "").trim();
   if (!name) return { ok: false, error: "Give the goal a name" };
@@ -111,19 +116,20 @@ export async function buatGoalApp(input: { name: string; icon: string; target: s
   if (target == null) return { ok: false, error: "Type the target like 25.000.000 or 25jt" };
   const deadline = input.deadline ? input.deadline : null;
   if (deadline && !tanggalOk(deadline)) return { ok: false, error: "Invalid deadline" };
-  await buatGoal({ name, icon: input.icon, targetIdr: target, deadline });
+  if (input.akunId != null && !validId(input.akunId)) return { ok: false, error: "Invalid account" };
+  await buatGoal({ name, icon: input.icon, targetIdr: target, deadline, akunId: input.akunId });
   refresh();
   return { ok: true };
 }
 
-export async function ubahGoalApp(id: number, input: { name: string; icon: string; target: string; deadline: string; isDone: boolean }): Promise<Result> {
+export async function ubahGoalApp(id: number, input: { name: string; icon: string; target: string; deadline: string; isDone: boolean; akunId: number | null }): Promise<Result> {
   await requireOwner();
   if (!validId(id)) return { ok: false, error: "Invalid goal" };
   const name = (input.name ?? "").trim();
   const target = bacaRp(input.target ?? "");
   if (!name || target == null) return { ok: false, error: "Check the name and target" };
   if (input.deadline && !tanggalOk(input.deadline)) return { ok: false, error: "Invalid deadline" };
-  await ubahGoal(id, { name, icon: input.icon, targetIdr: target, deadline: input.deadline || null, isDone: input.isDone });
+  await ubahGoal(id, { name, icon: input.icon, targetIdr: target, deadline: input.deadline || null, isDone: input.isDone, akunId: input.akunId != null && validId(input.akunId) ? input.akunId : null });
   refresh();
   return { ok: true };
 }
@@ -150,6 +156,37 @@ export async function hapusSetoranApp(id: number): Promise<Result> {
   await requireOwner();
   if (!validId(id)) return { ok: false, error: "Invalid entry" };
   await hapusSetoran(id);
+  refresh();
+  return { ok: true };
+}
+
+export async function aturFungsiApp(id: number, fungsi: string): Promise<Result> {
+  await requireOwner();
+  if (!validId(id) || !(FUNGSI as readonly string[]).includes(fungsi)) return { ok: false, error: "Invalid data" };
+  await aturFungsiAkun(id, fungsi as Fungsi);
+  refresh();
+  return { ok: true };
+}
+
+/** Pindah uang antar rekening; kalau goalId diisi, sekalian dicatat sebagai uang yang disisihkan buat goal itu. */
+export async function pindahUangApp(input: { dari: number; ke: number; jumlah: string; goalId: number | null }): Promise<Result> {
+  await requireOwner();
+  if (!validId(input.dari) || !validId(input.ke)) return { ok: false, error: "Pick both accounts" };
+  if (input.dari === input.ke) return { ok: false, error: "From and to are the same account" };
+  const n = bacaRp(input.jumlah ?? "");
+  if (n == null) return { ok: false, error: "Type an amount like 1.000.000 or 1jt" };
+  if (input.goalId != null && !validId(input.goalId)) return { ok: false, error: "Invalid goal" };
+  const akun = await listAkun();
+  if (!akun.some((a) => a.id === input.dari) || !akun.some((a) => a.id === input.ke)) return { ok: false, error: "Account not found" };
+  await pindahUang({ tanggal: todayWIB(), dari: input.dari, ke: input.ke, jumlah: n, goalId: input.goalId });
+  refresh();
+  return { ok: true, pesan: `Moved ${fmtRp(n)}${input.goalId ? " and set it aside for the goal" : ""}` };
+}
+
+export async function aturMulaiApp(tanggal: string): Promise<Result> {
+  await requireOwner();
+  if (tanggal && !tanggalOk(tanggal)) return { ok: false, error: "Invalid date" };
+  await aturMulai(tanggal || null);
   refresh();
   return { ok: true };
 }

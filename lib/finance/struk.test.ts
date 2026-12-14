@@ -1,0 +1,43 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import type { StrukData } from "../ai/struk.ts";
+import type { AkunRef, KatRef } from "./parse.ts";
+import { siapkanDariStruk } from "./struk.ts";
+
+const akun: AkunRef[] = [
+  { id: 1, name: "BCA", kind: "bank", aliases: ["bca"], isDefault: true },
+  { id: 2, name: "OCBC", kind: "bank", aliases: ["ocbc"], isDefault: false },
+  { id: 5, name: "GoPay Later", kind: "paylater", aliases: ["gopay later", "gopay"], isDefault: false },
+];
+const kategori: KatRef[] = [
+  { id: 10, name: "Food", kind: "expense", keywords: ["kopi", "makan"] },
+  { id: 14, name: "Groceries", kind: "expense", keywords: ["indomaret"] },
+];
+const dasar: StrukData = { ada_transaksi: true, jumlah_rp: 87500, toko: "Indomaret", tanggal: "2026-12-12", kategori: "Groceries", metode: "QRIS", catatan: "groceries Indomaret", keyakinan: "tinggi" };
+const o = { akun, kategori, ingat: new Map<string, number>(), today: "2026-12-14" };
+
+test("struk biasa: kategori dari AI, rekening utama, QRIS jadi cara bayar", () => {
+  const r = siapkanDariStruk(dasar, o)!;
+  assert.deepEqual([r.jumlah, r.kategoriId, r.akunId, r.metode, r.tanggal, r.akunDikenali], [87500, 14, 1, "qris", "2026-12-12", false]);
+});
+
+test("rekening dikenali dari tulisan di struk atau caption", () => {
+  assert.equal(siapkanDariStruk({ ...dasar, metode: "GoPay Later" }, o)!.akunId, 5);
+  assert.equal(siapkanDariStruk(dasar, { ...o, caption: "struk ocbc" })!.akunId, 2);
+});
+
+test("kategori yang pernah dikoreksi menang atas tebakan AI", () => {
+  const r = siapkanDariStruk(dasar, { ...o, ingat: new Map([["groceries indomaret", 10]]) })!;
+  assert.equal(r.kategoriId, 10);
+});
+
+test("tanggal aneh atau di masa depan diganti hari ini", () => {
+  assert.equal(siapkanDariStruk({ ...dasar, tanggal: "2027-02-01" }, o)!.tanggal, "2026-12-14");
+  assert.equal(siapkanDariStruk({ ...dasar, tanggal: "2026-01-01" }, o)!.tanggal, "2026-12-14");
+  assert.equal(siapkanDariStruk({ ...dasar, tanggal: "" }, o)!.tanggal, "2026-12-14");
+});
+
+test("bukan struk atau jumlah nol ditolak", () => {
+  assert.equal(siapkanDariStruk({ ...dasar, ada_transaksi: false }, o), null);
+  assert.equal(siapkanDariStruk({ ...dasar, jumlah_rp: 0 }, o), null);
+});

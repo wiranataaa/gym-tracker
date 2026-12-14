@@ -23,7 +23,7 @@ export async function mulaiDeloadApp(): Promise<Result> {
   } catch {
     return { ok: false, error: "Failed. Database migration 008 may not have been run." };
   }
-  for (const path of ["/", "/pengaturan"]) revalidatePath(path);
+  for (const path of ["/gym", "/pengaturan"]) revalidatePath(path);
   return { ok: true };
 }
 
@@ -34,7 +34,7 @@ export async function akhiriDeloadApp(): Promise<Result> {
   } catch {
     return { ok: false, error: "Failed. Database migration 008 may not have been run." };
   }
-  for (const path of ["/", "/pengaturan"]) revalidatePath(path);
+  for (const path of ["/gym", "/pengaturan"]) revalidatePath(path);
   return { ok: true };
 }
 
@@ -58,7 +58,7 @@ export async function simpanPengaturan(p: Pengaturan): Promise<Result> {
     targetWeightKg: Math.round(p.targetWeightKg * 10) / 10,
     stretchTargetKg: Math.round(p.stretchTargetKg * 10) / 10,
   });
-  for (const path of ["/", "/nutrisi", "/badan", "/pengaturan"]) revalidatePath(path);
+  for (const path of ["/gym", "/nutrisi", "/badan", "/pengaturan"]) revalidatePath(path);
   if (!faseOk) return { ok: false, error: "Saved, except the goal phase: run database update 015 in Supabase first." };
   return { ok: true };
 }
@@ -68,6 +68,6 @@ export async function gantiProgramApp(pdeId: number, keId: number): Promise<{ ok
   await requireOwner();
   if (![pdeId, keId].every((n) => Number.isInteger(n) && n > 0)) return { ok: false, error: "Invalid data" };
   const r = await gantiDiProgram(pdeId, keId);
-  if (r.ok) for (const path of ["/", "/pengaturan"]) revalidatePath(path);
+  if (r.ok) for (const path of ["/gym", "/pengaturan"]) revalidatePath(path);
   return r;
 }

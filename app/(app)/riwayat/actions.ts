@@ -10,7 +10,7 @@ type Result = { ok: true } | { ok: false; error: string };
 function refresh() {
   revalidatePath("/riwayat");
   revalidatePath("/progres");
-  revalidatePath("/");
+  revalidatePath("/gym");
 }
 
 export async function ubahSet(input: { setId: number; weightKg: number; reps: number; rpe: number | null }): Promise<Result> {

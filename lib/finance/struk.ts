@@ -1,7 +1,8 @@
 import type { StrukData } from "../ai/struk.ts";
 import { addDays } from "../time.ts";
 import { metodeDariTeks, type Metode } from "./metode.ts";
-import { akunDariTeks, kunciIngatan, parsePesan, type AkunRef, type KatRef } from "./parse.ts";
+import { akunDariTeks, kunciIngatan, parsePesan, tebakKategori, type AkunRef, type KatRef } from "./parse.ts";
+import type { ItemStruk } from "./split.ts";
 
 // Ubah hasil baca struk (AI cuma membaca) jadi isian transaksi yang siap dicek Nata.
 // Pemilihan kategori, rekening, tanggal, dan cara bayar dilakukan kode di sini, bukan AI.
@@ -9,6 +10,9 @@ import { akunDariTeks, kunciIngatan, parsePesan, type AkunRef, type KatRef } fro
 export type IsianStruk = {
   jumlah: number;
   catatan: string;
+  toko: string;
+  /** barang yang terbaca di struk, masing-masing sudah dikasih pos tebakan (kosong kalau bukan struk berisi daftar barang) */
+  item: ItemStruk[];
   tanggal: string;
   kategoriId: number | null;
   akunId: number;
@@ -35,10 +39,18 @@ export function siapkanDariStruk(
   const akun = dikenali ?? utama;
   if (!akun) return null;
 
+  const poinAi = (nama: string) => o.kategori.find((c) => c.kind === "expense" && c.name.toLowerCase() === nama.trim().toLowerCase())?.id ?? null;
+  const item: ItemStruk[] = (d.item ?? [])
+    .map((i) => ({ nama: i.nama.trim().slice(0, 40), harga: Math.round(i.harga_rp), ai: i.kategori }))
+    .filter((i) => i.nama && i.harga > 0)
+    .map((i) => ({ nama: i.nama, harga: i.harga, kategoriId: o.ingat.get(kunciIngatan(i.nama)) ?? tebakKategori(i.nama, "expense", o.kategori, o.ingat) ?? poinAi(i.ai) ?? kategoriId }));
+
   const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(d.tanggal) && d.tanggal <= o.today && d.tanggal >= addDays(o.today, -60) ? d.tanggal : o.today;
   return {
     jumlah: Math.round(d.jumlah_rp),
     catatan,
+    toko: (d.toko || "").trim(),
+    item,
     tanggal,
     kategoriId,
     akunId: akun.id,

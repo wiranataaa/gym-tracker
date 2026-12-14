@@ -118,3 +118,21 @@ test("cara bayar disebut di kalimat: qris, cash, debit", () => {
   assert.equal(ok("warteg 25rb").metode, null);
   assert.equal(ok("tf 1jt bca ke ocbc").metode, null);
 });
+
+test("cash: tanpa akun disebut diambil dari dompet cash, dengan cara bayar cash", () => {
+  const dompet = { id: 9, name: "Cash", kind: "cash" as const, aliases: ["cash", "tunai", "dompet"], isDefault: false };
+  const akun2 = [...akun, dompet];
+  const a = parsePesan("gorengan 5rb cash", { akun: akun2, kategori, today: "2026-12-14" });
+  assert.ok(a.ok && a.jenis === "expense");
+  if (a.ok) assert.deepEqual([a.akunId, a.metode, a.akunDitebak], [9, "cash", false]);
+  const b = parsePesan("parkir 3rb tunai", { akun: akun2, kategori, today: "2026-12-14" });
+  assert.ok(b.ok);
+  if (b.ok) assert.deepEqual([b.akunId, b.metode], [9, "cash"]);
+  // akun lain disebut jelas tetap menang
+  const c = parsePesan("parkir 3rb bca", { akun: akun2, kategori, today: "2026-12-14" });
+  if (c.ok) assert.equal(c.akunId, 1);
+  // tanpa dompet cash: perilaku lama (akun utama + cara bayar cash)
+  const d = parsePesan("gorengan 5rb cash", { akun, kategori, today: "2026-12-14" });
+  assert.ok(d.ok);
+  if (d.ok) assert.deepEqual([d.akunId, d.metode], [1, "cash"]);
+});

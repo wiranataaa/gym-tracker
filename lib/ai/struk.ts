@@ -18,6 +18,15 @@ export const Struk = z.object({
   kategori: z.string().describe("Best matching category name. Must be exactly one of the allowed names, or empty"),
   metode: z.string().describe("Payment method exactly as printed, keeping the bank or wallet name together with the channel (e.g. \"BCA QRIS\", \"GoPay Later\", \"Cash\", \"Debit BCA\"). Empty if not visible"),
   catatan: z.string().describe("Very short note of what was bought, max 6 words, e.g. 'groceries Indomaret'. Empty if unclear"),
+  item: z
+    .array(
+      z.object({
+        nama: z.string().describe("Item name as printed, shortened to at most 30 characters"),
+        harga_rp: z.number().describe("Line total of this item in whole rupiah (price x quantity, after any discount printed on that same line), as printed"),
+        kategori: z.string().describe("Best matching category for THIS item. Must be exactly one of the allowed names, or empty"),
+      }),
+    )
+    .describe("Every purchased item line on an itemized receipt. Empty array for QRIS screens, transfer proofs, and anything without item lines. At most 40 items."),
   keyakinan: z.enum(["rendah", "sedang", "tinggi"]).describe("confidence in the TOTAL amount: rendah = low, sedang = medium, tinggi = high"),
 });
 
@@ -34,6 +43,7 @@ Rules:
 - Indonesian number format uses dots for thousands: "Rp 25.000" is 25000, not 25. Read digits carefully.
 - For QRIS/e-wallet/m-banking screens, the paid amount is the transaction amount, not the balance.
 - If several totals conflict or the photo is blurry, set confidence to rendah and use the most likely total (0 if truly unreadable).
+- Items: list each purchased item line with its own line total. Do NOT list tax (PPN/PB1), service charge, delivery or admin fees, discounts, subtotal, total, payment, or change as items. If there are more than 40 lines, merge the smallest ones into one item named "other items". Classify each item by what it is (for example soap or detergent is a home supply, fruit or snacks for a movie night is fun money), following the category hints.
 - Category must be exactly one of these names (the text after the dash only explains it; never include it in your answer): ${kategori.map((c) => (c.hint ? `${c.name} - ${c.hint}` : c.name)).join("; ")}. Leave empty if none fits.
 - Write short text, in English (merchant names stay as printed).`;
 
@@ -45,7 +55,7 @@ export async function bacaStruk(base64: string, mediaType: ImageType, kategori: 
   try {
     const response = await client().messages.parse({
       model: MODEL,
-      max_tokens: 1500,
+      max_tokens: 3500,
       system: system(kategori),
       output_config: { effort: "low", format: zodOutputFormat(Struk) },
       messages: [

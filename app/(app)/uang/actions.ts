@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import {
   aturBudgetBulan, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
-  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturMulai, pindahUang, type Akun,
+  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
 } from "@/lib/finance/db.ts";
 import { bacaMetode, FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
@@ -44,7 +44,13 @@ export async function ubahTxApp(id: number, patch: { kategoriId?: number | null;
   if (patch.akunId !== undefined && !validId(patch.akunId)) return { ok: false, error: "Invalid account" };
   const metode = patch.metode === undefined ? undefined : patch.metode === null || patch.metode === "" ? null : bacaMetode(patch.metode);
   if (metode === null && patch.metode) return { ok: false, error: "Invalid payment method" };
-  await ubahTx(id, { akunId: patch.akunId, kategoriId: patch.kategoriId, metode });
+  // Bayar cash = uangnya keluar dari dompet cash (kalau ada dan akunnya nggak dipilih sendiri)
+  let akunId = patch.akunId;
+  if (metode === "cash" && akunId === undefined && tx.jenis !== "transfer") {
+    const dompet = (await listAkun()).find((a) => a.kind === "cash");
+    if (dompet && tx.akunId !== dompet.id) akunId = dompet.id;
+  }
+  await ubahTx(id, { akunId, kategoriId: patch.kategoriId, metode });
   if (patch.kategoriId) await ingatKategori(tx.catatan, patch.kategoriId);
   refresh();
   return { ok: true };
@@ -205,6 +211,48 @@ export async function aturMulaiApp(tanggal: string): Promise<Result> {
   await requireOwner();
   if (tanggal && !tanggalOk(tanggal)) return { ok: false, error: "Invalid date" };
   await aturMulai(tanggal || null);
+  refresh();
+  return { ok: true };
+}
+
+export type TipePos = "fleksibel" | "tetap" | "mingguan";
+
+/** Pos pengeluaran baru (mis. Self grooming) dengan kata kunci penebak dan, kalau diisi, budget bulan ini. */
+export async function tambahPosApp(input: { name: string; icon: string; keywords: string; tipe: TipePos; budget: string; bulan: string }): Promise<Result> {
+  await requireOwner();
+  if (!["fleksibel", "tetap", "mingguan"].includes(input.tipe)) return { ok: false, error: "Invalid type" };
+  const kata = (input.keywords ?? "").split(/[,\n]/).map((k) => k.trim()).filter(Boolean);
+  const t = (input.budget ?? "").trim();
+  const n = t === "" || t === "0" ? null : bacaRp(t);
+  if (t !== "" && t !== "0" && n == null) return { ok: false, error: "Type the budget like 500.000 or 500rb" };
+  const maks = geserBulan(todayWIB().slice(0, 7), 1);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(input.bulan) || input.bulan > maks) return { ok: false, error: "Invalid month" };
+  const r = await tambahKategori({ name: input.name ?? "", icon: input.icon ?? "", keywords: kata, tetap: input.tipe === "tetap", mingguan: input.tipe === "mingguan" });
+  if (!r.ok) return r;
+  if (n != null) await aturBudgetBulan(input.bulan, r.id, n);
+  refresh();
+  return { ok: true, pesan: "Category added" };
+}
+
+export async function sembunyikanPosApp(id: number): Promise<Result> {
+  await requireOwner();
+  if (!validId(id)) return { ok: false, error: "Invalid category" };
+  const r = await sembunyikanKategori(id);
+  if (!r.ok) return r;
+  refresh();
+  return { ok: true };
+}
+
+/** Stok cash yang mau dipegang tiap bulan (kosong = nggak diatur). */
+export async function aturKasFloatApp(teks: string): Promise<Result> {
+  await requireOwner();
+  const t = (teks ?? "").trim();
+  if (t === "" || t === "0") await aturKasFloat(null);
+  else {
+    const n = bacaRp(t);
+    if (n == null) return { ok: false, error: "Type an amount like 300.000 or 300rb" };
+    await aturKasFloat(n);
+  }
   refresh();
   return { ok: true };
 }

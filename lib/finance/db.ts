@@ -234,6 +234,46 @@ export async function aturBudgetBulan(bulan: string, kategoriId: number, jumlah:
   must(await db().from("fin_budgets").upsert({ month: bulan, category_id: kategoriId, amount_idr: Math.max(0, Math.round(jumlah ?? 0)), updated_at: new Date().toISOString() }).select("month"));
 }
 
+// ---------- Pos (kategori) buatan sendiri ----------
+
+/** Pos pengeluaran baru, mis. "Self grooming" dengan kata kunci "haircut, pomade, barber". */
+export async function tambahKategori(i: { name: string; icon?: string; keywords: string[]; tetap: boolean; mingguan: boolean }): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
+  const nama = i.name.trim().slice(0, 30);
+  if (!nama) return { ok: false, error: "Give the category a name" };
+  const kata = [...new Set([...i.keywords, nama].map((k) => k.toLowerCase().replace(/\s+/g, " ").trim()).filter((k) => k.length >= 2 && k.length <= 30))].slice(0, 30);
+  const semua = await listKategori(true);
+  const urut = Math.max(0, ...semua.filter((c) => c.kind === "expense").map((c) => c.sort)) + 1;
+  const { data, error } = await db()
+    .from("fin_categories")
+    .insert({ name: nama, kind: "expense", icon: i.icon?.trim().slice(0, 4) || "📌", keywords: kata, is_fixed: i.tetap, is_weekly: i.mingguan && !i.tetap, hint: kata.slice(0, 8).join(", "), sort: urut })
+    .select("id")
+    .single();
+  if (error) return { ok: false, error: error.code === "23505" ? "A category with that name already exists" : "Couldn’t add the category" };
+  return { ok: true, id: (data as { id: number }).id };
+}
+
+/** Sembunyikan pos yang belum pernah dipakai (yang sudah punya transaksi dibiarkan supaya riwayat tetap rapi). */
+export async function sembunyikanKategori(id: number): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { count } = await db().from("fin_transactions").select("id", { count: "exact", head: true }).eq("category_id", id);
+  if ((count ?? 0) > 0) return { ok: false, error: "This category already has entries, so it can’t be hidden" };
+  must(await db().from("fin_categories").update({ is_active: false }).eq("id", id).select("id"));
+  return { ok: true };
+}
+
+// ---------- Stok cash ----------
+
+/** Target uang cash yang dipegang tiap bulan (null = belum diatur / SQL 019 belum dijalankan). */
+export async function ambilKasFloat(): Promise<number | null> {
+  const { data, error } = await db().from("fin_settings").select("cash_float_idr").eq("id", 1).maybeSingle();
+  if (error || !data) return null;
+  const v = (data as { cash_float_idr: number | null }).cash_float_idr;
+  return v == null ? null : Number(v);
+}
+
+export async function aturKasFloat(jumlah: number | null): Promise<void> {
+  must(await db().from("fin_settings").upsert({ id: 1, cash_float_idr: jumlah == null ? null : Math.round(jumlah), updated_at: new Date().toISOString() }).select("id"));
+}
+
 // ---------- Ringkasan AI ----------
 
 export type RingkasanUang = { kind: "week" | "month"; period: string; teks: string; aiWritten: boolean; dibuat: string };

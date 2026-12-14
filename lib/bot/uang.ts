@@ -1,11 +1,12 @@
 import { bacaStruk, type ImageType } from "../ai/struk.ts";
-import { ambilMulai, buatTx, cariGoal, statusKeuangan, getTx, hapusTx, ingatanKategori, ingatKategori, aturBudgetBulan, budgetSiap, aturSaldo, semuaTx, tambahSetoran, ubahTx, type Tx } from "../finance/db.ts";
+import { ambilKasFloat, ambilMulai, buatTx, listAkun, cariGoal, statusKeuangan, getTx, hapusTx, ingatanKategori, ingatKategori, aturBudgetBulan, budgetSiap, aturSaldo, semuaTx, tambahSetoran, ubahTx, type Tx } from "../finance/db.ts";
 import { ambilKeadaan, type Keadaan } from "../finance/keadaan.ts";
 import { buatRingkasanUang } from "../ai/ringkasUang.ts";
 import { awalMinggu, type PosBudget } from "../finance/budget.ts";
 import { bulanDari, geserBulan, progresGoal } from "../finance/hitung.ts";
 import { IKON_FUNGSI, IKON_METODE, LABEL_FUNGSI, LABEL_METODE, METODE, bacaMetode } from "../finance/metode.ts";
 import { akunDariTeks, parsePesan } from "../finance/parse.ts";
+import { alokasiStruk, catatanGrup } from "../finance/split.ts";
 import { siapkanDariStruk } from "../finance/struk.ts";
 import { adaUang, cariUang, fmtRp, fmtRpRingkas } from "../finance/uang.ts";
 import { uploadPhoto } from "../nutrition/db.ts";
@@ -202,14 +203,100 @@ export async function handleStruk(ctx: Ctx, fileId: string, caption?: string): P
   const isian = siapkanDariStruk(d, { akun: k.akun, kategori: k.kategori, ingat, today, caption });
   if (!isian) return void (await ctx.send("I couldn’t read the total. Type it instead, like: indomaret 87rb"));
 
+  const aman = d.keyakinan === "tinggi" ? "" : `\n⚠️ ${d.keyakinan === "rendah" ? "Low" : "Medium"} confidence on the total. Check the amount before saving.`;
+  const metode = !isian.akunDikenali ? `\nPaid from: I picked ${namaAkun(isian.akunId, k)}${isian.metodeTeks ? ` (the receipt says "${isian.metodeTeks}")` : ""}. Tap 🏦 Account if that’s wrong.` : "";
+
+  // Struk campur (mis. sabun + camilan): pisah per pos. Kode yang membagi total, pajak ikut dibagi sebanding.
+  const split = isian.item.length > 0 ? alokasiStruk(isian.item, isian.jumlah) : null;
+  if (split && split.grup.length >= 2) {
+    const ids: number[] = [];
+    for (const g of split.grup) {
+      const t = await buatTx({
+        tanggal: isian.tanggal, jenis: "expense", jumlah: g.jumlah, akunId: isian.akunId, kategoriId: g.kategoriId, catatan: catatanGrup(isian.toko, g),
+        metode: isian.metode, sumber: "foto", fotoPath: path, status: "draft", aiRaw: d,
+      });
+      ids.push(t.id);
+    }
+    const { text, keyboard } = await tampilSplit(ids, today);
+    const extra = split.selisih !== 0 ? `\nTax, service, or discounts (${fmtRp(Math.abs(split.selisih))}${split.selisih < 0 ? " off" : ""}) are shared in proportion, so the parts add up to what you paid.` : "";
+    const tak = split.wajar ? "" : "\n⚠️ The item prices don’t add up to the total. Some lines may be missing, so check it.";
+    return void (await ctx.send(text + extra + tak + metode + aman, keyboard));
+  }
+
+  // Satu pos saja: pakai pos barang-barangnya (lebih tepat dari tebakan keseluruhan)
+  const kategoriId = split && split.grup.length === 1 && split.grup[0].kategoriId != null ? split.grup[0].kategoriId : isian.kategoriId;
   const tx = await buatTx({
-    tanggal: isian.tanggal, jenis: "expense", jumlah: isian.jumlah, akunId: isian.akunId, kategoriId: isian.kategoriId, catatan: isian.catatan,
+    tanggal: isian.tanggal, jenis: "expense", jumlah: isian.jumlah, akunId: isian.akunId, kategoriId, catatan: isian.catatan,
     metode: isian.metode, sumber: "foto", fotoPath: path, status: "draft", aiRaw: d,
   });
   const { text, keyboard } = await tampilTx(tx, today, "Receipt:");
-  const aman = d.keyakinan === "tinggi" ? "" : `\n⚠️ ${d.keyakinan === "rendah" ? "Low" : "Medium"} confidence on the total. Check the amount before saving.`;
-  const metode = !isian.akunDikenali ? `\nPaid from: I picked ${namaAkun(isian.akunId, k)}${isian.metodeTeks ? ` (the receipt says "${isian.metodeTeks}")` : ""}. Tap 🏦 Account if that’s wrong.` : "";
   await ctx.send(text + metode + aman, keyboard);
+}
+
+/** Ringkasan satu struk yang dipisah jadi beberapa draft (dibangun dari drafnya, jadi selalu sesuai isi database). */
+async function tampilSplit(ids: number[], today: string): Promise<{ text: string; keyboard: Keyboard }> {
+  const txs = (await Promise.all(ids.map((id) => getTx(id)))).filter((t): t is Tx => t != null);
+  const k = await ambilKeadaan(today);
+  const total = txs.reduce((a, t) => a + t.jumlah, 0);
+  const t0 = txs[0];
+  const lines = [`🧾 Receipt split into ${txs.length} entries · ${fmtRp(total)}`];
+  if (t0) lines.push(`${namaAkun(t0.akunId, k)}${t0.metode ? ` via ${LABEL_METODE[t0.metode]}` : ""} · ${tglLabel(t0.tanggal, today)}`);
+  for (const t of txs) lines.push(`• ${namaKategori(t.kategoriId, k)} ${fmtRp(t.jumlah)}${t.catatan?.includes(": ") ? ` (${t.catatan.split(": ").slice(1).join(": ")})` : ""}`);
+  const j = ids.join(",");
+  return {
+    text: lines.join("\n"),
+    keyboard: [[{ text: "✅ Save all", data: `fn:sa:${j}` }], [{ text: "🏦 Account", data: `fn:aa:${j}` }, { text: "1️⃣ One entry", data: `fn:mg:${j}` }, { text: "🗑️ Discard", data: `fn:da:${j}` }]],
+  };
+}
+
+const bacaIds = (teks: string | undefined): number[] => (teks ?? "").split(",").map(Number).filter((n) => Number.isInteger(n) && n > 0).slice(0, 8);
+
+async function callbackSplit(ctx: Ctx, aksi: string, p: string[], today: string): Promise<void> {
+  const ubah = async (teks: string, keyboard?: Keyboard) => (ctx.edit ? ctx.edit(teks, keyboard) : ctx.send(teks, keyboard));
+  const ids = bacaIds(aksi === "ab" ? p[3] : p[2]);
+  const txs = (await Promise.all(ids.map((id) => getTx(id)))).filter((t): t is Tx => t != null);
+  if (txs.length === 0) return void (await ubah("Those entries no longer exist (maybe already saved or deleted)."));
+  const idsAda = txs.map((t) => t.id);
+
+  if (aksi === "sa") {
+    for (const t of txs) if (t.status === "draft") await ubahTx(t.id, { status: "tersimpan" });
+    const k = await ambilKeadaan(today, bulanDari(txs[0].tanggal));
+    const lines = [`✅ Saved ${txs.length} entries · ${fmtRp(txs.reduce((a, t) => a + t.jumlah, 0))}`];
+    for (const t of txs) lines.push(`• ${namaKategori(t.kategoriId, k)} ${fmtRp(t.jumlah)}`);
+    const dilaporkan = new Set<number>();
+    for (const t of txs) {
+      const pos = t.kategoriId == null ? null : k.pos.find((x) => x.kategoriId === t.kategoriId);
+      if (pos && !dilaporkan.has(pos.kategoriId)) {
+        dilaporkan.add(pos.kategoriId);
+        lines.push(...teksPos(pos));
+      }
+    }
+    return void (await ubah(lines.join("\n")));
+  }
+  if (aksi === "da") {
+    for (const t of txs) if (t.status === "draft") await hapusTx(t.id);
+    return void (await ubah("🗑️ Discarded the receipt."));
+  }
+  if (aksi === "mg") {
+    const [pertama, ...lain] = txs;
+    for (const t of lain) await hapusTx(t.id);
+    const jumlah = txs.reduce((a, t) => a + t.jumlah, 0);
+    const catatan = pertama.catatan?.includes(": ") ? pertama.catatan.split(": ")[0] : pertama.catatan;
+    await ubahTx(pertama.id, { jumlah, catatan });
+    return void (await kirimTx(ctx, (await getTx(pertama.id))!, today, "Receipt:", true));
+  }
+  if (aksi === "aa") {
+    const akun = await listAkun();
+    const rows: Keyboard = akun.map((a) => [{ text: `${a.kind === "paylater" ? "💳" : a.kind === "cash" ? "👛" : "🏦"} ${a.name}`, data: `fn:ab:${a.id}:${idsAda.join(",")}` }]);
+    rows.push([{ text: "← Back", data: `fn:vs:${idsAda.join(",")}` }]);
+    return void (await ubah("Which account did you pay from?", rows));
+  }
+  if (aksi === "ab") {
+    const akunId = Number(p[2]);
+    for (const t of txs) await ubahTx(t.id, { akunId });
+  }
+  const { text, keyboard } = await tampilSplit(idsAda, today);
+  await ubah(text, keyboard);
 }
 
 // ---------- Ringkasan, saldo, goals, budget ----------
@@ -312,6 +399,21 @@ export async function perintahBudget(ctx: Ctx, arg: string): Promise<void> {
   await ctx.send(`✅ ${kat.icon} ${kat.name} budget: ${fmtRp(uang.idr)} per month, from this month on.`);
 }
 
+/** Uang cash di dompet dan stok bulanan. */
+export async function perintahKas(ctx: Ctx): Promise<void> {
+  if (!(await siap(ctx))) return;
+  const today = ctx.today ?? todayWIB();
+  const k = await ambilKeadaan(today);
+  const dompet = k.saldo.find((s) => s.kind === "cash");
+  if (!dompet) return void (await ctx.send("No cash wallet yet. Add one in the app: Money → Accounts (type Cash)."));
+  const float = k.kasFloat ?? (await ambilKasFloat());
+  const lines = [`👛 Cash in hand: ${fmtRp(dompet.saldo)}`];
+  if (float) lines.push(dompet.saldo >= float ? `Monthly stock ${fmtRp(float)}: topped up ✅` : `Monthly stock ${fmtRp(float)}: top up ${fmtRp(float - dompet.saldo)} to be full`);
+  else lines.push("Set a monthly cash stock in the app: Money → Accounts.");
+  lines.push("", "Withdraw: tf 300rb bca ke cash · Spend: gorengan 5rb cash");
+  await ctx.send(lines.join("\n"));
+}
+
 /** Ringkasan AI Money: /moneysummary [week|month|last week|last month]. */
 export async function perintahRingkasan(ctx: Ctx, arg: string): Promise<void> {
   if (!(await siap(ctx))) return;
@@ -349,6 +451,10 @@ export async function callbackUang(ctx: Ctx, data: string): Promise<boolean> {
 
   if (aksi === "goals") {
     await perintahGoals(ctx);
+    return true;
+  }
+  if (["sa", "da", "mg", "aa", "ab", "vs"].includes(aksi)) {
+    await callbackSplit(ctx, aksi, p, today);
     return true;
   }
   if (aksi === "bud") {
@@ -405,6 +511,10 @@ export async function callbackUang(ctx: Ctx, data: string): Promise<boolean> {
   } else if (aksi === "n") {
     const m = bacaMetode(p[3]);
     if (m) await ubahTx(id, { metode: m });
+    if (m === "cash" && tx.jenis !== "transfer") {
+      const dompet = (await listAkun()).find((a) => a.kind === "cash");
+      if (dompet && tx.akunId !== dompet.id) await ubahTx(id, { akunId: dompet.id });
+    }
     await kirimTx(ctx, (await getTx(id))!, today, undefined, true);
   } else if (aksi === "b") {
     await ubahTx(id, { akunId: Number(p[3]) });

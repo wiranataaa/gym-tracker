@@ -41,8 +41,8 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
   const pilih = (arr: { id: number; icon?: string; name: string }[]) => arr.map((c) => ({ id: c.id, label: `${c.icon ?? ""} ${c.name}`.trim() }));
   const katPilihan = { expense: pilih(k.kategori.filter((c) => c.kind === "expense")), income: pilih(k.kategori.filter((c) => c.kind === "income")) };
   const akunPilihan = {
-    semua: k.akun.map((a) => ({ id: a.id, label: `${a.kind === "paylater" ? "💳" : "🏦"} ${a.name}` })),
-    bank: k.akun.filter((a) => a.kind !== "paylater").map((a) => ({ id: a.id, label: `🏦 ${a.name}` })),
+    semua: k.akun.map((a) => ({ id: a.id, label: `${a.kind === "paylater" ? "💳" : a.kind === "cash" ? "👛" : "🏦"} ${a.name}` })),
+    bank: k.akun.filter((a) => a.kind !== "paylater").map((a) => ({ id: a.id, label: `${a.kind === "cash" ? "👛" : "🏦"} ${a.name}` })),
   };
 
   const hariIni = k.txs.filter((t) => t.tanggal === today && t.jenis === "expense").reduce((a, t) => a + t.jumlah, 0);
@@ -58,7 +58,7 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
         <>
           <p className="px-1 text-sm text-slate-400">Spent today: <b className="text-slate-100">{fmtRp(hariIni)}</b></p>
           <FotoStruk
-            akun={k.akun.map((a) => ({ id: a.id, nama: a.name, paylater: a.kind === "paylater" }))}
+            akun={k.akun.map((a) => ({ id: a.id, nama: a.name, paylater: a.kind === "paylater", kas: a.kind === "cash" }))}
             kategori={katPilihan.expense}
             hariIni={today}
           />

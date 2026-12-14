@@ -7,6 +7,7 @@ import { todayWIB } from "@/lib/time.ts";
 import { catatanSetup } from "../CatatanSetup.tsx";
 import { KartuPos, type KartuPosData } from "../KartuPos.tsx";
 import { NavBulan } from "../NavBulan.tsx";
+import { TambahPos } from "../TambahPos.tsx";
 import { labelBulan, pilihBulan } from "../util.ts";
 
 export default async function BudgetPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
@@ -85,6 +86,8 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
           ))}
         </div>
       )}
+
+      <TambahPos bulan={bulan} />
 
       <p className="px-1 text-xs text-slate-500">Fixed items (family support, rent) show “to pay” until you log them. Entertainment also gets a weekly allowance (monthly budget ÷ weeks in the month). Spending on a paylater counts the day you buy.</p>
     </div>

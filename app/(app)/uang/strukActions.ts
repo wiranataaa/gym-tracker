@@ -5,6 +5,7 @@ import { requireOwner } from "@/lib/auth.ts";
 import { bacaStruk } from "@/lib/ai/struk.ts";
 import { buatTx, hapusFotoUang, ingatanKategori, ingatKategori, listAkun, listKategori } from "@/lib/finance/db.ts";
 import { bacaMetode, type Metode } from "@/lib/finance/metode.ts";
+import { alokasiStruk, catatanGrup, type ItemStruk } from "@/lib/finance/split.ts";
 import { siapkanDariStruk } from "@/lib/finance/struk.ts";
 import { bacaRp } from "@/lib/finance/uang.ts";
 import { uploadPhoto } from "@/lib/nutrition/db.ts";
@@ -19,6 +20,8 @@ export type StrukBaca =
       fotoPath: string | null;
       jumlah: number;
       catatan: string;
+      toko: string;
+      item: ItemStruk[];
       tanggal: string;
       kategoriId: number | null;
       akunId: number;
@@ -56,13 +59,17 @@ export async function bacaStrukApp(formData: FormData): Promise<StrukBaca> {
     if (path) await hapusFotoUang(path);
     return { ok: false, error: hasil.data.ada_transaksi ? "I couldn’t read the total. Try a clearer photo, or type it in Quick add." : "That doesn’t look like a receipt or payment proof." };
   }
-  return { ok: true, fotoPath: path, jumlah: isian.jumlah, catatan: isian.catatan, tanggal: isian.tanggal, kategoriId: isian.kategoriId, akunId: isian.akunId, metode: isian.metode, metodeTeks: isian.metodeTeks, keyakinan: hasil.data.keyakinan };
+  // Semua barang satu pos: pos itu jadi pilihan utama (lebih tepat dari tebakan keseluruhan)
+  const grup = isian.item.length > 0 ? alokasiStruk(isian.item, isian.jumlah).grup : [];
+  const kategoriId = grup.length === 1 && grup[0].kategoriId != null ? grup[0].kategoriId : isian.kategoriId;
+  return { ok: true, fotoPath: path, jumlah: isian.jumlah, catatan: isian.catatan, toko: isian.toko, item: isian.item, tanggal: isian.tanggal, kategoriId, akunId: isian.akunId, metode: isian.metode, metodeTeks: isian.metodeTeks, keyakinan: hasil.data.keyakinan };
 }
 
-export type StrukSimpan = { fotoPath: string | null; jumlah: string; catatan: string; tanggal: string; kategoriId: number | null; akunId: number; metode: Metode | null };
+export type ItemSimpan = ItemStruk & { diubah?: boolean };
+export type StrukSimpan = { fotoPath: string | null; jumlah: string; catatan: string; toko: string; item: ItemSimpan[] | null; tanggal: string; kategoriId: number | null; akunId: number; metode: Metode | null };
 
 /** Simpan struk yang sudah dicek (dan mungkin dikoreksi) di app. */
-export async function simpanStrukApp(input: StrukSimpan): Promise<{ ok: true } | { ok: false; error: string }> {
+export async function simpanStrukApp(input: StrukSimpan): Promise<{ ok: true; entri: number } | { ok: false; error: string }> {
   await requireOwner();
   const jumlah = bacaRp(input.jumlah ?? "");
   if (jumlah == null) return { ok: false, error: "Check the amount (example: 87.500 or 87,5rb)" };
@@ -76,11 +83,37 @@ export async function simpanStrukApp(input: StrukSimpan): Promise<{ ok: true } |
   const foto = input.fotoPath && /^\d{4}\/\d{2}\/[0-9a-f-]+\.(jpg|png|webp)$/.test(input.fotoPath) ? input.fotoPath : null;
 
   const catatan = (input.catatan ?? "").trim().slice(0, 120);
+  const toko = (input.toko ?? "").trim().slice(0, 40);
+
+  // Struk campur: dipisah per pos. Pembagian (termasuk pajak) dihitung ulang di server, bukan dari angka kiriman browser.
+  if (input.item && input.item.length > 0) {
+    if (!Array.isArray(input.item) || input.item.length > 60) return { ok: false, error: "Too many items" };
+    const items: ItemSimpan[] = [];
+    for (const i of input.item) {
+      const harga = Math.round(Number(i.harga));
+      if (!i.nama || !Number.isFinite(harga) || harga <= 0 || harga > 1_000_000_000) return { ok: false, error: "Check the item prices" };
+      if (i.kategoriId != null && !kategori.some((c) => c.id === i.kategoriId && c.kind === "expense")) return { ok: false, error: "Invalid category on an item" };
+      items.push({ nama: String(i.nama).slice(0, 40), harga, kategoriId: i.kategoriId ?? null, diubah: !!i.diubah });
+    }
+    const split = alokasiStruk(items, jumlah);
+    for (const i of items) if (i.diubah && i.kategoriId) await ingatKategori(i.nama, i.kategoriId);
+    if (split.grup.length >= 2) {
+      for (const g of split.grup) {
+        await buatTx({ tanggal: input.tanggal, jenis: "expense", jumlah: g.jumlah, akunId: input.akunId, kategoriId: g.kategoriId, catatan: catatanGrup(toko, g), metode, sumber: "foto", fotoPath: foto });
+      }
+      revalidatePath("/uang");
+      revalidatePath("/uang/harian");
+      revalidatePath("/uang/budget");
+      return { ok: true, entri: split.grup.length };
+    }
+  }
+
   await buatTx({ tanggal: input.tanggal, jenis: "expense", jumlah, akunId: input.akunId, kategoriId: input.kategoriId, catatan, metode, sumber: "foto", fotoPath: foto });
   if (input.kategoriId && catatan) await ingatKategori(catatan, input.kategoriId);
   revalidatePath("/uang");
   revalidatePath("/uang/harian");
-  return { ok: true };
+  revalidatePath("/uang/budget");
+  return { ok: true, entri: 1 };
 }
 
 /** Batal sebelum disimpan: hapus fotonya dari penyimpanan. */

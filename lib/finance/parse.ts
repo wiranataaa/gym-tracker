@@ -62,7 +62,7 @@ function cariAkun(kata: string[], akun: AkunRef[]): Tanda[] {
   return hasil;
 }
 
-function tebakKategori(catatan: string, jenis: "expense" | "income", kategori: KatRef[], ingat: Map<string, number>): number | null {
+export function tebakKategori(catatan: string, jenis: "expense" | "income", kategori: KatRef[], ingat: Map<string, number>): number | null {
   const norm = catatan.toLowerCase().replace(/\s+/g, " ").trim();
   if (!norm) return null;
   const pernah = ingat.get(norm);
@@ -203,8 +203,10 @@ export function parsePesan(teks: string, opsi: OpsiParse): HasilParse {
     };
   }
 
-  // Pengeluaran
-  const akun = akunPakai ?? utama;
+  // Pengeluaran. Bayar cash tanpa menyebut akun = ambil dari dompet cash (kalau ada); akun cash = cara bayar cash.
+  const caraBayar = metode as Metode | null;
+  const dompet = opsi.akun.find((a) => a.kind === "cash") ?? null;
+  const akun = akunPakai ?? (caraBayar === "cash" && dompet ? dompet : utama);
   if (!akun) return { ok: false, alasan: "No account set up yet." };
   return {
     ok: true,
@@ -215,8 +217,8 @@ export function parsePesan(teks: string, opsi: OpsiParse): HasilParse {
     keAkunId: null,
     kategoriId: tebakKategori(catatan, "expense", opsi.kategori, opsi.ingat ?? new Map()),
     catatan,
-    metode,
-    akunDitebak: !akunPakai,
+    metode: caraBayar ?? (akun.kind === "cash" ? "cash" : null),
+    akunDitebak: !akunPakai && akun !== dompet,
   };
 }
 

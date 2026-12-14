@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import type { PosBudget } from "@/lib/finance/budget.ts";
 import { fmtRp } from "@/lib/finance/uang.ts";
-import { aturBudgetBulanApp } from "./actions.ts";
+import { aturBudgetBulanApp, sembunyikanPosApp } from "./actions.ts";
 import { labelBulan } from "./util.ts";
 
 export type KartuPosData = {
@@ -60,6 +60,20 @@ export function KartuPos({ d, bulan }: { d: KartuPosData; bulan: string }) {
             {edit ? "Close" : "Set budget"}
           </button>
         </div>
+        {edit && d.terpakaiBulan === 0 && (
+          <button
+            disabled={pending}
+            onClick={() =>
+              start(async () => {
+                const r = await sembunyikanPosApp(d.kategoriId);
+                if (!r.ok) setError(r.error);
+              })
+            }
+            className="mt-2 text-xs text-slate-500 underline"
+          >
+            Hide this category
+          </button>
+        )}
         <p className="mt-1 text-xs text-slate-500">{d.terpakaiBulan > 0 ? `Spent ${fmtRp(d.terpakaiBulan)} here, no budget yet` : "No budget yet"}</p>
         {form}
       </div>

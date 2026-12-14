@@ -738,7 +738,7 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
     const cmd = rawCmd.toLowerCase().replace(/@.*$/, "");
     switch (cmd) {
       case "/start":
-        return ctx.send("Hey Nata! 💪 Gym Tracker bot is on.\nSend /today for your workout, or /help for commands.");
+        return ctx.send("Hey Nata! 💪 Daily Tracker bot is on.\nSend /today for your workout, a receipt photo or 25rb for money, or /help for commands.");
       case "/bantuan":
       case "/help":
         return ctx.send(HELP);

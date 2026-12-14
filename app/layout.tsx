@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Gym Tracker",
-  description: "Personal workout, nutrition, and progress log",
-  appleWebApp: { capable: true, title: "Gym Tracker", statusBarStyle: "black-translucent" },
+  title: "Daily Tracker",
+  description: "Personal gym, nutrition, and money tracker",
+  appleWebApp: { capable: true, title: "Daily Tracker", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {

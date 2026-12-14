@@ -3,9 +3,9 @@ import type { MetadataRoute } from "next";
 // Supaya app bisa dipasang ke layar utama HP dan terbuka layar penuh seperti aplikasi biasa.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Gym Tracker",
-    short_name: "Gym Tracker",
-    description: "Personal workout, nutrition, and progress log",
+    name: "Daily Tracker",
+    short_name: "Daily Tracker",
+    description: "Personal gym, nutrition, and money tracker",
     start_url: "/",
     scope: "/",
     display: "standalone",

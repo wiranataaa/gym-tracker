@@ -8,6 +8,7 @@ import { IKON_FUNGSI, IKON_METODE, LABEL_FUNGSI, LABEL_METODE, METODE, bacaMetod
 import { akunDariTeks, parsePesan } from "../finance/parse.ts";
 import { alokasiStruk, catatanGrup } from "../finance/split.ts";
 import { siapkanDariStruk } from "../finance/struk.ts";
+import { HARI_PENGINGAT, type RingkasTagihan } from "../finance/tagihan.ts";
 import { adaUang, cariUang, fmtRp, fmtRpRingkas } from "../finance/uang.ts";
 import { uploadPhoto } from "../nutrition/db.ts";
 import type { Button, Keyboard } from "../telegram.ts";
@@ -400,6 +401,73 @@ export async function perintahBudget(ctx: Ctx, arg: string): Promise<void> {
   await ctx.send(`✅ ${kat.icon} ${kat.name} budget: ${fmtRp(uang.idr)} per month, from this month on.`);
 }
 
+const teksHariLagi = (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`);
+
+/** Daftar tagihan paylater per tanggal jatuh tempo. */
+export function teksTagihan(t: RingkasTagihan): string[] {
+  const lines: string[] = [];
+  for (const g of t.grup) {
+    lines.push(`📅 ${tglSingkat(g.jatuhTempo)} (${teksHariLagi(g.hariLagi)}): ${fmtRp(g.total)}`);
+    for (const i of g.item) lines.push(`   💳 ${i.nama} ${fmtRp(i.jumlah)}`);
+  }
+  if (t.tanpaTanggal.length) {
+    lines.push(`❔ Due date not set: ${t.tanpaTanggal.map((x) => `${x.nama} ${fmtRp(x.jumlah)}`).join(", ")}`);
+  }
+  return lines;
+}
+
+/** /bills: tagihan paylater yang akan datang. */
+export async function perintahTagihan(ctx: Ctx): Promise<void> {
+  if (!(await siap(ctx))) return;
+  const today = ctx.today ?? todayWIB();
+  const k = await ambilKeadaan(today);
+  if (k.tagihan.total === 0) {
+    return void (await ctx.send("💳 No paylater bills right now. Anything you buy on paylater shows up here with its due date."));
+  }
+  const lines = ["💳 Paylater bills", "", ...teksTagihan(k.tagihan), "", `Total owed: ${fmtRp(k.tagihan.total)}`];
+  lines.push("", "Paid one? Tap its button on a reminder, or send: bayar gopay later 300rb bca");
+  if (k.tagihan.tanpaTanggal.length) lines.push("Set the due dates in the app: Money → Accounts → Set.");
+  const tombol = k.tagihan.grup.flatMap((g) => g.item).map((i): Button[] => [{ text: `✅ Paid ${i.nama} ${fmtRpRingkas(i.jumlah)}`, data: `fn:pb:${i.akunId}` }]);
+  await ctx.send(lines.join("\n"), [...tombol, [{ text: "💰 Open Accounts", url: `${APP_URL}/uang/rekening` }]]);
+}
+
+/** Pengingat sebelum jatuh tempo (H-3, H-1, hari H). true kalau terkirim. */
+export async function pengingatTagihan(ctx: Ctx): Promise<boolean> {
+  const today = ctx.today ?? todayWIB();
+  let k: Keadaan;
+  try {
+    k = await ambilKeadaan(today);
+  } catch {
+    return false;
+  }
+  const dekat = k.tagihan.grup.filter((g) => HARI_PENGINGAT.includes(g.hariLagi));
+  if (dekat.length === 0) return false;
+  const lines = ["💳 Paylater bill coming up", ""];
+  for (const g of dekat) {
+    lines.push(`📅 ${tglSingkat(g.jatuhTempo)} (${teksHariLagi(g.hariLagi)}): ${fmtRp(g.total)}`);
+    for (const i of g.item) lines.push(`   💳 ${i.nama} ${fmtRp(i.jumlah)}`);
+  }
+  const utama = k.akun.find((a) => a.isDefault) ?? k.akun.find((a) => a.kind === "bank");
+  const saldoUtama = utama ? (k.saldo.find((s) => s.id === utama.id)?.saldo ?? 0) : null;
+  const perlu = dekat.reduce((a, g) => a + g.total, 0);
+  if (utama && saldoUtama != null) lines.push("", saldoUtama >= perlu ? `${utama.name} has ${fmtRp(saldoUtama)}, enough to cover it ✅` : `⚠️ ${utama.name} has ${fmtRp(saldoUtama)}, short by ${fmtRp(perlu - saldoUtama)}. Move money in before the due date.`);
+  const tombol = dekat.flatMap((g) => g.item).map((i): Button[] => [{ text: `✅ Paid ${i.nama} ${fmtRpRingkas(i.jumlah)}`, data: `fn:pb:${i.akunId}` }]);
+  await ctx.send(lines.join("\n"), tombol);
+  return true;
+}
+
+/** Tombol "Paid": catat pelunasan penuh dari rekening utama (transfer, nggak dihitung pengeluaran dobel). */
+async function callbackBayarTagihan(ctx: Ctx, akunId: number, today: string): Promise<void> {
+  const k = await ambilKeadaan(today);
+  const pl = k.saldo.find((s) => s.id === akunId && s.kind === "paylater");
+  if (!pl) return void (await ctx.send("I can’t find that paylater."));
+  if (pl.saldo <= 0) return void (await ctx.send(`${pl.name}: nothing owed, already paid ✅`));
+  const sumber = k.akun.find((a) => a.isDefault && a.kind !== "paylater") ?? k.akun.find((a) => a.kind === "bank");
+  if (!sumber) return void (await ctx.send("No account to pay from. Add one in the app: Money → Accounts."));
+  const tx = await buatTx({ tanggal: today, jenis: "transfer", jumlah: pl.saldo, akunId: sumber.id, keAkunId: pl.id, metode: "transfer", sumber: "teks" });
+  await kirimTx(ctx, tx, today, `✅ Paid ${pl.name} in full from ${sumber.name}`);
+}
+
 /** Uang cash di dompet dan stok bulanan. */
 export async function perintahKas(ctx: Ctx): Promise<void> {
   if (!(await siap(ctx))) return;
@@ -456,6 +524,10 @@ export async function callbackUang(ctx: Ctx, data: string): Promise<boolean> {
   }
   if (["sa", "da", "mg", "aa", "ab", "vs"].includes(aksi)) {
     await callbackSplit(ctx, aksi, p, today);
+    return true;
+  }
+  if (aksi === "pb") {
+    await callbackBayarTagihan(ctx, Number(p[2]), today);
     return true;
   }
   if (aksi === "bud") {

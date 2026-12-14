@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import { fmtRp } from "@/lib/finance/uang.ts";
 import { FUNGSI, IKON_FUNGSI, LABEL_FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
-import { akunUtamaApp, aturFungsiApp, aturSaldoApp, nonaktifAkunApp, tambahAkunApp } from "./actions.ts";
+import { akunUtamaApp, aturFungsiApp, aturJatuhTempoApp, aturSaldoApp, nonaktifAkunApp, tambahAkunApp } from "./actions.ts";
 
-export type AkunView = { id: number; nama: string; jenis: "bank" | "paylater" | "cash"; saldo: number; utama: boolean; fungsi: Fungsi };
+export type AkunView = { id: number; nama: string; jenis: "bank" | "paylater" | "cash"; saldo: number; utama: boolean; fungsi: Fungsi; jatuhTempo: number | null };
 
 export function PanelAkun({ akun }: { akun: AkunView[] }) {
   const [tambah, setTambah] = useState(false);
@@ -26,7 +26,7 @@ export function PanelAkun({ akun }: { akun: AkunView[] }) {
             ) : (
               <div className="divide-y divide-white/5 rounded-2xl border border-white/5 bg-white/[0.04]">
                 {isi.map((a) => (
-                  <BarisAkun key={`${a.id}-${a.saldo}-${a.utama}-${a.fungsi}`} a={a} />
+                  <BarisAkun key={`${a.id}-${a.saldo}-${a.utama}-${a.fungsi}-${a.jatuhTempo}`} a={a} />
                 ))}
               </div>
             )}
@@ -61,6 +61,7 @@ function BarisAkun({ a }: { a: AkunView }) {
   }
 
   const pl = a.jenis === "paylater";
+  const [hari, setHari] = useState(a.jatuhTempo ? String(a.jatuhTempo) : "");
   return (
     <div className="px-4 py-3">
       <div className="flex items-center justify-between gap-3">
@@ -69,7 +70,7 @@ function BarisAkun({ a }: { a: AkunView }) {
             {pl ? "💳" : "🏦"} {a.nama}
             {a.utama && <span className="ml-2 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-200">default</span>}
           </p>
-          <p className="text-xs text-slate-500">{pl ? "you owe" : "balance"}</p>
+          <p className="text-xs text-slate-500">{pl ? `you owe${a.jatuhTempo ? ` · due on the ${a.jatuhTempo}${a.jatuhTempo > 28 ? " (or the last day of shorter months)" : ""}` : " · due date not set"}` : "balance"}</p>
         </div>
         <div className="flex items-center gap-2">
           <span className={`text-sm font-semibold ${pl && a.saldo > 0 ? "text-amber-200" : ""}`}>{fmtRp(a.saldo)}</span>
@@ -93,6 +94,23 @@ function BarisAkun({ a }: { a: AkunView }) {
               {pending ? "…" : "Save"}
             </button>
           </div>
+          {pl && (
+            <div className="flex items-end gap-2">
+              <label className="block flex-1 text-xs text-slate-400">
+                Bill is due on day of month (1-31)
+                <input
+                  value={hari}
+                  onChange={(e) => setHari(e.target.value)}
+                  inputMode="numeric"
+                  placeholder="e.g. 30"
+                  className="mt-1 w-full rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60"
+                />
+              </label>
+              <button disabled={pending} onClick={() => jalan(() => aturJatuhTempoApp(a.id, hari))} className="rounded-xl bg-white/10 px-4 py-2.5 text-sm disabled:opacity-50">
+                Save
+              </button>
+            </div>
+          )}
           {!pl && (
             <label className="block text-xs text-slate-400">
               Purpose

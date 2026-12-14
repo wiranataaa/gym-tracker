@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import {
   aturBudgetBulan, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
-  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
+  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturJatuhTempo, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
 } from "@/lib/finance/db.ts";
 import { bacaMetode, FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
@@ -253,6 +253,23 @@ export async function aturKasFloatApp(teks: string): Promise<Result> {
     if (n == null) return { ok: false, error: "Type an amount like 300.000 or 300rb" };
     await aturKasFloat(n);
   }
+  refresh();
+  return { ok: true };
+}
+
+/** Tanggal jatuh tempo bulanan sebuah paylater (kosong = hapus). */
+export async function aturJatuhTempoApp(akunId: number, teks: string): Promise<Result> {
+  await requireOwner();
+  if (!validId(akunId)) return { ok: false, error: "Invalid account" };
+  const t = (teks ?? "").trim();
+  let hari: number | null = null;
+  if (t !== "") {
+    hari = Number(t);
+    if (!Number.isInteger(hari) || hari < 1 || hari > 31) return { ok: false, error: "Type a day of the month, 1 to 31" };
+  }
+  const akun = (await listAkun()).find((a) => a.id === akunId);
+  if (!akun || akun.kind !== "paylater") return { ok: false, error: "That isn’t a paylater account" };
+  await aturJatuhTempo(akunId, hari);
   refresh();
   return { ok: true };
 }

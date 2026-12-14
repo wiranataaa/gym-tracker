@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 import { colekanLatihan, laporanMingguan, pengingatProtein, pengingatSuplemen } from "@/lib/bot/malam.ts";
-import { pengingatUang, ringkasanBulanLalu } from "@/lib/bot/uang.ts";
+import { pengingatTagihan, pengingatUang, ringkasanBulanLalu } from "@/lib/bot/uang.ts";
 import { db } from "@/lib/supabase.ts";
 import { sendMessage } from "@/lib/telegram.ts";
 import { todayWIB } from "@/lib/time.ts";
@@ -46,6 +46,7 @@ export async function GET(request: Request) {
     hasil.laporan = await laporanMingguan(ctx, { tulis: true });
     hasil.ringkasanBulan = await ringkasanBulanLalu(ctx);
     hasil.uang = await pengingatUang(ctx);
+    hasil.tagihan = await pengingatTagihan(ctx);
     return Response.json({ ok: true, today, ...hasil });
   } catch (err) {
     console.error("Cron malam gagal:", err);

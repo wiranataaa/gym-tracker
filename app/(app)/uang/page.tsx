@@ -8,6 +8,7 @@ import { FUNGSI, IKON_FUNGSI, LABEL_FUNGSI } from "@/lib/finance/metode.ts";
 import { fmtRp, fmtRpRingkas } from "@/lib/finance/uang.ts";
 import { addDays, tglPendek, tglSingkat, todayWIB } from "@/lib/time.ts";
 import { catatanSetup } from "./CatatanSetup.tsx";
+import { KartuTagihan } from "./KartuTagihan.tsx";
 import { KategoriBulan, type KategoriView } from "./KategoriBulan.tsx";
 import { NavBulan } from "./NavBulan.tsx";
 import { RingkasanKartu, type RingkasanTab } from "./RingkasanKartu.tsx";
@@ -105,6 +106,8 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
           </p>
         )}
       </section>
+
+      {berjalan && <KartuTagihan tagihan={k.tagihan} tautan />}
 
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
         <p className="text-sm font-medium text-slate-300">{labelBulan(bulan)}</p>

@@ -1,6 +1,7 @@
 import type { Fungsi } from "./metode.ts";
 import { budgetEfektif, hitungPos, type BudgetBulan, type PosBudget, type TotalPos } from "./budget.ts";
-import { ambilKasFloat, ambilMulai, goalDenganTerkumpul, listAkun, listBudgetRows, listKategori, semuaTx, type Akun, type Goal, type Kategori, type Tx } from "./db.ts";
+import { ambilJatuhTempo, ambilKasFloat, ambilMulai, goalDenganTerkumpul, listAkun, listBudgetRows, listKategori, semuaTx, type Akun, type Goal, type Kategori, type Tx } from "./db.ts";
+import { hitungTagihan, type RingkasTagihan } from "./tagihan.ts";
 import {
   hitungSaldo, rataTabunganBulanan, ringkasBulan, ringkasKekayaan, totalPerBulan, totalPerFungsi, uangBebas,
   type GoalHitung, type Kekayaan, type RingkasBulan, type SaldoAkun,
@@ -29,10 +30,14 @@ export type Keadaan = {
   totalPos: TotalPos;
   /** target uang cash yang dipegang per bulan (null = belum diatur) */
   kasFloat: number | null;
+  /** tanggal jatuh tempo tiap paylater */
+  jatuhTempo: Map<number, number | null>;
+  /** tagihan paylater yang akan datang, per tanggal jatuh tempo */
+  tagihan: RingkasTagihan;
 };
 
 export async function ambilKeadaan(today: string, bulan = today.slice(0, 7)): Promise<Keadaan> {
-  const [akun, kategori, txs, goals, mulai, budgetRows, kasFloat] = await Promise.all([listAkun(), listKategori(), semuaTx(), goalDenganTerkumpul(), ambilMulai(), listBudgetRows(), ambilKasFloat()]);
+  const [akun, kategori, txs, goals, mulai, budgetRows, kasFloat, jatuhTempo] = await Promise.all([listAkun(), listKategori(), semuaTx(), goalDenganTerkumpul(), ambilMulai(), listBudgetRows(), ambilKasFloat(), ambilJatuhTempo()]);
   const saldo = hitungSaldo(akun.map((a) => ({ id: a.id, name: a.name, kind: a.kind, openingIdr: a.openingIdr })), txs);
   const kekayaan = ringkasKekayaan(saldo);
   const budget = budgetEfektif(budgetRows, bulan);
@@ -60,5 +65,7 @@ export async function ambilKeadaan(today: string, bulan = today.slice(0, 7)): Pr
     pos,
     totalPos: total,
     kasFloat,
+    jatuhTempo,
+    tagihan: hitungTagihan(saldo, jatuhTempo, today),
   };
 }

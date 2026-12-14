@@ -211,6 +211,17 @@ export async function aturFungsiAkun(id: number, fungsi: Fungsi): Promise<void> 
   must(await db().from("fin_accounts").update({ purpose: fungsi }).eq("id", id).select("id"));
 }
 
+/** Tanggal jatuh tempo tiap paylater (1-31), dari SQL 020. Kosong kalau belum diatur atau 020 belum dijalankan. */
+export async function ambilJatuhTempo(): Promise<Map<number, number | null>> {
+  const { data, error } = await db().from("fin_accounts").select("id,due_day");
+  if (error || !data) return new Map();
+  return new Map((data as { id: number; due_day: number | null }[]).map((r) => [r.id, r.due_day]));
+}
+
+export async function aturJatuhTempo(id: number, hari: number | null): Promise<void> {
+  must(await db().from("fin_accounts").update({ due_day: hari }).eq("id", id).select("id"));
+}
+
 export async function nonaktifkanAkun(id: number): Promise<void> {
   must(await db().from("fin_accounts").update({ is_active: false, is_default: false }).eq("id", id).select("id"));
 }

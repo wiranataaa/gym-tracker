@@ -35,7 +35,7 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
   const txViews: TxView[] = txBulan.map((t) => ({
     id: t.id, tanggal: t.tanggal, tanggalLabel: tglPendek(t.tanggal), jenis: t.jenis, jumlah: t.jumlah, akunId: t.akunId, akunNama: namaAkun(t.akunId),
     keAkunNama: t.keAkunId ? namaAkun(t.keAkunId) : null, kategoriId: t.kategoriId, kategoriLabel: namaKat(t.kategoriId), catatan: t.catatan,
-    fotoUrl: t.fotoPath ? (fotos.get(t.fotoPath) ?? null) : null, metode: t.metode,
+    fotoUrl: t.fotoPath ? (fotos.get(t.fotoPath) ?? null) : null, metode: t.metode, paylater: k.akun.find((a) => a.id === t.akunId)?.kind === "paylater", cicilan: k.rencana.find((r) => r.txId === t.id)?.bulan ?? 1,
   }));
 
   const pilih = (arr: { id: number; icon?: string; name: string }[]) => arr.map((c) => ({ id: c.id, label: `${c.icon ?? ""} ${c.name}`.trim() }));

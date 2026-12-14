@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import { bacaStruk } from "@/lib/ai/struk.ts";
+import { pasangCicilan } from "@/lib/finance/cicilan.ts";
 import { buatTx, hapusFotoUang, ingatanKategori, ingatKategori, listAkun, listKategori } from "@/lib/finance/db.ts";
 import { bacaMetode, type Metode } from "@/lib/finance/metode.ts";
 import { alokasiStruk, catatanGrup, type ItemStruk } from "@/lib/finance/split.ts";
@@ -66,7 +67,7 @@ export async function bacaStrukApp(formData: FormData): Promise<StrukBaca> {
 }
 
 export type ItemSimpan = ItemStruk & { diubah?: boolean };
-export type StrukSimpan = { fotoPath: string | null; jumlah: string; catatan: string; toko: string; item: ItemSimpan[] | null; tanggal: string; kategoriId: number | null; akunId: number; metode: Metode | null };
+export type StrukSimpan = { fotoPath: string | null; jumlah: string; catatan: string; toko: string; item: ItemSimpan[] | null; tanggal: string; kategoriId: number | null; akunId: number; metode: Metode | null; bulan?: number };
 
 /** Simpan struk yang sudah dicek (dan mungkin dikoreksi) di app. */
 export async function simpanStrukApp(input: StrukSimpan): Promise<{ ok: true; entri: number } | { ok: false; error: string }> {
@@ -84,6 +85,9 @@ export async function simpanStrukApp(input: StrukSimpan): Promise<{ ok: true; en
 
   const catatan = (input.catatan ?? "").trim().slice(0, 120);
   const toko = (input.toko ?? "").trim().slice(0, 40);
+  const pl = akun.find((a) => a.id === input.akunId)?.kind === "paylater";
+  const tenor = pl && Number.isInteger(input.bulan) && (input.bulan ?? 1) >= 1 && (input.bulan ?? 1) <= 36 ? (input.bulan as number) : 1;
+  let gagal = "";
 
   // Struk campur: dipisah per pos. Pembagian (termasuk pajak) dihitung ulang di server, bukan dari angka kiriman browser.
   if (input.item && input.item.length > 0) {
@@ -99,20 +103,26 @@ export async function simpanStrukApp(input: StrukSimpan): Promise<{ ok: true; en
     for (const i of items) if (i.diubah && i.kategoriId) await ingatKategori(i.nama, i.kategoriId);
     if (split.grup.length >= 2) {
       for (const g of split.grup) {
-        await buatTx({ tanggal: input.tanggal, jenis: "expense", jumlah: g.jumlah, akunId: input.akunId, kategoriId: g.kategoriId, catatan: catatanGrup(toko, g), metode, sumber: "foto", fotoPath: foto });
+        const tx = await buatTx({ tanggal: input.tanggal, jenis: "expense", jumlah: g.jumlah, akunId: input.akunId, kategoriId: g.kategoriId, catatan: catatanGrup(toko, g), metode, sumber: "foto", fotoPath: foto });
+        if (tenor > 1) gagal ||= (await pasangCicilan(tx, tenor)) ?? "";
       }
       revalidatePath("/uang");
       revalidatePath("/uang/harian");
       revalidatePath("/uang/budget");
+      revalidatePath("/uang/rekening");
+      if (gagal) return { ok: false, error: `Saved, but not as installments. ${gagal}` };
       return { ok: true, entri: split.grup.length };
     }
   }
 
-  await buatTx({ tanggal: input.tanggal, jenis: "expense", jumlah, akunId: input.akunId, kategoriId: input.kategoriId, catatan, metode, sumber: "foto", fotoPath: foto });
+  const tx = await buatTx({ tanggal: input.tanggal, jenis: "expense", jumlah, akunId: input.akunId, kategoriId: input.kategoriId, catatan, metode, sumber: "foto", fotoPath: foto });
+  if (tenor > 1) gagal = (await pasangCicilan(tx, tenor)) ?? "";
   if (input.kategoriId && catatan) await ingatKategori(catatan, input.kategoriId);
   revalidatePath("/uang");
   revalidatePath("/uang/harian");
   revalidatePath("/uang/budget");
+  revalidatePath("/uang/rekening");
+  if (gagal) return { ok: false, error: `Saved, but not as installments. ${gagal}` };
   return { ok: true, entri: 1 };
 }
 

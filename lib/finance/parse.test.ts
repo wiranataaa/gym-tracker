@@ -136,3 +136,24 @@ test("cash: tanpa akun disebut diambil dari dompet cash, dengan cara bayar cash"
   assert.ok(d.ok);
   if (d.ok) assert.deepEqual([d.akunId, d.metode], [1, "cash"]);
 });
+
+test("belanja paylater dengan tenor cicilan", () => {
+  const akun: AkunRef[] = [
+    { id: 1, name: "BCA", kind: "bank", aliases: ["bca"], isDefault: true },
+    { id: 8, name: "Traveloka Paylater", kind: "paylater", aliases: ["traveloka", "traveloka paylater"], isDefault: false },
+  ];
+  const opsi = { akun, kategori: [], today: "2026-12-14" };
+  const a = parsePesan("hp baru 3jt traveloka 3x", opsi);
+  assert.ok(a.ok && a.jenis === "expense");
+  if (a.ok) assert.deepEqual([a.akunId, a.jumlah, a.tenor, a.catatan], [8, 3_000_000, 3, "hp baru"]);
+  const b = parsePesan("cicil tiket 1,2jt traveloka paylater 6 bulan", opsi);
+  if (b.ok) assert.deepEqual([b.akunId, b.jumlah, b.tenor, b.catatan], [8, 1_200_000, 6, "tiket"]);
+  else assert.fail(b.alasan);
+  // bukan paylater: "3x" dibiarkan, bukan tenor
+  const c = parsePesan("kopi 20rb 3x", opsi);
+  assert.ok(c.ok);
+  if (c.ok) assert.equal(c.tenor ?? null, null);
+  // belanja biasa di paylater tanpa tenor
+  const d = parsePesan("tiket 500rb traveloka", opsi);
+  if (d.ok) assert.equal(d.tenor ?? null, null);
+});

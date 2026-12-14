@@ -4,13 +4,16 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import {
   aturBudgetBulan, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
-  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturJatuhTempo, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
+  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturJatuhTempo, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
 } from "@/lib/finance/db.ts";
 import { bacaMetode, FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
+import { pasangCicilan } from "@/lib/finance/cicilan.ts";
+import { jatuhTempoBerikut } from "@/lib/finance/tagihan.ts";
 import { bacaRp, fmtRp } from "@/lib/finance/uang.ts";
 import { buatRingkasanUang } from "@/lib/ai/ringkasUang.ts";
 import { geserBulan } from "@/lib/finance/hitung.ts";
+import { ambilKeadaan } from "@/lib/finance/keadaan.ts";
 import { todayWIB } from "@/lib/time.ts";
 
 type Result = { ok: true; pesan?: string } | { ok: false; error: string };
@@ -31,12 +34,14 @@ export async function catatUangApp(teks: string): Promise<Result> {
   const r = parsePesan(t, { akun, kategori, ingat, today: todayWIB() });
   if (!r.ok) return { ok: false, error: r.alasan };
   if (r.jenis === "tabung") return { ok: false, error: "To set money aside for a goal, use the Goals section below" };
-  await buatTx({ tanggal: r.tanggal, jenis: r.jenis, jumlah: r.jumlah, akunId: r.akunId!, keAkunId: r.keAkunId, kategoriId: r.kategoriId, catatan: r.catatan, metode: r.metode, sumber: "web" });
+  const tx = await buatTx({ tanggal: r.tanggal, jenis: r.jenis, jumlah: r.jumlah, akunId: r.akunId!, keAkunId: r.keAkunId, kategoriId: r.kategoriId, catatan: r.catatan, metode: r.metode, sumber: "web" });
+  const gagal = r.jenis === "expense" && r.tenor && r.tenor > 1 ? await pasangCicilan(tx, r.tenor) : null;
   refresh();
-  return { ok: true, pesan: `${fmtRp(r.jumlah)} saved` };
+  if (gagal) return { ok: false, error: `${fmtRp(r.jumlah)} saved, but not as installments. ${gagal}` };
+  return { ok: true, pesan: `${fmtRp(r.jumlah)} saved${r.tenor && r.tenor > 1 ? ` over ${r.tenor} months` : ""}` };
 }
 
-export async function ubahTxApp(id: number, patch: { kategoriId?: number | null; akunId?: number; metode?: string | null }): Promise<Result> {
+export async function ubahTxApp(id: number, patch: { kategoriId?: number | null; akunId?: number; metode?: string | null; cicilan?: number }): Promise<Result> {
   await requireOwner();
   if (!validId(id)) return { ok: false, error: "Invalid data" };
   const tx = await getTx(id);
@@ -49,6 +54,13 @@ export async function ubahTxApp(id: number, patch: { kategoriId?: number | null;
   if (metode === "cash" && akunId === undefined && tx.jenis !== "transfer") {
     const dompet = (await listAkun()).find((a) => a.kind === "cash");
     if (dompet && tx.akunId !== dompet.id) akunId = dompet.id;
+  }
+  if (patch.cicilan !== undefined) {
+    if (!Number.isInteger(patch.cicilan) || patch.cicilan < 1 || patch.cicilan > 36) return { ok: false, error: "Pick 1 to 36 months" };
+    const akun = (await listAkun()).find((a) => a.id === (akunId ?? tx.akunId));
+    if (tx.jenis !== "expense" || akun?.kind !== "paylater") return { ok: false, error: "Installments only work on paylater purchases" };
+    const gagal = await pasangCicilan({ ...tx, akunId: akunId ?? tx.akunId }, patch.cicilan);
+    if (gagal) return { ok: false, error: gagal };
   }
   await ubahTx(id, { akunId, kategoriId: patch.kategoriId, metode });
   if (patch.kategoriId) await ingatKategori(tx.catatan, patch.kategoriId);
@@ -272,4 +284,43 @@ export async function aturJatuhTempoApp(akunId: number, teks: string): Promise<R
   await aturJatuhTempo(akunId, hari);
   refresh();
   return { ok: true };
+}
+
+/** Cicilan lama (mis. sisa 2jt yang dibayar 2 bulan lagi). Kalau belum masuk hutang di app, ikut ditambahkan ke hutang paylater itu. */
+export async function tambahCicilanLamaApp(input: { akunId: number; catatan: string; sisa: string; bulan: number; jatuhTempoPertama: string; tambahKeHutang: boolean }): Promise<Result> {
+  await requireOwner();
+  if (!validId(input.akunId)) return { ok: false, error: "Invalid account" };
+  const n = bacaRp(input.sisa ?? "");
+  if (n == null) return { ok: false, error: "Type the amount still to pay, like 2jt" };
+  if (!Number.isInteger(input.bulan) || input.bulan < 1 || input.bulan > 36) return { ok: false, error: "Months must be 1 to 36" };
+  const today = todayWIB();
+  if (!tanggalOk(input.jatuhTempoPertama) || input.jatuhTempoPertama < today) return { ok: false, error: "Pick the next due date (today or later)" };
+  const akun = (await listAkun()).find((a) => a.id === input.akunId);
+  if (!akun || akun.kind !== "paylater") return { ok: false, error: "That isn’t a paylater account" };
+  try {
+    await tambahCicilanLama(input.akunId, (input.catatan ?? "").trim() || "Installment", n, input.bulan, input.jatuhTempoPertama, today);
+  } catch {
+    return { ok: false, error: "Installments need one more setup step: run the 021_money_cicilan.sql file in Supabase" };
+  }
+  if (input.tambahKeHutang) {
+    const saldo = (await ambilKeadaan(today)).saldo.find((s) => s.id === input.akunId)?.saldo ?? 0;
+    await aturSaldo(input.akunId, saldo + n);
+  }
+  refresh();
+  return { ok: true };
+}
+
+export async function hapusCicilanApp(id: number): Promise<Result> {
+  await requireOwner();
+  if (!validId(id)) return { ok: false, error: "Invalid data" };
+  await hapusCicilan(id);
+  refresh();
+  return { ok: true };
+}
+
+/** Tanggal jatuh tempo berikutnya untuk mengisi form (kosong kalau tanggalnya belum diatur). */
+export async function jatuhTempoBerikutApp(akunId: number): Promise<string | null> {
+  await requireOwner();
+  const hari = (await ambilJatuhTempo()).get(akunId);
+  return hari ? jatuhTempoBerikut(hari, todayWIB()) : null;
 }

@@ -25,6 +25,8 @@ export type HasilParse =
       metode: Metode | null;
       /** true kalau akunnya nggak disebut dan dipakai akun utama */
       akunDitebak: boolean;
+      /** belanja paylater yang dicicil N bulan ("3x", "3 bulan"); null = bayar penuh */
+      tenor?: number | null;
     }
   | { ok: false; alasan: string };
 
@@ -33,6 +35,8 @@ const KATA_TRANSFER = new Set(["tf", "transfer", "pindah", "pindahin", "move"]);
 const KATA_BAYAR = new Set(["bayar", "bayarin", "lunasi", "lunas", "cicil", "pay", "repay", "pelunasan", "bayarkan"]);
 const KATA_UMUM_BAYAR = new Set(["tagihan", "paylater", "later", "cicilan", "hutang", "utang", "bill", "pinjaman", "installment", "tunggakan"]);
 const KATA_TABUNG = new Set(["nabung", "tabung", "menabung", "save", "saving", "setor"]);
+const SATUAN_TENOR = new Set(["x", "bln", "bulan", "kali", "mo", "month", "months"]);
+const KATA_CICIL = new Set(["cicil", "cicilan", "installment", "installments", "dicicil"]);
 const KATA_KEMARIN = new Set(["kemarin", "kmrn", "yesterday"]);
 const KATA_METODE: Record<string, Metode> = { qris: "qris", tunai: "cash", cash: "cash", debit: "debit" };
 const KATA_SAMBUNG = new Set(["dari", "from", "pake", "pakai", "via", "lewat", "dengan", "with", "ke", "to", "pakek"]);
@@ -132,6 +136,29 @@ export function parsePesan(teks: string, opsi: OpsiParse): HasilParse {
     }
   });
 
+  // Tenor cicilan, hanya untuk belanja yang disebut pakai paylater: "3x", "3 bulan", "cicil 6x"
+  let tenor: number | null = null;
+  if (akunTanda.some((a) => a.akun.kind === "paylater")) {
+    for (let i = 0; i < kata.length && tenor == null; i++) {
+      if (buang.has(i)) continue;
+      const m = /^(\d{1,2})(x|bln|bulan|kali|mo|months?)$/.exec(kata[i]);
+      if (m) {
+        tenor = Number(m[1]);
+        buang.add(i);
+      } else if (/^\d{1,2}$/.test(kata[i]) && i + 1 < kata.length && !buang.has(i + 1) && SATUAN_TENOR.has(kata[i + 1])) {
+        tenor = Number(kata[i]);
+        buang.add(i);
+        buang.add(i + 1);
+      }
+    }
+    if (tenor != null) {
+      kata.forEach((t, i) => {
+        if (KATA_CICIL.has(t)) buang.add(i);
+      });
+      if (tenor < 2 || tenor > 36) tenor = null;
+    }
+  }
+
   const sisa = () => kataAsli.filter((_, i) => !buang.has(i));
   const sisaKecil = () => sisa().map(bersih);
 
@@ -219,6 +246,7 @@ export function parsePesan(teks: string, opsi: OpsiParse): HasilParse {
     catatan,
     metode: caraBayar ?? (akun.kind === "cash" ? "cash" : null),
     akunDitebak: !akunPakai && akun !== dompet,
+    tenor: akun.kind === "paylater" ? tenor : null,
   };
 }
 

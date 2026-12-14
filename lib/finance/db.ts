@@ -4,6 +4,7 @@ import { bacaFungsi, bacaMetode, type Fungsi, type Metode } from "./metode.ts";
 import type { AkunRef, KatRef } from "./parse.ts";
 import { kunciIngatan } from "./parse.ts";
 import type { BudgetRow } from "./budget.ts";
+import type { RencanaCicilan } from "./tagihan.ts";
 import { openingUntukTarget, type GoalHitung, type TxHitung } from "./hitung.ts";
 
 // Akses database keuangan. Semua pembacaan aman kalau SQL 016 belum dijalankan (tabelnya belum ada).
@@ -220,6 +221,40 @@ export async function ambilJatuhTempo(): Promise<Map<number, number | null>> {
 
 export async function aturJatuhTempo(id: number, hari: number | null): Promise<void> {
   must(await db().from("fin_accounts").update({ due_day: hari }).eq("id", id).select("id"));
+}
+
+// ---------- Cicilan paylater (SQL 021) ----------
+
+type CicilanRow = { id: number; account_id: number; tx_id: number | null; note: string; total_idr: number; months: number; first_due: string; created_on: string };
+const toCicilan = (r: CicilanRow): RencanaCicilan => ({
+  id: r.id, akunId: r.account_id, txId: r.tx_id, catatan: r.note ?? "", total: Number(r.total_idr), bulan: r.months, jatuhTempoPertama: r.first_due, dibuat: r.created_on,
+});
+
+/** Semua rencana cicilan. Kosong kalau SQL 021 belum dijalankan. */
+export async function listCicilan(): Promise<RencanaCicilan[]> {
+  const { data, error } = await db().from("fin_installments").select("id,account_id,tx_id,note,total_idr,months,first_due,created_on").order("id");
+  if (error || !data) return [];
+  return (data as CicilanRow[]).map(toCicilan);
+}
+
+export async function cicilanSiap(): Promise<boolean> {
+  return !(await db().from("fin_installments").select("id").limit(1)).error;
+}
+
+/** Cicilkan sebuah belanja paylater (bulan 1 = bayar penuh, rencana dihapus). */
+export async function aturCicilanTx(txId: number, akunId: number, bulan: number, jatuhTempoPertama: string, catatan: string): Promise<void> {
+  must(await db().from("fin_installments").delete().eq("tx_id", txId).select("id"));
+  if (bulan <= 1) return;
+  must(await db().from("fin_installments").insert({ account_id: akunId, tx_id: txId, note: catatan.slice(0, 60), months: bulan, first_due: jatuhTempoPertama }).select("id"));
+}
+
+/** Cicilan lama yang diinput manual: sisa yang belum dibayar, dibagi rata ke N bulan mulai jatuh tempo pertama. */
+export async function tambahCicilanLama(akunId: number, catatan: string, sisaTotal: number, bulan: number, jatuhTempoPertama: string, dibuat: string): Promise<void> {
+  must(await db().from("fin_installments").insert({ account_id: akunId, tx_id: null, note: catatan.slice(0, 60), total_idr: sisaTotal, months: bulan, first_due: jatuhTempoPertama, created_on: dibuat }).select("id"));
+}
+
+export async function hapusCicilan(id: number): Promise<void> {
+  must(await db().from("fin_installments").delete().eq("id", id).select("id"));
 }
 
 export async function nonaktifkanAkun(id: number): Promise<void> {

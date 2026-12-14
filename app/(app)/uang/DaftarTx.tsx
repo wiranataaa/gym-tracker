@@ -19,6 +19,10 @@ export type TxView = {
   catatan: string | null;
   fotoUrl: string | null;
   metode: Metode | null;
+  /** pembelian lewat paylater? */
+  paylater: boolean;
+  /** dicicil berapa bulan (1 = bayar penuh) */
+  cicilan: number;
 };
 export type PilihanView = { id: number; label: string };
 
@@ -40,7 +44,7 @@ export function DaftarTx({ items, kategori, akun }: { items: TxView[]; kategori:
             </div>
             <div className="divide-y divide-white/5">
               {list.map((t) => (
-                <BarisTx key={`${t.id}-${t.kategoriId}-${t.akunId}-${t.metode}`} t={t} kategori={kategori} akun={akun} />
+                <BarisTx key={`${t.id}-${t.kategoriId}-${t.akunId}-${t.metode}-${t.cicilan}`} t={t} kategori={kategori} akun={akun} />
               ))}
             </div>
           </div>
@@ -100,6 +104,23 @@ function BarisTx({ t, kategori, akun }: { t: TxView; kategori: { expense: Piliha
                   ))}
                 </select>
               </label>
+              {t.jenis === "expense" && t.paylater && (
+                <label className="col-span-2 text-xs text-slate-400">
+                  Pay over
+                  <select
+                    disabled={pending}
+                    value={t.cicilan}
+                    onChange={(e) => jalan(() => ubahTxApp(t.id, { cicilan: Number(e.target.value) }))}
+                    className="mt-1 w-full rounded-xl bg-black/30 px-2 py-2 text-sm text-slate-100 outline-none ring-1 ring-white/10"
+                  >
+                    {[1, 2, 3, 4, 5, 6, 9, 12, 18, 24].map((n) => (
+                      <option key={n} value={n}>
+                        {n === 1 ? "1 month (pay in full)" : `${n} months`}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
               <label className="text-xs text-slate-400">
                 Category
                 <select

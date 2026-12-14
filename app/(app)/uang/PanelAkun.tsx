@@ -1,11 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { fmtRp } from "@/lib/finance/uang.ts";
+import { bacaRp, fmtRp } from "@/lib/finance/uang.ts";
+import type { InfoCicilan } from "@/lib/finance/tagihan.ts";
 import { FUNGSI, IKON_FUNGSI, LABEL_FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
-import { akunUtamaApp, aturFungsiApp, aturJatuhTempoApp, aturSaldoApp, nonaktifAkunApp, tambahAkunApp } from "./actions.ts";
+import { akunUtamaApp, aturFungsiApp, aturJatuhTempoApp, hapusCicilanApp, tambahCicilanLamaApp, aturSaldoApp, nonaktifAkunApp, tambahAkunApp } from "./actions.ts";
 
-export type AkunView = { id: number; nama: string; jenis: "bank" | "paylater" | "cash"; saldo: number; utama: boolean; fungsi: Fungsi; jatuhTempo: number | null };
+export type AkunView = { id: number; nama: string; jenis: "bank" | "paylater" | "cash"; saldo: number; utama: boolean; fungsi: Fungsi; jatuhTempo: number | null; tempoBerikut: string; cicilan: InfoCicilan[] };
 
 export function PanelAkun({ akun }: { akun: AkunView[] }) {
   const [tambah, setTambah] = useState(false);
@@ -26,7 +27,7 @@ export function PanelAkun({ akun }: { akun: AkunView[] }) {
             ) : (
               <div className="divide-y divide-white/5 rounded-2xl border border-white/5 bg-white/[0.04]">
                 {isi.map((a) => (
-                  <BarisAkun key={`${a.id}-${a.saldo}-${a.utama}-${a.fungsi}-${a.jatuhTempo}`} a={a} />
+                  <BarisAkun key={`${a.id}-${a.saldo}-${a.utama}-${a.fungsi}-${a.jatuhTempo}-${a.cicilan.map((c) => `${c.rencanaId}:${c.sisaBulan}`).join(",")}`} a={a} />
                 ))}
               </div>
             )}
@@ -79,6 +80,26 @@ function BarisAkun({ a }: { a: AkunView }) {
           </button>
         </div>
       </div>
+      {pl && a.cicilan.length > 0 && (
+        <div className="mt-2 space-y-1 rounded-xl bg-black/20 p-2.5 text-xs text-slate-300">
+          <p className="text-slate-400">📆 Installments left</p>
+          {a.cicilan.map((c) => (
+            <div key={c.rencanaId} className="flex items-center justify-between gap-2">
+              <span className="min-w-0 truncate">
+                {c.catatan || "Installment"} · {c.sisaBulan} mo · {fmtRp(c.sisaJumlah)}
+              </span>
+              <span className="flex shrink-0 items-center gap-2">
+                <span className="text-slate-500">{fmtRp(c.perBulan)}/mo</span>
+                {c.lama && (
+                  <button disabled={pending} onClick={() => confirm("Remove this installment plan? Your debt amount stays as it is.") && jalan(() => hapusCicilanApp(c.rencanaId))} className="text-red-300 underline">
+                    remove
+                  </button>
+                )}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
       {edit && (
         <div className="mt-2 space-y-2">
           <div className="flex gap-2">
@@ -111,6 +132,7 @@ function BarisAkun({ a }: { a: AkunView }) {
               </button>
             </div>
           )}
+          {pl && <FormCicilanLama a={a} />}
           {!pl && (
             <label className="block text-xs text-slate-400">
               Purpose
@@ -178,6 +200,81 @@ function FormAkun({ onSelesai }: { onSelesai: () => void }) {
         </button>
       </div>
       <p className="text-xs text-slate-500">In the bot you can name it by its name, e.g. “makan 25rb mandiri”.</p>
+    </div>
+  );
+}
+
+function FormCicilanLama({ a }: { a: AkunView }) {
+  const [buka, setBuka] = useState(false);
+  const [nama, setNama] = useState("");
+  const [sisa, setSisa] = useState("");
+  const [bulan, setBulan] = useState("2");
+  const [tempo, setTempo] = useState(a.tempoBerikut);
+  const [tambah, setTambah] = useState<boolean | null>(null);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const n = bacaRp(sisa);
+  const bln = Number(bulan);
+  const otomatisTambah = n != null ? a.saldo < n : true;
+  const pakaiTambah = tambah ?? otomatisTambah;
+  const input = "mt-1 w-full rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60";
+
+  if (!buka) {
+    return (
+      <button onClick={() => setBuka(true)} className="w-full rounded-xl bg-white/10 py-2.5 text-sm">
+        ➕ Add an installment I already have
+      </button>
+    );
+  }
+  return (
+    <div className="space-y-2 rounded-xl bg-black/20 p-3">
+      <p className="text-xs text-slate-400">Money you still have to pay on this paylater, split over the coming months (e.g. 2jt left over 2 months).</p>
+      <label className="block text-xs text-slate-400">
+        What it is
+        <input value={nama} onChange={(e) => setNama(e.target.value)} maxLength={40} placeholder="e.g. Flight tickets" className={input} />
+      </label>
+      <div className="grid grid-cols-2 gap-2">
+        <label className="block text-xs text-slate-400">
+          Still to pay (Rp)
+          <input value={sisa} onChange={(e) => setSisa(e.target.value)} inputMode="decimal" placeholder="2jt" className={input} />
+        </label>
+        <label className="block text-xs text-slate-400">
+          Months left
+          <input value={bulan} onChange={(e) => setBulan(e.target.value)} inputMode="numeric" className={input} />
+        </label>
+      </div>
+      <label className="block text-xs text-slate-400">
+        Next due date
+        <input type="date" value={tempo} onChange={(e) => setTempo(e.target.value)} className={input} />
+      </label>
+      {n != null && bln >= 1 && <p className="text-xs text-slate-500">About {fmtRp(Math.floor(n / bln))} a month.</p>}
+      <label className="flex items-start gap-2 text-xs text-slate-300">
+        <input type="checkbox" checked={pakaiTambah} onChange={(e) => setTambah(e.target.checked)} className="mt-0.5 size-4 accent-emerald-500" />
+        <span>Add this to the amount I owe on {a.nama} (leave it off if you already set that amount to include it). Now: {fmtRp(a.saldo)}.</span>
+      </label>
+      {error && <p className="text-sm text-red-300">{error}</p>}
+      <div className="flex gap-2">
+        <button
+          disabled={pending}
+          onClick={() =>
+            start(async () => {
+              const r = await tambahCicilanLamaApp({ akunId: a.id, catatan: nama, sisa, bulan: bln, jatuhTempoPertama: tempo, tambahKeHutang: pakaiTambah });
+              if (!r.ok) setError(r.error);
+              else {
+                setBuka(false);
+                setNama("");
+                setSisa("");
+              }
+            })
+          }
+          className="flex-1 rounded-xl bg-emerald-500 py-2.5 text-sm font-semibold text-emerald-950 disabled:opacity-50"
+        >
+          {pending ? "…" : "Add installment"}
+        </button>
+        <button onClick={() => setBuka(false)} className="rounded-xl bg-white/10 px-4 text-sm">
+          Cancel
+        </button>
+      </div>
     </div>
   );
 }

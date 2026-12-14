@@ -28,10 +28,12 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
   const [metode, setMetode] = useState<Metode | null>(null);
   const [items, setItems] = useState<ItemUi[]>([]);
   const [pecah, setPecah] = useState(false);
+  const [bulan, setBulan] = useState(1);
   const [pesan, setPesan] = useState<{ jenis: "error" | "ok"; teks: string } | null>(null);
   const [pending, start] = useTransition();
 
   const kas = akun.find((a) => a.kas) ?? null;
+  const lewatPaylater = akun.find((a) => a.id === akunId)?.paylater ?? false;
   const namaKat = (id: number | null) => kategori.find((c) => c.id === id)?.label ?? "🧾 Uncategorized";
 
   const total = bacaRp(jumlah) ?? 0;
@@ -60,6 +62,7 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
       setKategoriId(r.kategoriId);
       setAkunId(r.akunId);
       setMetode(r.metode);
+      setBulan(1);
       const daftar = r.item.map((i) => ({ nama: i.nama, harga: i.harga, kategoriId: i.kategoriId, awal: i.kategoriId }));
       setItems(daftar);
       setPecah(new Set(daftar.map((i) => i.kategoriId)).size >= 2);
@@ -97,7 +100,7 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
     setPesan(null);
     start(async () => {
       const r = await simpanStrukApp({
-        fotoPath: hasil.fotoPath, jumlah, catatan, toko: hasil.toko, tanggal, kategoriId, akunId, metode,
+        fotoPath: hasil.fotoPath, jumlah, catatan, toko: hasil.toko, tanggal, kategoriId, akunId, metode, bulan: lewatPaylater ? bulan : 1,
         item: pecahAktif ? items.map((i) => ({ nama: i.nama, harga: i.harga, kategoriId: i.kategoriId, diubah: i.kategoriId !== i.awal })) : null,
       });
       if (!r.ok) {
@@ -223,6 +226,20 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
             </div>
             {hasil.metodeTeks && <p className="mt-1.5 text-xs text-slate-500">The receipt says: “{hasil.metodeTeks}”</p>}
           </div>
+
+          {lewatPaylater && (
+            <div>
+              <p className="mb-1.5 text-xs text-slate-400">Pay over</p>
+              <div className="flex flex-wrap gap-2">
+                {[1, 2, 3, 6, 9, 12].map((n) => (
+                  <button key={n} onClick={() => setBulan(n)} className={chip(bulan === n)}>
+                    {n === 1 ? "Pay in full" : `${n} months`}
+                  </button>
+                ))}
+              </div>
+              {bulan > 1 && total > 0 && <p className="mt-1.5 text-xs text-slate-500">About {fmtRp(Math.floor(total / bulan))} a month, added to that paylater’s bills.</p>}
+            </div>
+          )}
 
           <div>
             <p className="mb-1.5 text-xs text-slate-400">How you paid</p>

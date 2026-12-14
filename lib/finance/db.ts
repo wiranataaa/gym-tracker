@@ -20,7 +20,7 @@ export type Tx = TxHitung & {
   dibuat: string;
   metode: Metode | null;
 };
-export type Goal = { id: number; name: string; icon: string; targetIdr: number; deadline: string | null; priority: number; isDone: boolean; akunId: number | null };
+export type Goal = { id: number; name: string; icon: string; targetIdr: number; deadline: string | null; priority: number; isDone: boolean; akunId: number | null; /** rencana tabungan per siklus bulan (null = belum diatur) */ bulanan: number | null };
 export type GoalEntry = { id: number; goalId: number; jumlah: number; tanggal: string; catatan: string | null };
 
 type AkunRow = { id: number; name: string; kind: Akun["kind"]; aliases: string[]; opening_idr: number; is_default: boolean; is_active: boolean; sort: number; purpose: string };
@@ -365,13 +365,20 @@ export async function simpanRingkasanUang(kind: "week" | "month", period: string
 
 // ---------- Goals ----------
 
-type GoalRow = { id: number; name: string; icon: string; target_idr: number; deadline: string | null; priority: number; is_done: boolean; account_id: number | null };
-const toGoal = (r: GoalRow): Goal => ({ id: r.id, name: r.name, icon: r.icon, targetIdr: Number(r.target_idr), deadline: r.deadline, priority: r.priority, isDone: r.is_done, akunId: r.account_id });
+type GoalRow = { id: number; name: string; icon: string; target_idr: number; deadline: string | null; priority: number; is_done: boolean; account_id: number | null; monthly_idr?: number | null };
+const toGoal = (r: GoalRow): Goal => ({ id: r.id, name: r.name, icon: r.icon, targetIdr: Number(r.target_idr), deadline: r.deadline, priority: r.priority, isDone: r.is_done, akunId: r.account_id, bulanan: r.monthly_idr == null ? null : Number(r.monthly_idr) });
 
 export async function listGoals(): Promise<Goal[]> {
-  const { data, error } = await db().from("fin_goals").select("id,name,icon,target_idr,deadline,priority,is_done,account_id").order("is_done").order("priority").order("id");
-  if (error || !data) return [];
-  return (data as GoalRow[]).map(toGoal);
+  const baca = (kolom: string) => db().from("fin_goals").select(kolom).order("is_done").order("priority").order("id");
+  // monthly_idr dari SQL 023; sebelum dijalankan, pakai kolom lama saja
+  let hasil = await baca("id,name,icon,target_idr,deadline,priority,is_done,account_id,monthly_idr");
+  if (hasil.error) hasil = await baca("id,name,icon,target_idr,deadline,priority,is_done,account_id");
+  if (hasil.error || !hasil.data) return [];
+  return (hasil.data as unknown as GoalRow[]).map(toGoal);
+}
+
+export async function aturGoalBulanan(id: number, jumlah: number | null): Promise<void> {
+  must(await db().from("fin_goals").update({ monthly_idr: jumlah == null ? null : Math.round(jumlah) }).eq("id", id).select("id"));
 }
 
 export async function listEntri(): Promise<GoalEntry[]> {

@@ -392,6 +392,12 @@ export async function perintahBudget(ctx: Ctx, arg: string): Promise<void> {
     else lines.push("", `Left overall: ${fmtRp(k.totalPos.sisa)} of ${fmtRp(k.totalPos.totalBudget)}${k.totalPos.tanpaBudget > 0 ? ` · ${fmtRp(k.totalPos.tanpaBudget)} spent outside these` : ""}`);
     const tanpa = ex.filter((c) => !k.budget.has(c.id));
     if (tanpa.length) lines.push(`No budget yet: ${tanpa.map((c) => c.name).join(", ")}`);
+    if (k.tabungan.items.length) lines.push(`💎 Savings plan: saved ${fmtRp(k.tabungan.totalDisetor)} of ${fmtRp(k.tabungan.totalBulanan)} this month`);
+    const masuk = k.bulan.masuk > 0 ? k.bulan.masuk : (k.gajiBulanan ?? 0);
+    if (masuk > 0) {
+      const belum = masuk - k.totalPos.totalBudget - k.tabungan.totalBulanan;
+      lines.push(belum === 0 ? "Every rupiah of your income has a job ✅" : belum > 0 ? `Not assigned yet: ${fmtRp(belum)} (income ${fmtRp(masuk)} − budgets − savings plan)` : `⚠️ Over-assigned by ${fmtRp(-belum)} (income ${fmtRp(masuk)})`);
+    }
     lines.push("", "Set one: /budget food 2jt (stays for the next months until you change it) · remove: /budget food off");
     return void (await ctx.send(lines.join("\n"), [[{ text: "📊 Open Budget", url: `${APP_URL}/uang/budget` }]]));
   }
@@ -669,8 +675,15 @@ export async function ringkasanBulanLalu(ctx: Ctx): Promise<boolean> {
   if (b.masuk === 0 && b.keluar === 0) return false;
   const lines = [`📅 ${k.siklus.label} recap`, `Income ${fmtRp(b.masuk)} · Spent ${fmtRp(b.keluar)} · Left ${fmtRp(b.sisa)}${b.masuk > 0 ? ` (${b.persenSisa}%)` : ""}`];
   for (const c of b.perKategori.slice(0, 5)) lines.push(`• ${namaKategori(c.kategoriId, k)} ${fmtRp(c.jumlah)} (${c.persen}%)`);
+  const hemat = k.pos.filter((p) => !p.tetap && p.sisa > 0);
+  const totalHemat = hemat.reduce((a, p) => a + p.sisa, 0);
+  const tombol: Keyboard = [];
+  if (totalHemat > 0) {
+    lines.push("", `🧹 Left unspent in your budgets: ${fmtRp(totalHemat)}`, hemat.map((p) => `${p.icon} ${p.nama} ${fmtRp(p.sisa)}`).join(" · "), "Put it to work so it doesn’t quietly get spent: tap a goal, or send e.g. nabung macbook 500rb.");
+    for (const g of k.goals.filter((x) => !x.isDone).slice(0, 4)) tombol.push([{ text: `${g.icon} ${g.name} +${fmtRpRingkas(totalHemat)}`, data: `fn:t:${g.id}:${totalHemat}` }]);
+  }
   lines.push("", `Net worth now: ${fmtRp(k.kekayaan.bersih)}`);
-  await ctx.send(lines.join("\n"), [[{ text: "💰 Open Money", url: `${APP_URL}/uang` }]]);
+  await ctx.send(lines.join("\n"), [...tombol, [{ text: "💰 Open Money", url: `${APP_URL}/uang` }]]);
   return true;
 }
 

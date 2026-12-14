@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import {
   aturBudgetBulan, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
-  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturJatuhTempo, aturMulaiSiklus, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
+  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturGoalBulanan, aturJatuhTempo, aturMulaiSiklus, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
 } from "@/lib/finance/db.ts";
 import { bacaMetode, FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
@@ -393,4 +393,23 @@ export async function catatGajiApp(input: { jumlah: string; tanggal: string; aku
   }
   refresh();
   return { ok: true, pesan: `Salary ${fmtRp(total)} logged${bagian.length ? ` and split to ${bagian.length} account${bagian.length === 1 ? "" : "s"}` : ""}${catatan}` };
+}
+
+/** Rencana tabungan per siklus bulan untuk satu goal (kosong = hapus rencana). */
+export async function aturGoalBulananApp(goalId: number, teks: string): Promise<Result> {
+  await requireOwner();
+  if (!validId(goalId)) return { ok: false, error: "Invalid goal" };
+  const t = (teks ?? "").trim();
+  let n: number | null = null;
+  if (t !== "" && t !== "0") {
+    n = bacaRp(t);
+    if (n == null) return { ok: false, error: "Type an amount like 1,5jt" };
+  }
+  try {
+    await aturGoalBulanan(goalId, n);
+  } catch {
+    return { ok: false, error: "This needs one more setup step: run the 023_money_goal_bulanan.sql file in Supabase" };
+  }
+  refresh();
+  return { ok: true };
 }

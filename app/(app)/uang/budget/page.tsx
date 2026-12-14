@@ -9,6 +9,7 @@ import { KartuPos, type KartuPosData } from "../KartuPos.tsx";
 import { NavBulan } from "../NavBulan.tsx";
 import { TambahPos } from "../TambahPos.tsx";
 import { labelBulan, pilihBulan } from "../util.ts";
+import { KartuTabungan } from "../KartuTabungan.tsx";
 import { PengaturanBudget } from "../PengaturanBudget.tsx";
 
 export default async function BudgetPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
@@ -45,7 +46,11 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   const pemasukan = k.bulan.masuk;
   // Pemasukan yang dipakai merencanakan: yang sudah tercatat di siklus ini, kalau belum ada pakai gaji yang diharapkan
   const rencanaMasuk = pemasukan > 0 ? pemasukan : (k.gajiBulanan ?? 0);
-  const belumDijatah = rencanaMasuk - t.totalBudget;
+  const tab = k.tabungan;
+  const belumDijatah = rencanaMasuk - t.totalBudget - tab.totalBulanan;
+  // Sisa budget yang belum kepakai di pos fleksibel: kalau siklus berakhir segini, inilah yang "hemat"
+  const sisaHemat = k.pos.filter((p) => !p.tetap && p.sisa > 0);
+  const totalHemat = sisaHemat.reduce((a, p) => a + p.sisa, 0);
   const masaDepan = bulan > bulanIni;
 
   return (
@@ -64,7 +69,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
               {belumDijatah > 0 ? `${fmtRp(belumDijatah)} not assigned yet` : belumDijatah < 0 ? `${fmtRp(-belumDijatah)} over-assigned` : "Every rupiah has a job ✅"}
             </p>
             <p className="text-xs text-slate-400">
-              {fmtRp(rencanaMasuk)} income − {fmtRp(t.totalBudget)} budgeted
+              {fmtRp(rencanaMasuk)} income − {fmtRp(t.totalBudget)} budgeted{tab.totalBulanan > 0 ? ` − ${fmtRp(tab.totalBulanan)} savings plan` : ""}
             </p>
           </div>
         ) : (
@@ -88,6 +93,20 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
         )}
         {masaDepan && <p className="text-xs text-sky-200">Planning ahead: this month starts with the numbers carried over from before. Change what you want.</p>}
       </section>
+
+      <KartuTabungan
+        goals={k.goals.filter((g) => !g.isDone).map((g) => ({ id: g.id, nama: g.name, icon: g.icon, bulanan: g.bulanan, disetor: tab.items.find((i) => i.goalId === g.id)?.disetor ?? 0, terkumpul: g.terkumpul, target: g.targetIdr }))}
+        total={tab.totalBulanan}
+        disetor={tab.totalDisetor}
+      />
+
+      {totalHemat > 0 && t.totalBudget > 0 && (
+        <section className="space-y-2 rounded-2xl border border-emerald-300/15 bg-emerald-400/[0.06] p-4">
+          <p className="text-sm font-medium text-emerald-100">🧹 Unspent so far: {fmtRp(totalHemat)}</p>
+          <p className="text-xs text-slate-300">{sisaHemat.map((p) => `${p.icon} ${p.nama} ${fmtRp(p.sisa)}`).join(" · ")}</p>
+          <p className="text-xs text-slate-400">When the month ends, move what is still left into a goal (Accounts → Move money, pick the goal) so it doesn’t quietly get spent. Fixed bills are not counted here.</p>
+        </section>
+      )}
 
       <div className="space-y-3">
         {adaBudget.map((x) => (

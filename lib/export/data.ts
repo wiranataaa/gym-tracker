@@ -3,14 +3,15 @@ import { db, must } from "../supabase.ts";
 import { todayWIB } from "../time.ts";
 import { buatCsv } from "./csv.ts";
 import { getCardioDetail } from "../workout/db.ts";
+import { listAkun, listKategori, semuaTx } from "../finance/db.ts";
 
 // Data untuk export CSV (dibuka di Google Sheets). Baca-saja.
 
-export type JenisExport = "latihan" | "nutrisi" | "timbangan";
-export const JENIS_VALID: JenisExport[] = ["latihan", "nutrisi", "timbangan"];
+export type JenisExport = "latihan" | "nutrisi" | "timbangan" | "uang";
+export const JENIS_VALID: JenisExport[] = ["latihan", "nutrisi", "timbangan", "uang"];
 
 /** Nama file unduhan dalam bahasa Inggris. */
-export const NAMA_FILE: Record<JenisExport, string> = { latihan: "workouts", nutrisi: "meals", timbangan: "weigh-ins" };
+export const NAMA_FILE: Record<JenisExport, string> = { latihan: "workouts", nutrisi: "meals", timbangan: "weigh-ins", uang: "money" };
 
 /** Nilai yang tersimpan di database -> tulisan Inggris di file. */
 const EN: Record<string, string> = {
@@ -144,7 +145,21 @@ async function csvTimbangan(): Promise<string> {
   );
 }
 
+async function csvUang(): Promise<string> {
+  const [akun, kat, txs] = await Promise.all([listAkun(true), listKategori(true), semuaTx()]);
+  const namaAkun = new Map(akun.map((a) => [a.id, a.name]));
+  const namaKat = new Map(kat.map((c) => [c.id, c.name]));
+  return buatCsv(
+    ["date", "type", "amount_idr", "category", "account", "to_account", "note", "source"],
+    txs
+      .slice()
+      .sort((a, b) => (a.tanggal < b.tanggal ? 1 : a.tanggal > b.tanggal ? -1 : b.id - a.id))
+      .map((t) => [t.tanggal, t.jenis, t.jumlah, t.kategoriId ? namaKat.get(t.kategoriId) : "", namaAkun.get(t.akunId), t.keAkunId ? namaAkun.get(t.keAkunId) : "", t.catatan ?? "", EN[t.sumber] ?? t.sumber]),
+  );
+}
+
 export async function buatExport(jenis: JenisExport): Promise<string> {
+  if (jenis === "uang") return csvUang();
   if (jenis === "latihan") return csvLatihan();
   if (jenis === "nutrisi") return csvNutrisi();
   return csvTimbangan();

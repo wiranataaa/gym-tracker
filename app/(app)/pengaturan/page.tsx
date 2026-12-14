@@ -15,6 +15,7 @@ const EKSPOR = [
   { jenis: "latihan", judul: "🏋️ Workout history", ket: "Every set: date, exercise, weight, reps, RPE" },
   { jenis: "nutrisi", judul: "🍽️ Meal history", ket: "Every meal: calories, protein, carbs, fat, items" },
   { jenis: "timbangan", judul: "⚖️ Weigh-in history", ket: "Weight, body fat, muscle, and weigh-in condition" },
+  { jenis: "uang", judul: "💰 Money entries", ket: "Every expense, income, and transfer: amount, category, account" },
 ];
 
 export default async function PengaturanPage() {

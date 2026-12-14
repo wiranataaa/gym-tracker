@@ -1,0 +1,75 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { z } from "zod";
+import { logUsage } from "./usage.ts";
+
+// Baca struk belanja atau bukti bayar (QRIS, e-wallet, m-banking) dari foto.
+// AI cuma MEMBACA angka yang tertulis; nggak boleh menebak. Nata selalu konfirmasi sebelum disimpan.
+
+export const MODEL = "claude-sonnet-5-5";
+
+export const Struk = z.object({
+  ada_transaksi: z.boolean().describe("false if the image is not a receipt, payment proof, or invoice"),
+  jumlah_rp: z
+    .number()
+    .describe("The TOTAL actually paid, in whole rupiah, exactly as printed (Indonesian format: Rp 25.000 = 25000, Rp 1.250.500 = 1250500). 0 if you can't read it"),
+  toko: z.string().describe("Merchant or recipient name as printed, short. Empty if unknown"),
+  tanggal: z.string().describe("Date printed on it as YYYY-MM-DD. Empty if not visible"),
+  kategori: z.string().describe("Best matching category name. Must be exactly one of the allowed names, or empty"),
+  metode: z.string().describe("Payment method visible (QRIS, GoPay, GoPay Later, ShopeePay, BCA, OCBC, SeaBank, Jenius, cash...). Empty if not visible"),
+  catatan: z.string().describe("Very short note of what was bought, max 6 words, e.g. 'groceries Indomaret'. Empty if unclear"),
+  keyakinan: z.enum(["rendah", "sedang", "tinggi"]).describe("confidence in the TOTAL amount: rendah = low, sedang = medium, tinggi = high"),
+});
+
+export type StrukData = z.infer<typeof Struk>;
+
+export type StrukResult = { ok: true; data: StrukData } | { ok: false; reason: string };
+
+const system = (kategori: string[]) => `You read receipts and payment proofs for one person in Indonesia (rupiah, IDR).
+
+Rules:
+- Report only what is printed. Never guess or compute a total yourself: use the line labelled TOTAL / GRAND TOTAL / TOTAL BAYAR / Jumlah / Total Pembayaran. If there is a tax or service line, the total already includes it.
+- Indonesian number format uses dots for thousands: "Rp 25.000" is 25000, not 25. Read digits carefully.
+- For QRIS/e-wallet/m-banking screens, the paid amount is the transaction amount, not the balance.
+- If several totals conflict or the photo is blurry, set confidence to rendah and use the most likely total (0 if truly unreadable).
+- Category must be exactly one of: ${kategori.join(", ")}. Leave empty if none fits.
+- Write short text, in English (merchant names stay as printed).`;
+
+const client = () => new Anthropic({ timeout: 25_000, maxRetries: 1 });
+
+export type ImageType = "image/jpeg" | "image/png" | "image/webp";
+
+export async function bacaStruk(base64: string, mediaType: ImageType, kategori: string[], caption?: string): Promise<StrukResult> {
+  try {
+    const response = await client().messages.parse({
+      model: MODEL,
+      max_tokens: 1500,
+      system: system(kategori),
+      output_config: { effort: "low", format: zodOutputFormat(Struk) },
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
+            { type: "text", text: caption?.trim() ? `Read this receipt or payment proof. Note from the owner: "${caption.trim().slice(0, 200)}"` : "Read this receipt or payment proof." },
+          ],
+        },
+      ],
+    });
+    await logUsage("uang_struk", MODEL, response.usage.input_tokens, response.usage.output_tokens);
+    if (response.stop_reason === "refusal") return { ok: false, reason: "The AI refused this one. Try another photo." };
+    if (response.stop_reason === "max_tokens") return { ok: false, reason: "The AI answer got cut off. Try again." };
+    if (!response.parsed_output) return { ok: false, reason: "Couldn’t read the AI answer. Try again." };
+    return { ok: true, data: response.parsed_output };
+  } catch (err) {
+    if (err instanceof Anthropic.RateLimitError) return { ok: false, reason: "The AI hit its request limit. Try again shortly." };
+    if (err instanceof Anthropic.AuthenticationError) return { ok: false, reason: "Problem with the Claude API key (check Vercel)." };
+    if (err instanceof Anthropic.APIError) {
+      if (/credit|balance/i.test(err.message)) return { ok: false, reason: "Out of Anthropic credit. Top up in the Console." };
+      console.error("Claude API error (struk):", err.status, err.message);
+    } else {
+      console.error("Error AI (struk):", err);
+    }
+    return { ok: false, reason: "The AI had an error. Try again shortly." };
+  }
+}

@@ -303,3 +303,15 @@ Samakan dengan proyek Nata yang lain biar familiar:
 - PWA
 
 Selesaikan dan uji tiap fase dengan Nata sebelum lanjut ke fase berikutnya. Di akhir tiap fase, beri ringkasan singkat: apa yang sudah jalan, cara mencobanya, dan apa yang berikutnya.
+
+---
+
+## 9. Money (catatan keuangan, ditambah 14 Des 2026)
+
+Permintaan Nata: gym tracker ini juga jadi catatan keuangan. Semua UI/bot/teks dalam bahasa Inggris santai.
+
+- **Input utama lewat bot Telegram** (`warteg 25rb`, `+15jt gaji`, `tf 1jt bca ke ocbc`, `bayar gopay later 500rb`, `nabung macbook 1jt`); foto struk/bukti QRIS dengan caption "struk" dibaca AI dan dikonfirmasi dulu. Dashboard: tab **Money** (`/uang`).
+- **Aturan sama seperti fitur lain:** semua angka (saldo, utang paylater, sisa bulan, setoran per bulan, budget) dihitung kode di `lib/finance/*`; AI cuma membaca struk, tidak mengarang angka. Belanja paylater dihitung saat belanja, bayar paylater = transfer (tidak dihitung dobel). Goals = amplop virtual (uang tetap di rekening, "free money" = total dikurangi yang dialokasikan).
+- Semua input manual (tanpa sinkron bank/e-wallet). Bukan saran keuangan/investasi.
+- SQL: `supabase/016_keuangan.sql` (tabel `fin_*`). Saldo awal sengaja 0; atur saldo asli lewat app (Money → Accounts → Set) atau `/balance`.
+- Detail pribadi (daftar rekening, gaji, goals) disimpan di database dan memori lokal, bukan di repo.

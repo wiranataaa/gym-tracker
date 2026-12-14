@@ -44,6 +44,8 @@ import { bacaKodeSet, kodeSet } from "./kodeSet.ts";
 import { buatKesimpulanSesi } from "../ai/summary.ts";
 import { handleMakanText, handleNutriCallback, handlePhoto, showFavorites, showProgress } from "./nutrition.ts";
 import { callbackTidur, perintahTidur, sudahBangun } from "./tidur.ts";
+import { callbackUang, catatUangTeks, handleStruk, kelihatanUang, KATA_STRUK, perintahBudget, perintahGoals, perintahHariIni, perintahSaldo, perintahUang } from "./uang.ts";
+import { adaUang } from "../finance/uang.ts";
 
 export type Ctx = {
   send: (text: string, keyboard?: Keyboard) => Promise<void>;
@@ -75,6 +77,14 @@ const HELP = [
   "/sleep — recap + \"going to sleep\" / \"I'm awake\" buttons (or /wake). Manual: /sleep 23:30 6:00 slept well",
   "cardio 20 10 5.5 — log cardio: minutes, incline %, speed km/h (incline/speed optional)",
   "📸 Send a food photo — I estimate calories and protein",
+  "",
+  "💰 Money:",
+  "warteg 25rb · bensin 30rb ocbc · kemarin kopi 20rb — log spending (account optional, BCA is the default)",
+  "+15jt gaji bca — log income · tf 1jt bca ke ocbc — move money · bayar gopay later 500rb — pay off paylater",
+  "nabung macbook 1jt — set money aside for a goal",
+  "🧾 Send a receipt or QRIS proof photo with the caption 'struk' — I read the total (you confirm before saving)",
+  "/money — balances + this month · /spent — today’s entries · /goals · /budget · /balance bca 3.5jt — set a real balance",
+  "",
   "⚖️ Send a Tanita screenshot with the caption 'tanita' — I read every body composition number (you confirm before saving)",
   "/food white rice + grilled chicken + 2 tempeh — estimate from text. Forgot the photo? Just type it: 'had 2 slices of pizza'",
   "/fav — log a favorite food with one tap",
@@ -678,6 +688,8 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
   if (input.photoFileId) {
     // Foto dengan caption "tanita" = layar timbangan komposisi badan; selain itu dianggap makanan
     if (KATA_TANITA.test(input.caption ?? "")) return handleTanita(ctx, input.photoFileId, input.caption);
+    // Caption soal struk/bayar atau ada jumlah rupiahnya = bukti pengeluaran, bukan makanan
+    if (KATA_STRUK.test(input.caption ?? "") || adaUang(input.caption ?? "")) return handleStruk(ctx, input.photoFileId, input.caption);
     return handlePhoto(ctx, input.photoFileId, input.caption);
   }
 
@@ -686,6 +698,7 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
     if (await callbackTanita(ctx, data)) return;
     if (await callbackDeload(ctx, data)) return;
     if (await callbackTidur(ctx, data)) return;
+    if (await callbackUang(ctx, data)) return;
     if (await callbackKalimatBebas(ctx, today, data)) return;
     if (await handleNutriCallback(ctx, data)) return;
     if (data === "mulai") return void (await startWorkout(ctx, today));
@@ -784,6 +797,23 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
       case "/cardio":
       case "/kardio":
         return catatKardio(ctx, today, rest.join(" "));
+      case "/money":
+      case "/uang":
+        return perintahUang(ctx);
+      case "/spent":
+      case "/pengeluaran":
+        return perintahHariIni(ctx);
+      case "/balance":
+      case "/saldo":
+        return perintahSaldo(ctx, rest.join(" "));
+      case "/goals":
+      case "/tujuan":
+        return perintahGoals(ctx);
+      case "/save":
+      case "/nabung":
+        return catatUangTeks(ctx, `nabung ${rest.join(" ")}`);
+      case "/budget":
+        return perintahBudget(ctx, rest.join(" "));
       default:
         return ctx.send("Unknown command. Send /help for the list.");
     }
@@ -792,6 +822,9 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
   // "kardio 20" / "cardio 20 10 5.5" (menit, incline, speed) tanpa garis miring
   const kardio = text.match(/^(?:kardio|cardio)\s+(\d.*)$/i);
   if (kardio) return catatKardio(ctx, today, kardio[1]);
+
+  // Ada jumlah rupiah (25rb, 1,5jt, 25.000) = catatan keuangan. Angka latihan (60x10) nggak pernah kebaca uang.
+  if (kelihatanUang(text)) return catatUangTeks(ctx, text);
 
   return logText(ctx, today, text);
 }

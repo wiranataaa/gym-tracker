@@ -9,6 +9,7 @@ const TAB = [
   { href: "/nutrisi", label: "Nutrition", icon: "🍽️" },
   { href: "/progres", label: "Progress", icon: "📈" },
   { href: "/badan", label: "Body", icon: "⚖️" },
+  { href: "/uang", label: "Money", icon: "💰" },
 ];
 
 export function NavBawah() {
@@ -17,7 +18,7 @@ export function NavBawah() {
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-[#0b0f14]/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur">
-      <div className="mx-auto grid max-w-md grid-cols-5">
+      <div className="mx-auto grid max-w-md grid-cols-6">
         {TAB.map((t) => (
           <Link
             key={t.href}

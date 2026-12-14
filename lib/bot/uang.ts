@@ -90,7 +90,8 @@ async function tampilTx(tx: Tx, today: string, judul?: string): Promise<{ text: 
     const kat = namaKategori(tx.kategoriId, k);
     lines.push(`${draft ? "🧾" : IKON_JENIS[tx.jenis]} ${judul ?? (draft ? `${verb} (not saved yet)` : verb)} ${fmtRp(tx.jumlah)} · ${kat}`);
     const catatan = tx.catatan ? `${tx.catatan} · ` : "";
-    const cara = tx.metode ? ` via ${LABEL_METODE[tx.metode]}` : "";
+    const dompetCash = k.akun.find((x) => x.id === tx.akunId)?.kind === "cash";
+    const cara = tx.metode && !(tx.metode === "cash" && dompetCash) ? ` via ${LABEL_METODE[tx.metode]}` : "";
     lines.push(`${catatan}${namaAkun(tx.akunId, k)}${cara} (${saldoTeks(tx.akunId, k)}) · ${when}`);
     if (!draft && tx.jenis === "expense") {
       const bulan = k.bulan;

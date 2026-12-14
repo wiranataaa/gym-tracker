@@ -3,34 +3,31 @@
 import { useState, useTransition } from "react";
 import { bacaRp, fmtRp } from "@/lib/finance/uang.ts";
 import type { InfoCicilan } from "@/lib/finance/tagihan.ts";
-import { FUNGSI, IKON_FUNGSI, LABEL_FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
-import { akunUtamaApp, aturFungsiApp, aturJatuhTempoApp, hapusCicilanApp, tambahCicilanLamaApp, aturSaldoApp, nonaktifAkunApp, tambahAkunApp } from "./actions.ts";
+import { akunUtamaApp, aturJatuhTempoApp, hapusCicilanApp, tambahCicilanLamaApp, aturSaldoApp, nonaktifAkunApp, tambahAkunApp } from "./actions.ts";
 
-export type AkunView = { id: number; nama: string; jenis: "bank" | "paylater" | "cash"; saldo: number; utama: boolean; fungsi: Fungsi; jatuhTempo: number | null; tempoBerikut: string; cicilan: InfoCicilan[] };
+export type AkunView = { id: number; nama: string; jenis: "bank" | "paylater" | "cash"; saldo: number; utama: boolean; jatuhTempo: number | null; tempoBerikut: string; cicilan: InfoCicilan[] };
 
 export function PanelAkun({ akun }: { akun: AkunView[] }) {
   const [tambah, setTambah] = useState(false);
   return (
     <div className="space-y-2">
-      {[...FUNGSI, "paylater" as const].map((g) => {
-        const isi = g === "paylater" ? akun.filter((a) => a.jenis === "paylater") : akun.filter((a) => a.jenis !== "paylater" && a.fungsi === g);
-        if (isi.length === 0 && (g === "other" || g === "paylater")) return null;
-        const total = isi.reduce((t, a) => t + a.saldo, 0);
+      {[
+        { judul: "🏦 Accounts", isi: akun.filter((a) => a.jenis !== "paylater") },
+        { judul: "💳 Paylater (you owe)", isi: akun.filter((a) => a.jenis === "paylater") },
+      ].map((g) => {
+        if (g.isi.length === 0) return null;
+        const total = g.isi.reduce((t, a) => t + a.saldo, 0);
         return (
-          <div key={g} className="space-y-1.5">
+          <div key={g.judul} className="space-y-1.5">
             <div className="flex items-baseline justify-between px-1 text-sm">
-              <span className="font-medium text-slate-300">{g === "paylater" ? "💳 Paylater (you owe)" : `${IKON_FUNGSI[g]} ${LABEL_FUNGSI[g]}`}</span>
+              <span className="font-medium text-slate-300">{g.judul}</span>
               <span className="text-slate-400">{fmtRp(total)}</span>
             </div>
-            {isi.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-white/10 p-3 text-xs text-slate-500">No account here yet. Pick this on an account below (tap Set → Purpose).</p>
-            ) : (
-              <div className="divide-y divide-white/5 rounded-2xl border border-white/5 bg-white/[0.04]">
-                {isi.map((a) => (
-                  <BarisAkun key={`${a.id}-${a.saldo}-${a.utama}-${a.fungsi}-${a.jatuhTempo}-${a.cicilan.map((c) => `${c.rencanaId}:${c.sisaBulan}`).join(",")}`} a={a} />
-                ))}
-              </div>
-            )}
+            <div className="divide-y divide-white/5 rounded-2xl border border-white/5 bg-white/[0.04]">
+              {g.isi.map((a) => (
+                <BarisAkun key={`${a.id}-${a.saldo}-${a.utama}-${a.jatuhTempo}-${a.cicilan.map((c) => `${c.rencanaId}:${c.sisaBulan}`).join(",")}`} a={a} />
+              ))}
+            </div>
           </div>
         );
       })}
@@ -133,23 +130,6 @@ function BarisAkun({ a }: { a: AkunView }) {
             </div>
           )}
           {pl && <FormCicilanLama a={a} />}
-          {!pl && (
-            <label className="block text-xs text-slate-400">
-              Purpose
-              <select
-                disabled={pending}
-                value={a.fungsi}
-                onChange={(e) => jalan(() => aturFungsiApp(a.id, e.target.value))}
-                className="mt-1 w-full rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate-100 outline-none ring-1 ring-white/10"
-              >
-                {FUNGSI.map((f) => (
-                  <option key={f} value={f}>
-                    {IKON_FUNGSI[f]} {LABEL_FUNGSI[f]}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
           <div className="flex gap-2">
             {!pl && !a.utama && (
               <button disabled={pending} onClick={() => jalan(() => akunUtamaApp(a.id))} className="rounded-lg bg-white/10 px-3 py-1.5 text-xs disabled:opacity-50">

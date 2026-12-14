@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import {
   aturBudgetBulan, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
-  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturJatuhTempo, tambahSumberPemasukan, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
+  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, setorKeGoal, ubahGoal, ubahTx, getTx, aturJatuhTempo, tambahSumberPemasukan, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
 } from "@/lib/finance/db.ts";
-import { bacaMetode, FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
+import { bacaMetode } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
 import { pasangCicilan } from "@/lib/finance/cicilan.ts";
 import { jatuhTempoBerikut } from "@/lib/finance/tagihan.ts";
@@ -203,23 +203,20 @@ export async function setoranApp(goalId: number, teks: string, ambil: boolean): 
   if (!validId(goalId)) return { ok: false, error: "Invalid goal" };
   const n = bacaRp(teks ?? "");
   if (n == null) return { ok: false, error: "Type an amount like 500.000 or 500rb" };
-  await tambahSetoran(goalId, ambil ? -n : n, todayWIB(), ambil ? "withdrawn" : null);
+  let pindah: { dari: string; ke: string } | null = null;
+  try {
+    pindah = await setorKeGoal(goalId, n, todayWIB(), ambil);
+  } catch {
+    return { ok: false, error: "Goal not found" };
+  }
   refresh();
-  return { ok: true };
+  return { ok: true, pesan: pindah ? `Moved ${fmtRp(n)} from ${pindah.dari} to ${pindah.ke}` : ambil ? "Taken out" : "Set aside" };
 }
 
 export async function hapusSetoranApp(id: number): Promise<Result> {
   await requireOwner();
   if (!validId(id)) return { ok: false, error: "Invalid entry" };
   await hapusSetoran(id);
-  refresh();
-  return { ok: true };
-}
-
-export async function aturFungsiApp(id: number, fungsi: string): Promise<Result> {
-  await requireOwner();
-  if (!validId(id) || !(FUNGSI as readonly string[]).includes(fungsi)) return { ok: false, error: "Invalid data" };
-  await aturFungsiAkun(id, fungsi as Fungsi);
   refresh();
   return { ok: true };
 }

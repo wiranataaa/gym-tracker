@@ -4,7 +4,6 @@ import { awalMinggu } from "@/lib/finance/budget.ts";
 import { bacaRingkasanUang, budgetSiap } from "@/lib/finance/db.ts";
 import { pengeluaranHarian } from "@/lib/finance/hitung.ts";
 import { ambilKeadaan, bulanBerjalan } from "@/lib/finance/keadaan.ts";
-import { FUNGSI, IKON_FUNGSI, LABEL_FUNGSI } from "@/lib/finance/metode.ts";
 import { fmtRp, fmtRpRingkas } from "@/lib/finance/uang.ts";
 import { addDays, tglPendek, tglSingkat, todayWIB } from "@/lib/time.ts";
 import { catatanSetup } from "./CatatanSetup.tsx";
@@ -75,22 +74,14 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
           <p className="font-medium">
             🗓️ Tracking starts {tglPendek(k.mulai)} ({hariLagi === 1 ? "tomorrow" : `in ${hariLagi} days`})
           </p>
-          <p className="text-slate-300">Until then the bot won’t nag you. Use the time to set up: real balances and each account’s purpose (Accounts), your goals (Goals), and budgets (below).</p>
+          <p className="text-slate-300">Until then the bot won’t nag you. Use the time to set up: real balances (Accounts), your goals (Goals), and budgets (below).</p>
         </div>
       )}
 
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
         <p className="text-xs text-slate-400">Net money (accounts minus paylater debt)</p>
         <p className="text-3xl font-semibold">{fmtRp(k.kekayaan.bersih)}</p>
-        <div className="grid grid-cols-3 gap-2 text-xs">
-          {FUNGSI.filter((f) => f !== "other" || k.perFungsi.other !== 0).map((f) => (
-            <div key={f} className="rounded-xl bg-black/20 p-2.5">
-              <p className="text-slate-400">
-                {IKON_FUNGSI[f]} {LABEL_FUNGSI[f]}
-              </p>
-              <p className="mt-0.5 text-sm font-semibold">{fmtRpRingkas(k.perFungsi[f])}</p>
-            </div>
-          ))}
+        <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-xl bg-black/20 p-2.5">
             <p className="text-slate-400">💳 Paylater owed</p>
             <p className={`mt-0.5 text-sm font-semibold ${k.kekayaan.utang > 0 ? "text-amber-200" : ""}`}>{fmtRpRingkas(k.kekayaan.utang)}</p>

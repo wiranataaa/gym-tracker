@@ -68,7 +68,7 @@ export function PanelGoals({ goals, perluPerBulan, rataTabungan, akun }: { goals
         </details>
       )}
       <p className="px-1 text-xs text-slate-500">
-        Money you set aside stays in your accounts. Goals just track how much of it is “taken”, so “free money” = what you could spend without touching a goal. This is a tracker, not financial advice.
+        Setting money aside moves it from your default account to the account the goal is kept in (taking it out moves it back). A goal without an account only tracks the amount, so “free money” = what you could spend without touching a goal. This is a tracker, not financial advice.
       </p>
     </div>
   );
@@ -79,13 +79,18 @@ function KartuGoal({ g, akun }: { g: GoalView; akun: AkunGoal[] }) {
   const [atur, setAtur] = useState(false);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [info, setInfo] = useState<string | null>(null);
 
-  function jalan(fn: () => Promise<{ ok: boolean; error?: string }>, after?: () => void) {
+  function jalan(fn: () => Promise<{ ok: boolean; error?: string; pesan?: string }>, after?: () => void) {
     setError(null);
+    setInfo(null);
     start(async () => {
       const r = await fn();
       if (!r.ok) setError(r.error ?? "Failed");
-      else after?.();
+      else {
+        if (r.pesan) setInfo(r.pesan);
+        after?.();
+      }
     });
   }
 
@@ -127,6 +132,7 @@ function KartuGoal({ g, akun }: { g: GoalView; akun: AkunGoal[] }) {
         </button>
       </div>
       {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
+      {info && <p className="mt-2 text-sm text-emerald-300">✅ {info}</p>}
       <button onClick={() => setAtur(!atur)} className="mt-2 text-xs text-slate-400 underline">
         {atur ? "Close" : "Edit goal"}
       </button>

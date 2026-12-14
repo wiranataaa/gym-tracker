@@ -1,21 +1,20 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { IKON_FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
 import { pindahUangApp } from "./actions.ts";
 
-export type AkunPindah = { id: number; nama: string; paylater: boolean; fungsi: Fungsi; kas?: boolean };
+export type AkunPindah = { id: number; nama: string; paylater: boolean; utama?: boolean; kas?: boolean };
 export type GoalPindah = { id: number; nama: string; icon: string; akunId: number | null };
 
 export function PindahUang({ akun, goals }: { akun: AkunPindah[]; goals: GoalPindah[] }) {
-  const [dari, setDari] = useState<number | "">(akun.find((a) => !a.paylater && a.fungsi === "daily")?.id ?? "");
+  const [dari, setDari] = useState<number | "">(akun.find((a) => !a.paylater && a.utama)?.id ?? "");
   const [ke, setKe] = useState<number | "">("");
   const [jumlah, setJumlah] = useState("");
   const [goalId, setGoalId] = useState<number | "">("");
   const [pending, start] = useTransition();
   const [info, setInfo] = useState<{ ok: boolean; teks: string } | null>(null);
 
-  const label = (a: AkunPindah) => `${a.paylater ? "💳" : a.kas ? "👛" : IKON_FUNGSI[a.fungsi]} ${a.nama}`;
+  const label = (a: AkunPindah) => `${a.paylater ? "💳" : a.kas ? "👛" : "🏦"} ${a.nama}`;
   const sel = "mt-1 w-full rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate-100 outline-none ring-1 ring-white/10";
 
   function pilihKe(id: number | "") {

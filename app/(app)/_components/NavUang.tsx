@@ -4,12 +4,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TAB = [
-  { href: "/uang", label: "Overview", icon: "📊" },
   { href: "/uang/harian", label: "Daily", icon: "🧾" },
   { href: "/uang/income", label: "Income", icon: "💵" },
   { href: "/uang/budget", label: "Budget", icon: "📊" },
   { href: "/uang/goals", label: "Goals", icon: "🎯" },
   { href: "/uang/rekening", label: "Accounts", icon: "🏦" },
+  { href: "/uang", label: "Overview", icon: "📈" },
 ];
 
 export function NavUang() {

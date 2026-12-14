@@ -1,11 +1,11 @@
 import { bacaStruk, type ImageType } from "../ai/struk.ts";
 import { sisaPemasukan } from "../finance/alokasi.ts";
-import { ambilKasFloat, ambilMulai, ambilPengaturan, buatTx, listAkun, cariGoal, statusKeuangan, getTx, hapusTx, ingatanKategori, ingatKategori, aturBudgetBulan, budgetSiap, aturSaldo, semuaTx, tambahSetoran, ubahTx, type Tx } from "../finance/db.ts";
+import { ambilKasFloat, ambilMulai, ambilPengaturan, buatTx, listAkun, cariGoal, statusKeuangan, getTx, hapusTx, ingatanKategori, ingatKategori, aturBudgetBulan, budgetSiap, aturSaldo, semuaTx, setorKeGoal, ubahTx, type Tx } from "../finance/db.ts";
 import { ambilKeadaan, bulanBerjalan, type Keadaan } from "../finance/keadaan.ts";
 import { buatRingkasanUang } from "../ai/ringkasUang.ts";
 import { awalMinggu, type PosBudget } from "../finance/budget.ts";
 import { awalSiklus, bulanDari, geserBulan, progresGoal } from "../finance/hitung.ts";
-import { IKON_FUNGSI, IKON_METODE, LABEL_FUNGSI, LABEL_METODE, METODE, bacaMetode } from "../finance/metode.ts";
+import { IKON_METODE, LABEL_METODE, METODE, bacaMetode } from "../finance/metode.ts";
 import { akunDariTeks, parsePesan } from "../finance/parse.ts";
 import { alokasiStruk, catatanGrup } from "../finance/split.ts";
 import { siapkanDariStruk } from "../finance/struk.ts";
@@ -171,11 +171,12 @@ export async function catatUangTeks(ctx: Ctx, text: string): Promise<void> {
 }
 
 async function setorGoal(ctx: Ctx, goalId: number, jumlah: number, today: string): Promise<void> {
-  await tambahSetoran(goalId, jumlah, today);
+  const pindah = await setorKeGoal(goalId, jumlah, today, false).catch(() => undefined);
+  if (pindah === undefined) return void (await ctx.send("Goal not found."));
   const k = await ambilKeadaan(today);
   const g = k.goals.find((x) => x.id === goalId);
   if (!g) return void (await ctx.send("Goal not found."));
-  await ctx.send(["🎯 " + `Set aside ${fmtRp(jumlah)} for ${g.icon} ${g.name}`, ...barisGoal(g, today)].join("\n"), [[{ text: "🎯 All goals", data: "fn:goals" }]]);
+  await ctx.send(["🎯 " + `Set aside ${fmtRp(jumlah)} for ${g.icon} ${g.name}`, ...(pindah ? [`Moved from ${pindah.dari} to ${pindah.ke}`] : []), ...barisGoal(g, today)].join("\n"), [[{ text: "🎯 All goals", data: "fn:goals" }]]);
 }
 
 function barisGoal(g: Keadaan["goals"][number], today: string): string[] {
@@ -323,8 +324,6 @@ export async function perintahUang(ctx: Ctx): Promise<void> {
   const lines: string[] = [`💰 Money · ${tglSingkat(today)}`, ""];
   lines.push(...bank.map((s) => `🏦 ${s.name}: ${fmtRp(s.saldo)}`));
   if (pl.length) lines.push(...pl.map((s) => `💳 ${s.name} owed: ${fmtRp(s.saldo)}`));
-  const fg = (Object.keys(k.perFungsi) as (keyof typeof k.perFungsi)[]).filter((f) => f !== "other" || k.perFungsi.other !== 0);
-  if (fg.some((f) => k.perFungsi[f] !== 0)) lines.push(fg.map((f) => `${IKON_FUNGSI[f]} ${LABEL_FUNGSI[f]} ${fmtRpRingkas(k.perFungsi[f])}`).join(" · "));
   lines.push(`Total: ${fmtRp(k.kekayaan.uang)}${k.kekayaan.utang > 0 ? ` − owed ${fmtRp(k.kekayaan.utang)} = ${fmtRp(k.kekayaan.bersih)}` : ""}`);
   if (k.goals.some((g) => !g.isDone && g.terkumpul > 0)) lines.push(`Free after goals: ${fmtRp(k.bebas)}`);
   if (bank.every((s) => s.saldo === 0)) lines.push("", "Balances start at 0. Set the real ones: /balance bca 3.5jt");

@@ -447,6 +447,27 @@ export async function tambahSetoran(goalId: number, jumlah: number, tanggal: str
   );
 }
 
+/**
+ * Sisihkan (atau tarik) uang untuk goal. Kalau goal punya rekening simpanan yang beda dari rekening default,
+ * uangnya sekalian dipindah (transfer) default -> rekening goal, atau sebaliknya waktu ditarik. Tanpa rekening, hanya dicatat.
+ */
+export async function setorKeGoal(goalId: number, jumlah: number, tanggal: string, ambil: boolean): Promise<{ dari: string; ke: string } | null> {
+  const [goals, akun] = await Promise.all([listGoals(), listAkun()]);
+  const g = goals.find((x) => x.id === goalId);
+  if (!g) throw new Error("Goal not found");
+  const utama = akun.find((a) => a.isDefault && a.kind !== "paylater");
+  const simpan = akun.find((a) => a.id === g.akunId && a.kind !== "paylater");
+  let pindah: { dari: string; ke: string } | null = null;
+  if (utama && simpan && utama.id !== simpan.id) {
+    const dari = ambil ? simpan : utama;
+    const ke = ambil ? utama : simpan;
+    await buatTx({ tanggal, jenis: "transfer", jumlah, akunId: dari.id, keAkunId: ke.id, catatan: `${ambil ? "Taken out of" : "Set aside for"} ${g.name}`, sumber: "web" });
+    pindah = { dari: dari.name, ke: ke.name };
+  }
+  await tambahSetoran(goalId, ambil ? -jumlah : jumlah, tanggal, ambil ? "withdrawn" : null);
+  return pindah;
+}
+
 export async function hapusSetoran(id: number): Promise<void> {
   must(await db().from("fin_goal_entries").delete().eq("id", id).select("id"));
 }

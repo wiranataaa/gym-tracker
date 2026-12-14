@@ -1,7 +1,9 @@
 import { bacaStruk, type ImageType } from "../ai/struk.ts";
-import { ambilMulai, buatTx, cariGoal, statusKeuangan, getTx, hapusTx, ingatanKategori, ingatKategori, aturBudget, aturSaldo, semuaTx, tambahSetoran, ubahTx, type Tx } from "../finance/db.ts";
+import { ambilMulai, buatTx, cariGoal, statusKeuangan, getTx, hapusTx, ingatanKategori, ingatKategori, aturBudgetBulan, budgetSiap, aturSaldo, semuaTx, tambahSetoran, ubahTx, type Tx } from "../finance/db.ts";
 import { ambilKeadaan, type Keadaan } from "../finance/keadaan.ts";
-import { bulanDari, geserBulan, progresGoal, statusBudget } from "../finance/hitung.ts";
+import { buatRingkasanUang } from "../ai/ringkasUang.ts";
+import { awalMinggu, type PosBudget } from "../finance/budget.ts";
+import { bulanDari, geserBulan, progresGoal } from "../finance/hitung.ts";
 import { IKON_FUNGSI, IKON_METODE, LABEL_FUNGSI, LABEL_METODE, METODE, bacaMetode } from "../finance/metode.ts";
 import { akunDariTeks, parsePesan } from "../finance/parse.ts";
 import { siapkanDariStruk } from "../finance/struk.ts";
@@ -45,18 +47,30 @@ function saldoTeks(id: number, k: Keadaan): string {
 
 const tglLabel = (tanggal: string, today: string) => (tanggal === today ? "today" : tanggal === addDays(today, -1) ? "yesterday" : tglSingkat(tanggal));
 
-function peringatanBudget(tx: Tx, k: Keadaan): string | null {
-  if (tx.jenis !== "expense" || tx.kategoriId == null) return null;
-  const kat = k.kategori.find((c) => c.id === tx.kategoriId);
-  if (!kat?.budgetIdr) return null;
-  const bulan = bulanDari(tx.tanggal);
-  const terpakai = k.txs.filter((t) => t.jenis === "expense" && t.kategoriId === kat.id && bulanDari(t.tanggal) === bulan).reduce((a, t) => a + t.jumlah, 0);
-  const st = statusBudget(terpakai, kat.budgetIdr);
-  if (st === "aman") return null;
-  const pct = Math.round((terpakai / kat.budgetIdr) * 100);
-  return st === "lewat"
-    ? `🔴 ${kat.name} budget blown: ${fmtRp(terpakai)} of ${fmtRp(kat.budgetIdr)} (${pct}%)`
-    : `🟡 ${kat.name} budget at ${pct}%: ${fmtRp(terpakai)} of ${fmtRp(kat.budgetIdr)}`;
+const IKON_STATUS = { aman: "🟢", hampir: "🟡", lewat: "🔴" } as const;
+
+/** Sisa budget satu pos, gaya hitungan kalori: berapa lagi yang boleh dipakai. */
+export function teksPos(p: PosBudget): string[] {
+  const kepala = `${p.icon} ${p.nama}`;
+  if (p.tetap) {
+    if (p.lunas) return [`✅ ${kepala}: paid in full (${fmtRp(p.terpakai)} of ${fmtRp(p.budget)})`];
+    if (p.status === "lewat") return [`🔴 ${kepala}: ${fmtRp(p.terpakai)} of ${fmtRp(p.budget)} (over by ${fmtRp(-p.sisa)})`];
+    return [`⏳ ${kepala}: ${fmtRp(p.sisa)} still to pay of ${fmtRp(p.budget)}`];
+  }
+  const baris =
+    p.status === "lewat"
+      ? `🔴 ${kepala}: over by ${fmtRp(-p.sisa)} (${fmtRp(p.terpakai)} of ${fmtRp(p.budget)})`
+      : `${IKON_STATUS[p.status]} ${kepala}: ${fmtRp(p.sisa)} left of ${fmtRp(p.budget)}${p.perHari ? ` · about ${fmtRp(p.perHari)}/day` : ""}`;
+  const out = [baris];
+  if (p.cepat) out.push("    ⚠️ spending faster than the month allows");
+  if (p.minggu) out.push(`    This week: ${p.minggu.sisa >= 0 ? `${fmtRp(p.minggu.sisa)} left of ${fmtRp(p.minggu.budget)}` : `over by ${fmtRp(-p.minggu.sisa)} (allowance ${fmtRp(p.minggu.budget)})`}`);
+  return out;
+}
+
+function barisPosTx(tx: Tx, k: Keadaan): string[] {
+  if (tx.jenis !== "expense" || tx.kategoriId == null) return [];
+  const p = k.pos.find((x) => x.kategoriId === tx.kategoriId);
+  return p ? teksPos(p) : [];
 }
 
 /** Teks + tombol untuk satu transaksi (draft atau tersimpan). */
@@ -80,8 +94,7 @@ async function tampilTx(tx: Tx, today: string, judul?: string): Promise<{ text: 
     if (!draft && tx.jenis === "expense") {
       const bulan = k.bulan;
       lines.push(`${tx.tanggal.slice(0, 7) === today.slice(0, 7) ? "This month" : bulan.bulan}: spent ${fmtRp(bulan.keluar)}${bulan.masuk > 0 ? ` of ${fmtRp(bulan.masuk)} income` : ""}`);
-      const w = peringatanBudget(tx, k);
-      if (w) lines.push(w);
+      lines.push(...barisPosTx(tx, k));
     }
   }
 
@@ -174,7 +187,7 @@ export async function handleStruk(ctx: Ctx, fileId: string, caption?: string): P
   const [k, ingat] = await Promise.all([ambilKeadaan(today), ingatanKategori()]);
   const mime = file.mime as ImageType;
   const base64 = Buffer.from(file.bytes).toString("base64");
-  const namaKat = k.kategori.filter((c) => c.kind === "expense").map((c) => c.name);
+  const namaKat = k.kategori.filter((c) => c.kind === "expense").map((c) => ({ name: c.name, hint: c.hint }));
   const [path, hasil] = await Promise.all([
     uploadPhoto(file.bytes, mime).catch((e) => {
       console.error("Receipt upload failed:", String(e));
@@ -223,7 +236,10 @@ export async function perintahUang(ctx: Ctx): Promise<void> {
   lines.push(`Today: ${fmtRp(hariIni)}`);
   for (const c of b.perKategori.slice(0, 4)) lines.push(`• ${namaKategori(c.kategoriId, k)} ${fmtRpRingkas(c.jumlah)} (${c.persen}%)`);
 
-  await ctx.send(lines.join("\n"), [[{ text: "💰 Open Money", url: `${APP_URL}/uang` }, { text: "🎯 Goals", data: "fn:goals" }]]);
+  await ctx.send(lines.join("\n"), [
+    [{ text: "💰 Open Money", url: `${APP_URL}/uang` }, { text: "🎯 Goals", data: "fn:goals" }],
+    [{ text: "📊 Budgets", data: "fn:bud" }, { text: "🧠 Week", data: "fn:rw" }, { text: "🧠 Month", data: "fn:rm" }],
+  ]);
 }
 
 export async function perintahSaldo(ctx: Ctx, arg: string): Promise<void> {
@@ -262,23 +278,23 @@ export async function perintahGoals(ctx: Ctx): Promise<void> {
   await ctx.send(lines.join("\n"));
 }
 
+const PERLU_018 = "📊 Budgets need one more setup step: run the 018_money_budget.sql file in Supabase (Claude Code will walk you through it).";
+
 export async function perintahBudget(ctx: Ctx, arg: string): Promise<void> {
   if (!(await siap(ctx))) return;
+  if (!(await budgetSiap())) return void (await ctx.send(PERLU_018));
   const today = ctx.today ?? todayWIB();
   const k = await ambilKeadaan(today);
   const ex = k.kategori.filter((c) => c.kind === "expense");
   if (!arg.trim()) {
-    const b = k.bulan;
-    const lines = ["📊 Budgets this month", ""];
-    const ada = ex.filter((c) => c.budgetIdr);
-    for (const c of ada) {
-      const t = b.perKategori.find((p) => p.kategoriId === c.id)?.jumlah ?? 0;
-      const ikon = { aman: "🟢", hampir: "🟡", lewat: "🔴" }[statusBudget(t, c.budgetIdr!)];
-      lines.push(`${ikon} ${c.icon} ${c.name}: ${fmtRp(t)} / ${fmtRp(c.budgetIdr!)}`);
-    }
-    if (ada.length === 0) lines.push("No budgets yet.");
-    lines.push("", "Set one: /budget food 2jt · remove: /budget food off");
-    return void (await ctx.send(lines.join("\n")));
+    const lines = ["📊 Budgets · this month", ""];
+    for (const p of k.pos) lines.push(...teksPos(p));
+    if (k.pos.length === 0) lines.push("No budgets yet.");
+    else lines.push("", `Left overall: ${fmtRp(k.totalPos.sisa)} of ${fmtRp(k.totalPos.totalBudget)}${k.totalPos.tanpaBudget > 0 ? ` · ${fmtRp(k.totalPos.tanpaBudget)} spent outside these` : ""}`);
+    const tanpa = ex.filter((c) => !k.budget.has(c.id));
+    if (tanpa.length) lines.push(`No budget yet: ${tanpa.map((c) => c.name).join(", ")}`);
+    lines.push("", "Set one: /budget food 2jt (stays for the next months until you change it) · remove: /budget food off");
+    return void (await ctx.send(lines.join("\n"), [[{ text: "📊 Open Budget", url: `${APP_URL}/uang/budget` }]]));
   }
   const kata = arg.trim().split(/\s+/);
   const off = kata.some((t) => /^(off|hapus|remove|0)$/i.test(t));
@@ -286,13 +302,29 @@ export async function perintahBudget(ctx: Ctx, arg: string): Promise<void> {
   const q = kata.filter((t, i) => !(uang && i >= uang.mulai && i < uang.mulai + uang.panjang) && !/^(off|hapus|remove|0)$/i.test(t)).join(" ").toLowerCase();
   const kat = ex.find((c) => c.name.toLowerCase() === q) ?? ex.find((c) => c.name.toLowerCase().includes(q) || c.keywords.includes(q));
   if (!q || !kat) return void (await ctx.send(`Which category? ${ex.map((c) => c.name).join(", ")}`));
+  const bulan = today.slice(0, 7);
   if (off) {
-    await aturBudget(kat.id, null);
-    return void (await ctx.send(`✅ Removed the ${kat.name} budget.`));
+    await aturBudgetBulan(bulan, kat.id, 0);
+    return void (await ctx.send(`✅ Removed the ${kat.name} budget from this month on.`));
   }
   if (!uang) return void (await ctx.send("Example: /budget food 2jt"));
-  await aturBudget(kat.id, uang.idr);
-  await ctx.send(`✅ ${kat.icon} ${kat.name} budget: ${fmtRp(uang.idr)} per month.`);
+  await aturBudgetBulan(bulan, kat.id, uang.idr);
+  await ctx.send(`✅ ${kat.icon} ${kat.name} budget: ${fmtRp(uang.idr)} per month, from this month on.`);
+}
+
+/** Ringkasan AI Money: /moneysummary [week|month|last week|last month]. */
+export async function perintahRingkasan(ctx: Ctx, arg: string): Promise<void> {
+  if (!(await siap(ctx))) return;
+  if (!(await budgetSiap())) return void (await ctx.send(PERLU_018));
+  const today = ctx.today ?? todayWIB();
+  const a = arg.trim().toLowerCase();
+  const lalu = /\b(last|prev|previous|lalu)\b/.test(a);
+  const bulanan = /\b(month|bulan|monthly)\b/.test(a);
+  const jenis = bulanan ? "month" : "week";
+  const period = bulanan ? (lalu ? geserBulan(today.slice(0, 7), -1) : today.slice(0, 7)) : lalu ? addDays(awalMinggu(today), -7) : awalMinggu(today);
+  await ctx.send("🧠 Writing your summary…");
+  const r = await buatRingkasanUang(jenis, period, today);
+  await ctx.send(r.ok ? r.teks + (r.pakaiAi ? "" : "\n\n(The AI was busy, so this is a plain version from the numbers.)") : `😅 ${r.error}`, [[{ text: "📊 Open Money", url: `${APP_URL}/uang` }]]);
 }
 
 /** Pengeluaran hari ini, satu per satu. */
@@ -317,6 +349,14 @@ export async function callbackUang(ctx: Ctx, data: string): Promise<boolean> {
 
   if (aksi === "goals") {
     await perintahGoals(ctx);
+    return true;
+  }
+  if (aksi === "bud") {
+    await perintahBudget(ctx, "");
+    return true;
+  }
+  if (aksi === "rw" || aksi === "rm") {
+    await perintahRingkasan(ctx, aksi === "rm" ? "month" : "week");
     return true;
   }
   if (aksi === "t") {

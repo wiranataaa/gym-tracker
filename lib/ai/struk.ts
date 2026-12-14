@@ -16,7 +16,7 @@ export const Struk = z.object({
   toko: z.string().describe("Merchant or recipient name as printed, short. Empty if unknown"),
   tanggal: z.string().describe("Date printed on it as YYYY-MM-DD. Empty if not visible"),
   kategori: z.string().describe("Best matching category name. Must be exactly one of the allowed names, or empty"),
-  metode: z.string().describe("Payment method visible (QRIS, GoPay, GoPay Later, ShopeePay, BCA, OCBC, SeaBank, Jenius, cash...). Empty if not visible"),
+  metode: z.string().describe("Payment method exactly as printed, keeping the bank or wallet name together with the channel (e.g. \"BCA QRIS\", \"GoPay Later\", \"Cash\", \"Debit BCA\"). Empty if not visible"),
   catatan: z.string().describe("Very short note of what was bought, max 6 words, e.g. 'groceries Indomaret'. Empty if unclear"),
   keyakinan: z.enum(["rendah", "sedang", "tinggi"]).describe("confidence in the TOTAL amount: rendah = low, sedang = medium, tinggi = high"),
 });
@@ -25,21 +25,23 @@ export type StrukData = z.infer<typeof Struk>;
 
 export type StrukResult = { ok: true; data: StrukData } | { ok: false; reason: string };
 
-const system = (kategori: string[]) => `You read receipts and payment proofs for one person in Indonesia (rupiah, IDR).
+export type KategoriAi = { name: string; hint?: string };
+
+const system = (kategori: KategoriAi[]) => `You read receipts and payment proofs for one person in Indonesia (rupiah, IDR).
 
 Rules:
 - Report only what is printed. Never guess or compute a total yourself: use the line labelled TOTAL / GRAND TOTAL / TOTAL BAYAR / Jumlah / Total Pembayaran. If there is a tax or service line, the total already includes it.
 - Indonesian number format uses dots for thousands: "Rp 25.000" is 25000, not 25. Read digits carefully.
 - For QRIS/e-wallet/m-banking screens, the paid amount is the transaction amount, not the balance.
 - If several totals conflict or the photo is blurry, set confidence to rendah and use the most likely total (0 if truly unreadable).
-- Category must be exactly one of: ${kategori.join(", ")}. Leave empty if none fits.
+- Category must be exactly one of these names (the text after the dash only explains it; never include it in your answer): ${kategori.map((c) => (c.hint ? `${c.name} - ${c.hint}` : c.name)).join("; ")}. Leave empty if none fits.
 - Write short text, in English (merchant names stay as printed).`;
 
 const client = () => new Anthropic({ timeout: 25_000, maxRetries: 1 });
 
 export type ImageType = "image/jpeg" | "image/png" | "image/webp";
 
-export async function bacaStruk(base64: string, mediaType: ImageType, kategori: string[], caption?: string): Promise<StrukResult> {
+export async function bacaStruk(base64: string, mediaType: ImageType, kategori: KategoriAi[], caption?: string): Promise<StrukResult> {
   try {
     const response = await client().messages.parse({
       model: MODEL,

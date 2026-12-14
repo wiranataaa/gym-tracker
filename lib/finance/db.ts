@@ -3,12 +3,13 @@ import { db, must } from "../supabase.ts";
 import { bacaFungsi, bacaMetode, type Fungsi, type Metode } from "./metode.ts";
 import type { AkunRef, KatRef } from "./parse.ts";
 import { kunciIngatan } from "./parse.ts";
+import type { BudgetRow } from "./budget.ts";
 import { openingUntukTarget, type GoalHitung, type TxHitung } from "./hitung.ts";
 
 // Akses database keuangan. Semua pembacaan aman kalau SQL 016 belum dijalankan (tabelnya belum ada).
 
 export type Akun = AkunRef & { openingIdr: number; isActive: boolean; sort: number; fungsi: Fungsi };
-export type Kategori = KatRef & { icon: string; budgetIdr: number | null; isActive: boolean; sort: number };
+export type Kategori = KatRef & { icon: string; isActive: boolean; sort: number; tetap: boolean; mingguan: boolean; hint: string };
 export type Tx = TxHitung & {
   id: number;
   catatan: string | null;
@@ -22,7 +23,7 @@ export type Goal = { id: number; name: string; icon: string; targetIdr: number; 
 export type GoalEntry = { id: number; goalId: number; jumlah: number; tanggal: string; catatan: string | null };
 
 type AkunRow = { id: number; name: string; kind: Akun["kind"]; aliases: string[]; opening_idr: number; is_default: boolean; is_active: boolean; sort: number; purpose: string };
-type KatRow = { id: number; name: string; kind: Kategori["kind"]; icon: string; keywords: string[]; budget_idr: number | null; is_active: boolean; sort: number };
+type KatRow = { id: number; name: string; kind: Kategori["kind"]; icon: string; keywords: string[]; is_active: boolean; sort: number; is_fixed?: boolean; is_weekly?: boolean; hint?: string };
 type TxRow = {
   id: number; tx_date: string; type: Tx["jenis"]; amount_idr: number; account_id: number; to_account_id: number | null; category_id: number | null;
   note: string | null; source: Tx["sumber"]; photo_path: string | null; status: Tx["status"]; created_at: string; payment_method: string | null;
@@ -34,7 +35,8 @@ const toAkun = (r: AkunRow): Akun => ({
   id: r.id, name: r.name, kind: r.kind, aliases: r.aliases ?? [], openingIdr: Number(r.opening_idr), isDefault: r.is_default, isActive: r.is_active, sort: r.sort, fungsi: bacaFungsi(r.purpose),
 });
 const toKat = (r: KatRow): Kategori => ({
-  id: r.id, name: r.name, kind: r.kind, icon: r.icon, keywords: r.keywords ?? [], budgetIdr: r.budget_idr == null ? null : Number(r.budget_idr), isActive: r.is_active, sort: r.sort,
+  id: r.id, name: r.name, kind: r.kind, icon: r.icon, keywords: r.keywords ?? [], isActive: r.is_active, sort: r.sort,
+  tetap: r.is_fixed ?? false, mingguan: r.is_weekly ?? false, hint: r.hint ?? "",
 });
 const toTx = (r: TxRow): Tx => ({
   id: r.id, tanggal: r.tx_date, jenis: r.type, jumlah: Number(r.amount_idr), akunId: r.account_id, keAkunId: r.to_account_id, kategoriId: r.category_id,
@@ -48,6 +50,13 @@ export async function statusKeuangan(): Promise<"ok" | "perlu016" | "perlu017"> 
   const b = await db().from("fin_accounts").select("purpose").limit(1);
   const c = await db().from("fin_settings").select("tracking_start").limit(1);
   return b.error || c.error ? "perlu017" : "ok";
+}
+
+/** SQL 018 (budget per bulan + ringkasan AI) sudah dijalankan? Fitur lain tetap jalan tanpa ini. */
+export async function budgetSiap(): Promise<boolean> {
+  const a = await db().from("fin_budgets").select("month").limit(1);
+  const b = await db().from("fin_summaries").select("kind").limit(1);
+  return !a.error && !b.error;
 }
 
 export async function keuanganSiap(): Promise<boolean> {
@@ -72,9 +81,15 @@ export async function listAkun(termasukNonaktif = false): Promise<Akun[]> {
 }
 
 export async function listKategori(termasukNonaktif = false): Promise<Kategori[]> {
-  let q = db().from("fin_categories").select("id,name,kind,icon,keywords,budget_idr,is_active,sort").order("kind").order("sort").order("id");
-  if (!termasukNonaktif) q = q.eq("is_active", true);
-  return (must(await q) as KatRow[]).map(toKat);
+  const baca = (kolom: string) => {
+    let q = db().from("fin_categories").select(kolom).order("kind").order("sort").order("id");
+    if (!termasukNonaktif) q = q.eq("is_active", true);
+    return q;
+  };
+  // kolom baru dari SQL 018; sebelum 018 dijalankan, pakai kolom lama saja
+  let hasil = await baca("id,name,kind,icon,keywords,is_active,sort,is_fixed,is_weekly,hint");
+  if (hasil.error) hasil = await baca("id,name,kind,icon,keywords,is_active,sort");
+  return (must(hasil) as unknown as KatRow[]).map(toKat);
 }
 
 export async function ingatanKategori(): Promise<Map<string, number>> {
@@ -207,8 +222,31 @@ export async function jadikanUtama(id: number): Promise<void> {
 
 // ---------- Budget ----------
 
-export async function aturBudget(kategoriId: number, budget: number | null): Promise<void> {
-  must(await db().from("fin_categories").update({ budget_idr: budget }).eq("id", kategoriId).select("id"));
+/** Semua baris budget (kecil: paling banyak sekitar 7 pos × jumlah bulan). Kosong kalau SQL 018 belum dijalankan. */
+export async function listBudgetRows(): Promise<BudgetRow[]> {
+  const { data, error } = await db().from("fin_budgets").select("month,category_id,amount_idr");
+  if (error || !data) return [];
+  return (data as { month: string; category_id: number; amount_idr: number }[]).map((r) => ({ bulan: r.month, kategoriId: r.category_id, jumlah: Number(r.amount_idr) }));
+}
+
+/** Atur budget satu pos mulai bulan ini (terbawa ke bulan-bulan berikutnya). jumlah 0 / null = tanpa budget. */
+export async function aturBudgetBulan(bulan: string, kategoriId: number, jumlah: number | null): Promise<void> {
+  must(await db().from("fin_budgets").upsert({ month: bulan, category_id: kategoriId, amount_idr: Math.max(0, Math.round(jumlah ?? 0)), updated_at: new Date().toISOString() }).select("month"));
+}
+
+// ---------- Ringkasan AI ----------
+
+export type RingkasanUang = { kind: "week" | "month"; period: string; teks: string; aiWritten: boolean; dibuat: string };
+
+export async function bacaRingkasanUang(kind: "week" | "month", period: string): Promise<RingkasanUang | null> {
+  const { data, error } = await db().from("fin_summaries").select("kind,period,content,ai_written,created_at").eq("kind", kind).eq("period", period).maybeSingle();
+  if (error || !data) return null;
+  const r = data as { kind: "week" | "month"; period: string; content: string; ai_written: boolean; created_at: string };
+  return { kind: r.kind, period: r.period, teks: r.content, aiWritten: r.ai_written, dibuat: r.created_at };
+}
+
+export async function simpanRingkasanUang(kind: "week" | "month", period: string, teks: string, aiWritten: boolean, raw: unknown): Promise<void> {
+  must(await db().from("fin_summaries").upsert({ kind, period, content: teks, ai_written: aiWritten, raw, created_at: new Date().toISOString() }).select("kind"));
 }
 
 // ---------- Goals ----------

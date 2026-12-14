@@ -1,15 +1,21 @@
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth.ts";
-import { pengeluaranHarian, statusBudget } from "@/lib/finance/hitung.ts";
+import { awalMinggu } from "@/lib/finance/budget.ts";
+import { bacaRingkasanUang, budgetSiap } from "@/lib/finance/db.ts";
+import { pengeluaranHarian } from "@/lib/finance/hitung.ts";
 import { ambilKeadaan } from "@/lib/finance/keadaan.ts";
 import { FUNGSI, IKON_FUNGSI, LABEL_FUNGSI } from "@/lib/finance/metode.ts";
 import { fmtRp, fmtRpRingkas } from "@/lib/finance/uang.ts";
-import { tglPendek, tglSingkat, todayWIB } from "@/lib/time.ts";
+import { addDays, tglPendek, tglSingkat, todayWIB } from "@/lib/time.ts";
 import { catatanSetup } from "./CatatanSetup.tsx";
 import { KategoriBulan, type KategoriView } from "./KategoriBulan.tsx";
 import { NavBulan } from "./NavBulan.tsx";
+import { RingkasanKartu, type RingkasanTab } from "./RingkasanKartu.tsx";
 import { TanggalMulai } from "./TanggalMulai.tsx";
 import { labelBulan, pilihBulan } from "./util.ts";
+
+// Server action "AI summary" jalan di route ini: kasih waktu cukup buat panggilan AI
+export const maxDuration = 60;
 
 const hariAntara = (dari: string, ke: string) => Math.round((Date.UTC(+ke.slice(0, 4), +ke.slice(5, 7) - 1, +ke.slice(8, 10)) - Date.UTC(+dari.slice(0, 4), +dari.slice(5, 7) - 1, +dari.slice(8, 10))) / 86_400_000);
 
@@ -31,14 +37,23 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
   };
 
   const katViews: KategoriView[] = b.perKategori.map((p) => {
-    const c = p.kategoriId == null ? null : k.kategori.find((x) => x.id === p.kategoriId);
-    return { id: p.kategoriId, label: namaKat(p.kategoriId), jumlah: p.jumlah, persen: p.persen, budget: c?.budgetIdr ?? null, status: c?.budgetIdr ? statusBudget(p.jumlah, c.budgetIdr) : null };
+    const pos = p.kategoriId == null ? null : k.pos.find((x) => x.kategoriId === p.kategoriId);
+    return { id: p.kategoriId, label: namaKat(p.kategoriId), jumlah: p.jumlah, persen: p.persen, budget: pos?.budget ?? null, status: pos ? pos.status : null };
   });
-  const adaPengeluaran = new Set(b.perKategori.map((p) => p.kategoriId));
-  const katKosong = k.kategori.filter((c) => c.kind === "expense" && !adaPengeluaran.has(c.id)).map((c) => ({ id: c.id, label: `${c.icon} ${c.name}`, budget: c.budgetIdr }));
-  for (const c of k.kategori.filter((x) => x.kind === "expense" && x.budgetIdr && !adaPengeluaran.has(x.id))) {
-    katViews.push({ id: c.id, label: `${c.icon} ${c.name}`, jumlah: 0, persen: 0, budget: c.budgetIdr, status: "aman" });
-  }
+
+  // Ringkasan AI yang sudah pernah dibuat (nggak bayar AI lagi buat membaca)
+  const sedia = await budgetSiap();
+  const mingguIni = awalMinggu(today);
+  const [rIni, rLalu, rBulan] = sedia
+    ? await Promise.all([bacaRingkasanUang("week", mingguIni), bacaRingkasanUang("week", addDays(mingguIni, -7)), bacaRingkasanUang("month", bulan)])
+    : [null, null, null];
+  const simpan = (r: Awaited<ReturnType<typeof bacaRingkasanUang>>) => (r ? { teks: r.teks, dibuat: r.dibuat, aiWritten: r.aiWritten } : null);
+  const tabRingkasan: RingkasanTab[] = [
+    { id: "week", label: "This week", kind: "week", period: mingguIni, saved: simpan(rIni) },
+    { id: "lastweek", label: "Last week", kind: "week", period: addDays(mingguIni, -7), saved: simpan(rLalu) },
+    { id: "month", label: berjalan ? "This month" : labelBulan(bulan), kind: "month", period: bulan, saved: simpan(rBulan) },
+  ];
+  const t = k.totalPos;
 
   const harian = berjalan ? pengeluaranHarian(k.txs, today, 14) : [];
   const maksHarian = Math.max(1, ...harian.map((d) => d.jumlah));
@@ -136,9 +151,28 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
         </section>
       )}
 
+      {sedia && <RingkasanKartu tabs={tabRingkasan} />}
+
+      <Link href="/uang/budget" className="block rounded-2xl border border-white/5 bg-white/[0.04] p-4 active:bg-white/10">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-medium text-slate-300">📊 Budget</p>
+          <span className="text-xs text-slate-500">Open →</span>
+        </div>
+        {t.totalBudget > 0 ? (
+          <>
+            <p className={`mt-1 text-lg font-semibold ${t.sisa < 0 ? "text-red-300" : ""}`}>{t.sisa >= 0 ? `${fmtRp(t.sisa)} left` : `${fmtRp(-t.sisa)} over`}</p>
+            <p className="text-xs text-slate-400">
+              {fmtRp(t.terpakai)} of {fmtRp(t.totalBudget)} budgeted{t.jumlahLewat > 0 ? ` · ${t.jumlahLewat} category over` : ""}
+            </p>
+          </>
+        ) : (
+          <p className="mt-1 text-sm text-slate-400">{sedia ? "Set a monthly budget for each category and see what’s left." : "Needs one setup step (the 018 SQL file)."}</p>
+        )}
+      </Link>
+
       <div>
-        <p className="mb-2 px-1 text-sm font-medium text-slate-300">Where it went · budgets</p>
-        <KategoriBulan items={katViews} tanpaPengeluaran={katKosong} />
+        <p className="mb-2 px-1 text-sm font-medium text-slate-300">Where it went</p>
+        <KategoriBulan items={katViews} />
       </div>
 
       <TanggalMulai tanggal={k.mulai} />

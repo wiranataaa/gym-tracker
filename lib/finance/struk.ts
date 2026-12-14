@@ -27,8 +27,8 @@ export function siapkanDariStruk(
   const catatan = (d.catatan || d.toko || "").trim();
   const dariAi = o.kategori.find((c) => c.kind === "expense" && c.name.toLowerCase() === d.kategori.trim().toLowerCase())?.id ?? null;
   const tebak = parsePesan(`${catatan} ${d.jumlah_rp}`, { akun: o.akun, kategori: o.kategori, ingat: o.ingat, today: o.today });
-  // urutan: yang pernah dikoreksi Nata > tebakan AI > kata kunci
-  const kategoriId = o.ingat.get(kunciIngatan(catatan)) ?? dariAi ?? (tebak.ok ? tebak.kategoriId : null);
+  // urutan: yang pernah dikoreksi Nata > kata kunci (sesuai pos Nata) > tebakan AI
+  const kategoriId = o.ingat.get(kunciIngatan(catatan)) ?? (tebak.ok ? tebak.kategoriId : null) ?? dariAi;
 
   const dikenali = akunDariTeks(o.caption ?? "", o.akun) ?? akunDariTeks(d.metode, o.akun);
   const utama = o.akun.find((a) => a.isDefault && a.kind !== "paylater") ?? o.akun.find((a) => a.kind !== "paylater") ?? o.akun[0];

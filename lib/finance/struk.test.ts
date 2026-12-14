@@ -31,6 +31,14 @@ test("kategori yang pernah dikoreksi menang atas tebakan AI", () => {
   assert.equal(r.kategoriId, 10);
 });
 
+test("kata kunci pos Nata menang atas tebakan AI, AI jadi cadangan", () => {
+  const kat2: KatRef[] = [...kategori, { id: 15, name: "Entertainment", kind: "expense", keywords: ["latte", "kopi"] }];
+  const latte: StrukData = { ...dasar, toko: "FamilyMart", catatan: "hot cafe latte", kategori: "Food" };
+  assert.equal(siapkanDariStruk(latte, { ...o, kategori: kat2 })!.kategoriId, 15);
+  // tanpa kata kunci yang cocok, pakai tebakan AI
+  assert.equal(siapkanDariStruk({ ...latte, catatan: "snack aneh" }, { ...o, kategori: kat2 })!.kategoriId, 10);
+});
+
 test("tanggal aneh atau di masa depan diganti hari ini", () => {
   assert.equal(siapkanDariStruk({ ...dasar, tanggal: "2027-02-01" }, o)!.tanggal, "2026-12-14");
   assert.equal(siapkanDariStruk({ ...dasar, tanggal: "2026-01-01" }, o)!.tanggal, "2026-12-14");

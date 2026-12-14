@@ -3,18 +3,20 @@
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import {
-  aturBudget, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
+  aturBudgetBulan, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
   listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturMulai, pindahUang, type Akun,
 } from "@/lib/finance/db.ts";
 import { bacaMetode, FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
 import { bacaRp, fmtRp } from "@/lib/finance/uang.ts";
+import { buatRingkasanUang } from "@/lib/ai/ringkasUang.ts";
+import { geserBulan } from "@/lib/finance/hitung.ts";
 import { todayWIB } from "@/lib/time.ts";
 
 type Result = { ok: true; pesan?: string } | { ok: false; error: string };
 
 const refresh = () => {
-  for (const p of ["/uang", "/uang/harian", "/uang/goals", "/uang/rekening"]) revalidatePath(p);
+  for (const p of ["/uang", "/uang/harian", "/uang/budget", "/uang/goals", "/uang/rekening"]) revalidatePath(p);
 };
 const validId = (n: number) => Number.isInteger(n) && n > 0;
 const tanggalOk = (t: string) => /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t));
@@ -93,19 +95,35 @@ export async function akunUtamaApp(id: number): Promise<Result> {
   return { ok: true };
 }
 
-export async function aturBudgetApp(kategoriId: number, teks: string): Promise<Result> {
+/** Atur budget satu pos mulai bulan itu (terbawa ke bulan-bulan berikutnya). Kosong / 0 = tanpa budget. */
+export async function aturBudgetBulanApp(bulan: string, kategoriId: number, teks: string): Promise<Result> {
   await requireOwner();
   if (!validId(kategoriId)) return { ok: false, error: "Invalid category" };
+  const maks = geserBulan(todayWIB().slice(0, 7), 1);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(bulan) || bulan > maks) return { ok: false, error: "Invalid month" };
+  const kat = (await listKategori()).find((c) => c.id === kategoriId && c.kind === "expense");
+  if (!kat) return { ok: false, error: "Category not found" };
   const t = (teks ?? "").trim();
   if (t === "" || t === "0") {
-    await aturBudget(kategoriId, null);
+    await aturBudgetBulan(bulan, kategoriId, 0);
   } else {
     const n = bacaRp(t);
     if (n == null) return { ok: false, error: "Type an amount like 2.000.000 or 2jt" };
-    await aturBudget(kategoriId, n);
+    await aturBudgetBulan(bulan, kategoriId, n);
   }
   refresh();
   return { ok: true };
+}
+
+export type RingkasanHasil = { ok: true; teks: string; pakaiAi: boolean; dibuat: string } | { ok: false; error: string };
+
+/** Buat (atau perbarui) ringkasan AI. Kode menghitung semua angkanya; AI cuma menulis. */
+export async function buatRingkasanUangApp(kind: "week" | "month", period: string): Promise<RingkasanHasil> {
+  await requireOwner();
+  if (kind !== "week" && kind !== "month") return { ok: false, error: "Invalid period" };
+  const r = await buatRingkasanUang(kind, String(period ?? ""), todayWIB());
+  if (r.ok) refresh();
+  return r;
 }
 
 export async function buatGoalApp(input: { name: string; icon: string; target: string; deadline: string; akunId: number | null }): Promise<Result> {

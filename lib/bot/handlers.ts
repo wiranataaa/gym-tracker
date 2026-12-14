@@ -44,7 +44,7 @@ import { bacaKodeSet, kodeSet } from "./kodeSet.ts";
 import { buatKesimpulanSesi } from "../ai/summary.ts";
 import { handleMakanText, handleNutriCallback, handlePhoto, showFavorites, showProgress } from "./nutrition.ts";
 import { callbackTidur, perintahTidur, sudahBangun } from "./tidur.ts";
-import { callbackUang, catatUangTeks, handleStruk, kelihatanUang, KATA_STRUK, perintahBudget, perintahGoals, perintahHariIni, perintahSaldo, perintahUang } from "./uang.ts";
+import { callbackUang, catatUangTeks, handleStruk, kelihatanUang, KATA_STRUK, perintahBudget, perintahGoals, perintahHariIni, perintahRingkasan, perintahSaldo, perintahUang } from "./uang.ts";
 import { adaUang } from "../finance/uang.ts";
 
 export type Ctx = {
@@ -83,7 +83,7 @@ const HELP = [
   "+15jt gaji bca — log income · tf 1jt bca ke ocbc — move money · bayar gopay later 500rb — pay off paylater",
   "nabung macbook 1jt — set money aside for a goal",
   "🧾 Send a receipt or QRIS proof photo with the caption 'struk' — I read the total (you confirm before saving)",
-  "/money — balances + this month · /spent — today’s entries · /goals · /budget · /balance bca 3.5jt — set a real balance",
+  "/money — balances + this month · /spent — today’s entries · /goals · /budget — what’s left per category (set one: /budget food 2jt) · /moneysummary week|month — AI summary · /balance bca 3.5jt — set a real balance",
   "",
   "⚖️ Send a Tanita screenshot with the caption 'tanita' — I read every body composition number (you confirm before saving)",
   "/food white rice + grilled chicken + 2 tempeh — estimate from text. Forgot the photo? Just type it: 'had 2 slices of pizza'",
@@ -814,6 +814,9 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
         return catatUangTeks(ctx, `nabung ${rest.join(" ")}`);
       case "/budget":
         return perintahBudget(ctx, rest.join(" "));
+      case "/moneysummary":
+      case "/ringkasuang":
+        return perintahRingkasan(ctx, rest.join(" "));
       default:
         return ctx.send("Unknown command. Send /help for the list.");
     }

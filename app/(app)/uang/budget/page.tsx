@@ -1,0 +1,92 @@
+import { requireOwner } from "@/lib/auth.ts";
+import { budgetSiap } from "@/lib/finance/db.ts";
+import { geserBulan } from "@/lib/finance/hitung.ts";
+import { ambilKeadaan } from "@/lib/finance/keadaan.ts";
+import { fmtRp } from "@/lib/finance/uang.ts";
+import { todayWIB } from "@/lib/time.ts";
+import { catatanSetup } from "../CatatanSetup.tsx";
+import { KartuPos, type KartuPosData } from "../KartuPos.tsx";
+import { NavBulan } from "../NavBulan.tsx";
+import { labelBulan, pilihBulan } from "../util.ts";
+
+export default async function BudgetPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
+  await requireOwner();
+  const setup = await catatanSetup("Budget");
+  if (setup) return setup;
+  if (!(await budgetSiap())) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-semibold">Budget</h1>
+        <div className="space-y-2 rounded-2xl border border-amber-300/20 bg-amber-400/10 p-4 text-sm">
+          <p className="font-medium">One setup step is left</p>
+          <p className="text-slate-300">
+            The database needs the file <b>supabase/018_money_budget.sql</b>. In Supabase: SQL Editor → New query → paste the file’s contents → Run. Claude Code will walk you through it.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const today = todayWIB();
+  const bulanIni = today.slice(0, 7);
+  const bulanMaks = geserBulan(bulanIni, 1);
+  const bulan = pilihBulan((await searchParams).m, bulanIni, bulanMaks);
+  const k = await ambilKeadaan(today, bulan);
+  const t = k.totalPos;
+
+  const ex = k.kategori.filter((c) => c.kind === "expense");
+  const terpakaiBulan = (id: number) => k.txs.filter((x) => x.jenis === "expense" && x.kategoriId === id && x.tanggal.startsWith(bulan)).reduce((a, x) => a + x.jumlah, 0);
+  const kartu: KartuPosData[] = ex.map((c) => ({ kategoriId: c.id, nama: c.name, icon: c.icon, tetap: c.tetap, mingguan: c.mingguan, pos: k.pos.find((p) => p.kategoriId === c.id) ?? null, terpakaiBulan: terpakaiBulan(c.id) }));
+  const adaBudget = kartu.filter((x) => x.pos);
+  const tanpa = kartu.filter((x) => !x.pos);
+  const persen = t.totalBudget > 0 ? Math.min(100, Math.round((t.terpakai / t.totalBudget) * 100)) : 0;
+  const pemasukan = k.bulan.masuk;
+  const masaDepan = bulan > bulanIni;
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Budget</h1>
+        <NavBulan dasar="/uang/budget" bulan={bulan} bulanIni={bulanIni} bulanMaks={bulanMaks} />
+      </div>
+
+      <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
+        <p className="text-sm font-medium text-slate-300">{labelBulan(bulan)}</p>
+        {t.totalBudget === 0 ? (
+          <p className="text-sm text-slate-400">No budgets yet. Give each category below a monthly number. They stay the same every month until you change them.</p>
+        ) : (
+          <>
+            <p className={`text-3xl font-semibold ${t.sisa < 0 ? "text-red-300" : ""}`}>{t.sisa >= 0 ? `${fmtRp(t.sisa)} left` : `${fmtRp(-t.sisa)} over`}</p>
+            <div className="h-3 overflow-hidden rounded-full bg-white/10">
+              <div className={`h-full rounded-full ${t.sisa < 0 ? "bg-red-400" : persen >= 80 ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${persen}%` }} />
+            </div>
+            <p className="text-xs text-slate-400">
+              {fmtRp(t.terpakai)} spent of {fmtRp(t.totalBudget)} budgeted
+              {t.jumlahLewat > 0 && ` · ${t.jumlahLewat} over`}
+            </p>
+            {pemasukan > 0 && <p className="text-xs text-slate-500">Budgets add up to {Math.round((t.totalBudget / pemasukan) * 100)}% of this month’s income ({fmtRp(pemasukan)}).</p>}
+            {t.tanpaBudget > 0 && <p className="text-xs text-amber-200">{fmtRp(t.tanpaBudget)} was spent in categories without a budget.</p>}
+          </>
+        )}
+        {masaDepan && <p className="text-xs text-sky-200">Planning ahead: this month starts with the numbers carried over from before. Change what you want.</p>}
+      </section>
+
+      <div className="space-y-3">
+        {adaBudget.map((x) => (
+          <KartuPos key={`${x.kategoriId}-${bulan}-${x.pos?.budget}-${x.pos?.terpakai}`} d={x} bulan={bulan} />
+        ))}
+      </div>
+
+      {tanpa.length > 0 && (
+        <div className="space-y-2">
+          <p className="px-1 text-sm font-medium text-slate-300">No budget yet</p>
+          {tanpa.map((x) => (
+            <KartuPos key={`${x.kategoriId}-${bulan}-none`} d={x} bulan={bulan} />
+          ))}
+        </div>
+      )}
+
+      <p className="px-1 text-xs text-slate-500">Fixed items (family support, rent) show “to pay” until you log them. Entertainment also gets a weekly allowance (monthly budget ÷ weeks in the month). Spending on a paylater counts the day you buy.</p>
+    </div>
+  );
+}

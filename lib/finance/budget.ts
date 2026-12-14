@@ -1,0 +1,121 @@
+import { addDays, isoWeekday } from "../time.ts";
+import { bulanDari, hariDalamBulan, statusBudget, type StatusBudget, type TxHitung } from "./hitung.ts";
+
+// Budget per pos per bulan. Murni kode: sisa, per hari, jatah mingguan semua dihitung di sini.
+
+export type BudgetRow = { bulan: string; kategoriId: number; jumlah: number };
+export type BudgetBulan = { jumlah: number; dariBulan: string };
+
+/**
+ * Budget yang berlaku untuk `bulan`: per pos, angka terbaru dari bulan itu atau sebelumnya.
+ * Jadi budget cukup diatur sekali dan terus dipakai sampai Nata menggantinya. Angka 0 = sengaja tanpa budget.
+ */
+export function budgetEfektif(rows: BudgetRow[], bulan: string): Map<number, BudgetBulan> {
+  const terbaik = new Map<number, BudgetRow>();
+  for (const r of rows) {
+    if (r.bulan > bulan) continue;
+    const cur = terbaik.get(r.kategoriId);
+    if (!cur || r.bulan > cur.bulan) terbaik.set(r.kategoriId, r);
+  }
+  const out = new Map<number, BudgetBulan>();
+  for (const [id, r] of terbaik) if (r.jumlah > 0) out.set(id, { jumlah: r.jumlah, dariBulan: r.bulan });
+  return out;
+}
+
+/** Tanggal Senin untuk minggu yang memuat `tanggal` (minggu Senin–Minggu). */
+export const awalMinggu = (tanggal: string): string => addDays(tanggal, -(isoWeekday(tanggal) - 1));
+
+export type KatPos = { id: number; name: string; icon: string; tetap: boolean; mingguan: boolean };
+
+export type PosBudget = {
+  kategoriId: number;
+  nama: string;
+  icon: string;
+  tetap: boolean;
+  budget: number;
+  terpakai: number;
+  /** budget dikurangi terpakai; negatif = sudah lewat */
+  sisa: number;
+  persen: number;
+  status: StatusBudget;
+  /** bulan tempat angka budget ini diatur (beda dengan bulan yang dilihat = terbawa dari bulan lalu) */
+  dariBulan: string;
+  /** jatah per hari dari sisa sampai akhir bulan (bulan berjalan, pos fleksibel, masih ada sisa) */
+  perHari: number | null;
+  /** pengeluaran lebih cepat dari irama bulan ini (pos fleksibel, belum lewat) */
+  cepat: boolean;
+  /** pos tetap yang sudah dibayar penuh */
+  lunas: boolean;
+  /** jatah dan pemakaian minggu ini (pos mingguan di bulan berjalan) */
+  minggu: { dari: string; sampai: string; budget: number; terpakai: number; sisa: number; persen: number } | null;
+};
+
+export type TotalPos = {
+  totalBudget: number;
+  /** pengeluaran di pos yang punya budget */
+  terpakai: number;
+  sisa: number;
+  /** pengeluaran di pos yang belum punya budget */
+  tanpaBudget: number;
+  jumlahLewat: number;
+};
+
+export function terpakaiPerPos(txs: TxHitung[], bulan: string): Map<number | null, number> {
+  const peta = new Map<number | null, number>();
+  for (const t of txs) {
+    if (t.jenis !== "expense" || bulanDari(t.tanggal) !== bulan) continue;
+    peta.set(t.kategoriId, (peta.get(t.kategoriId) ?? 0) + t.jumlah);
+  }
+  return peta;
+}
+
+export function hitungPos(kat: KatPos[], budget: Map<number, BudgetBulan>, txs: TxHitung[], bulan: string, today: string): { pos: PosBudget[]; total: TotalPos } {
+  const pakai = terpakaiPerPos(txs, bulan);
+  const berjalan = bulanDari(today) === bulan;
+  const hariBulan = hariDalamBulan(bulan);
+  const hariLewat = berjalan ? +today.slice(8, 10) : hariBulan;
+  const hariSisa = berjalan ? hariBulan - hariLewat + 1 : 0;
+  const dari = awalMinggu(today);
+  const sampai = addDays(dari, 6);
+
+  const pos: PosBudget[] = [];
+  for (const k of kat) {
+    const b = budget.get(k.id);
+    if (!b) continue;
+    const terpakai = pakai.get(k.id) ?? 0;
+    const sisa = b.jumlah - terpakai;
+    const status: StatusBudget = k.tetap ? (terpakai > b.jumlah ? "lewat" : "aman") : statusBudget(terpakai, b.jumlah);
+    const irama = b.jumlah * (hariLewat / hariBulan);
+
+    let minggu: PosBudget["minggu"] = null;
+    if (k.mingguan && berjalan) {
+      const jatah = Math.ceil((b.jumlah * 7) / hariBulan / 1000) * 1000;
+      const pakaiMinggu = txs.filter((t) => t.jenis === "expense" && t.kategoriId === k.id && t.tanggal >= dari && t.tanggal <= sampai).reduce((a, t) => a + t.jumlah, 0);
+      minggu = { dari, sampai, budget: jatah, terpakai: pakaiMinggu, sisa: jatah - pakaiMinggu, persen: jatah > 0 ? Math.round((pakaiMinggu / jatah) * 100) : 0 };
+    }
+
+    pos.push({
+      kategoriId: k.id,
+      nama: k.name,
+      icon: k.icon,
+      tetap: k.tetap,
+      budget: b.jumlah,
+      terpakai,
+      sisa,
+      persen: Math.round((terpakai / b.jumlah) * 100),
+      status,
+      dariBulan: b.dariBulan,
+      perHari: berjalan && !k.tetap && sisa > 0 && hariSisa > 0 ? Math.floor(sisa / hariSisa) : null,
+      cepat: berjalan && !k.tetap && status !== "lewat" && terpakai > irama + b.jumlah * 0.1,
+      lunas: k.tetap && terpakai >= b.jumlah,
+      minggu,
+    });
+  }
+
+  const adaBudget = new Set(pos.map((p) => p.kategoriId));
+  let tanpaBudget = 0;
+  for (const [id, jumlah] of pakai) if (id == null || !adaBudget.has(id)) tanpaBudget += jumlah;
+  const totalBudget = pos.reduce((a, p) => a + p.budget, 0);
+  const terpakai = pos.reduce((a, p) => a + p.terpakai, 0);
+  return { pos, total: { totalBudget, terpakai, sisa: totalBudget - terpakai, tanpaBudget, jumlahLewat: pos.filter((p) => p.status === "lewat").length } };
+}

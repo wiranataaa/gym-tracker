@@ -45,7 +45,7 @@ export async function bacaStrukApp(formData: FormData): Promise<StrukBaca> {
       console.error("Receipt upload failed:", String(e));
       return null;
     }),
-    bacaStruk(Buffer.from(bytes).toString("base64"), mime, kategori.filter((c) => c.kind === "expense").map((c) => c.name)),
+    bacaStruk(Buffer.from(bytes).toString("base64"), mime, kategori.filter((c) => c.kind === "expense").map((c) => ({ name: c.name, hint: c.hint }))),
   ]);
   if (!hasil.ok) {
     if (path) await hapusFotoUang(path);

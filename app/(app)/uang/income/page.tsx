@@ -1,13 +1,12 @@
 import { requireOwner } from "@/lib/auth.ts";
 import { sisaPemasukan } from "@/lib/finance/alokasi.ts";
 import { bulanDari } from "@/lib/finance/hitung.ts";
-import { ambilKeadaan, bulanBerjalan } from "@/lib/finance/keadaan.ts";
+import { ambilKeadaan, bulanBerjalan, hariAcuan } from "@/lib/finance/keadaan.ts";
 import { fmtRp } from "@/lib/finance/uang.ts";
 import { tglPendek, todayWIB } from "@/lib/time.ts";
 import { catatanSetup } from "../CatatanSetup.tsx";
 import { FormPemasukan } from "../FormPemasukan.tsx";
 import { NavBulan } from "../NavBulan.tsx";
-import { PengaturanBudget } from "../PengaturanBudget.tsx";
 import { labelBulan, pilihBulan } from "../util.ts";
 
 export default async function IncomePage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
@@ -59,7 +58,6 @@ export default async function IncomePage({ searchParams }: { searchParams: Promi
             <p key={`${x.nama}-${x.perkiraan}`} className="flex justify-between text-sm">
               <span>
                 {x.icon} {x.nama}
-                {x.perkiraan && <span className="text-xs text-slate-500"> · expected</span>}
               </span>
               <span>{fmtRp(x.jumlah)}</span>
             </p>
@@ -71,9 +69,9 @@ export default async function IncomePage({ searchParams }: { searchParams: Promi
         <FormPemasukan
           terbuka
           akun={k.akun.filter((a) => a.kind !== "paylater").map((a) => ({ id: a.id, nama: a.name, kas: a.kind === "cash" }))}
-          sumber={k.kategori.filter((c) => c.kind === "income").map((c) => ({ id: c.id, nama: c.name, icon: c.icon }))}
+          sumber={k.kategori.filter((c) => c.kind === "income" && !/^other income$/i.test(c.name)).map((c) => ({ id: c.id, nama: c.name, icon: c.icon }))}
           utamaId={(k.akun.find((a) => a.isDefault && a.kind !== "paylater") ?? k.akun.find((a) => a.kind === "bank"))?.id ?? 0}
-          hariIni={today}
+          hariIni={hariAcuan(today, k.mulai)}
           gajiBiasa={k.gajiBulanan}
         />
       )}
@@ -96,8 +94,6 @@ export default async function IncomePage({ searchParams }: { searchParams: Promi
           <p className="text-xs text-slate-500">To fix or delete an entry, open it in the Daily tab.</p>
         </section>
       )}
-
-      <PengaturanBudget gaji={k.gajiBulanan} mulai={mulai} />
     </div>
   );
 }

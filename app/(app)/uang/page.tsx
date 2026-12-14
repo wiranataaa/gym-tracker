@@ -3,7 +3,7 @@ import { requireOwner } from "@/lib/auth.ts";
 import { awalMinggu } from "@/lib/finance/budget.ts";
 import { bacaRingkasanUang, budgetSiap } from "@/lib/finance/db.ts";
 import { pengeluaranHarian } from "@/lib/finance/hitung.ts";
-import { ambilKeadaan } from "@/lib/finance/keadaan.ts";
+import { ambilKeadaan, bulanBerjalan } from "@/lib/finance/keadaan.ts";
 import { FUNGSI, IKON_FUNGSI, LABEL_FUNGSI } from "@/lib/finance/metode.ts";
 import { fmtRp, fmtRpRingkas } from "@/lib/finance/uang.ts";
 import { addDays, tglPendek, tglSingkat, todayWIB } from "@/lib/time.ts";
@@ -26,7 +26,7 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
   if (setup) return setup;
 
   const today = todayWIB();
-  const bulanIni = today.slice(0, 7);
+  const { bulan: bulanIni, mulai } = await bulanBerjalan(today);
   const bulan = pilihBulan((await searchParams).m, bulanIni);
   const berjalan = bulan === bulanIni;
 
@@ -52,7 +52,7 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
   const tabRingkasan: RingkasanTab[] = [
     { id: "week", label: "This week", kind: "week", period: mingguIni, saved: simpan(rIni) },
     { id: "lastweek", label: "Last week", kind: "week", period: addDays(mingguIni, -7), saved: simpan(rLalu) },
-    { id: "month", label: berjalan ? "This month" : labelBulan(bulan), kind: "month", period: bulan, saved: simpan(rBulan) },
+    { id: "month", label: berjalan ? "This month" : labelBulan(bulan, mulai), kind: "month", period: bulan, saved: simpan(rBulan) },
   ];
   const t = k.totalPos;
 
@@ -67,7 +67,7 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Overview</h1>
-        <NavBulan dasar="/uang" bulan={bulan} bulanIni={bulanIni} />
+        <NavBulan dasar="/uang" bulan={bulan} bulanIni={bulanIni} mulai={mulai} />
       </div>
 
       {belumMulai && k.mulai && (
@@ -110,7 +110,7 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
       {berjalan && <KartuTagihan tagihan={k.tagihan} tautan />}
 
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <p className="text-sm font-medium text-slate-300">{labelBulan(bulan)}</p>
+        <p className="text-sm font-medium text-slate-300">{labelBulan(bulan, mulai)}</p>
         <div className="grid grid-cols-3 gap-2 text-xs">
           <div>
             <p className="text-slate-400">Income</p>

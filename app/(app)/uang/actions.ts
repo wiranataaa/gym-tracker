@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import {
   aturBudgetBulan, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
-  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturJatuhTempo, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
+  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, ubahGoal, ubahTx, getTx, aturFungsiAkun, aturJatuhTempo, aturMulaiSiklus, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
 } from "@/lib/finance/db.ts";
 import { bacaMetode, FUNGSI, type Fungsi } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
@@ -13,8 +13,8 @@ import { jatuhTempoBerikut } from "@/lib/finance/tagihan.ts";
 import { bacaRp, fmtRp } from "@/lib/finance/uang.ts";
 import { buatRingkasanUang } from "@/lib/ai/ringkasUang.ts";
 import { geserBulan } from "@/lib/finance/hitung.ts";
-import { ambilKeadaan } from "@/lib/finance/keadaan.ts";
-import { todayWIB } from "@/lib/time.ts";
+import { ambilKeadaan, bulanBerjalan } from "@/lib/finance/keadaan.ts";
+import { addDays, todayWIB } from "@/lib/time.ts";
 
 type Result = { ok: true; pesan?: string } | { ok: false; error: string };
 
@@ -117,7 +117,7 @@ export async function akunUtamaApp(id: number): Promise<Result> {
 export async function aturBudgetBulanApp(bulan: string, kategoriId: number, teks: string): Promise<Result> {
   await requireOwner();
   if (!validId(kategoriId)) return { ok: false, error: "Invalid category" };
-  const maks = geserBulan(todayWIB().slice(0, 7), 1);
+  const maks = geserBulan((await bulanBerjalan(todayWIB())).bulan, 1);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(bulan) || bulan > maks) return { ok: false, error: "Invalid month" };
   const kat = (await listKategori()).find((c) => c.id === kategoriId && c.kind === "expense");
   if (!kat) return { ok: false, error: "Category not found" };
@@ -237,7 +237,7 @@ export async function tambahPosApp(input: { name: string; icon: string; keywords
   const t = (input.budget ?? "").trim();
   const n = t === "" || t === "0" ? null : bacaRp(t);
   if (t !== "" && t !== "0" && n == null) return { ok: false, error: "Type the budget like 500.000 or 500rb" };
-  const maks = geserBulan(todayWIB().slice(0, 7), 1);
+  const maks = geserBulan((await bulanBerjalan(todayWIB())).bulan, 1);
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(input.bulan) || input.bulan > maks) return { ok: false, error: "Invalid month" };
   const r = await tambahKategori({ name: input.name ?? "", icon: input.icon ?? "", keywords: kata, tetap: input.tipe === "tetap", mingguan: input.tipe === "mingguan" });
   if (!r.ok) return r;
@@ -323,4 +323,74 @@ export async function jatuhTempoBerikutApp(akunId: number): Promise<string | nul
   await requireOwner();
   const hari = (await ambilJatuhTempo()).get(akunId);
   return hari ? jatuhTempoBerikut(hari, todayWIB()) : null;
+}
+
+/** Tanggal mulai siklus bulan budget (1 = bulan kalender, 25 = tanggal gajian). */
+export async function aturMulaiSiklusApp(teks: string): Promise<Result> {
+  await requireOwner();
+  const n = Number((teks ?? "").trim());
+  if (!Number.isInteger(n) || n < 1 || n > 28) return { ok: false, error: "Type a day from 1 to 28" };
+  try {
+    await aturMulaiSiklus(n);
+  } catch {
+    return { ok: false, error: "This needs one more setup step: run the 022_money_siklus.sql file in Supabase" };
+  }
+  refresh();
+  return { ok: true };
+}
+
+/** Gaji bulanan yang diharapkan, buat merencanakan budget sebelum gaji masuk (kosong = hapus). */
+export async function aturGajiBulananApp(teks: string): Promise<Result> {
+  await requireOwner();
+  const t = (teks ?? "").trim();
+  let n: number | null = null;
+  if (t !== "" && t !== "0") {
+    n = bacaRp(t);
+    if (n == null) return { ok: false, error: "Type an amount like 15jt" };
+  }
+  try {
+    await aturGajiBulanan(n);
+  } catch {
+    return { ok: false, error: "This needs one more setup step: run the 022_money_siklus.sql file in Supabase" };
+  }
+  refresh();
+  return { ok: true };
+}
+
+/** Gaji masuk ke satu rekening, lalu dibagi ke rekening lain lewat transfer. Semua divalidasi dulu sebelum ada yang disimpan. */
+export async function catatGajiApp(input: { jumlah: string; tanggal: string; akunId: number; bagi: { akunId: number; jumlah: string }[]; jadikanGajiBulanan: boolean }): Promise<Result> {
+  await requireOwner();
+  const total = bacaRp(input.jumlah ?? "");
+  if (total == null) return { ok: false, error: "Type the salary like 15jt" };
+  const today = todayWIB();
+  if (!tanggalOk(input.tanggal) || input.tanggal > today || input.tanggal < addDays(today, -400)) return { ok: false, error: "Check the date (today or earlier)" };
+  const [akun, kategori] = await Promise.all([listAkun(), listKategori()]);
+  const tujuan = akun.find((a) => a.id === input.akunId && a.kind !== "paylater");
+  if (!tujuan) return { ok: false, error: "Pick the account the salary lands in" };
+  const bagian: { akunId: number; jumlah: number }[] = [];
+  const dipakai = new Set<number>();
+  for (const b of input.bagi ?? []) {
+    const n = bacaRp(b.jumlah ?? "");
+    if (n == null) return { ok: false, error: "Check the amounts you want to move" };
+    const a = akun.find((x) => x.id === b.akunId && x.kind !== "paylater");
+    if (!a || a.id === tujuan.id || dipakai.has(a.id)) return { ok: false, error: "Check the accounts you want to move money to" };
+    dipakai.add(a.id);
+    bagian.push({ akunId: a.id, jumlah: n });
+  }
+  const terbagi = bagian.reduce((t, b) => t + b.jumlah, 0);
+  if (terbagi > total) return { ok: false, error: "You assigned more than the salary" };
+
+  const kat = kategori.find((c) => c.kind === "income" && /salary|gaji|payroll/i.test(c.name)) ?? null;
+  await buatTx({ tanggal: input.tanggal, jenis: "income", jumlah: total, akunId: tujuan.id, kategoriId: kat?.id ?? null, catatan: "Salary", metode: "transfer", sumber: "web" });
+  for (const b of bagian) await buatTx({ tanggal: input.tanggal, jenis: "transfer", jumlah: b.jumlah, akunId: tujuan.id, keAkunId: b.akunId, catatan: "Payday split", metode: "transfer", sumber: "web" });
+  let catatan = "";
+  if (input.jadikanGajiBulanan) {
+    try {
+      await aturGajiBulanan(total);
+    } catch {
+      catatan = " (Couldn’t remember it as monthly income yet: run 022_money_siklus.sql.)";
+    }
+  }
+  refresh();
+  return { ok: true, pesan: `Salary ${fmtRp(total)} logged${bagian.length ? ` and split to ${bagian.length} account${bagian.length === 1 ? "" : "s"}` : ""}${catatan}` };
 }

@@ -1,5 +1,5 @@
 import { addDays, isoWeekday } from "../time.ts";
-import { bulanDari, hariDalamBulan, statusBudget, type StatusBudget, type TxHitung } from "./hitung.ts";
+import { bulanDari, hariKe, hariSiklus, statusBudget, type StatusBudget, type TxHitung } from "./hitung.ts";
 
 // Budget per pos per bulan. Murni kode: sisa, per hari, jatah mingguan semua dihitung di sini.
 
@@ -60,20 +60,20 @@ export type TotalPos = {
   jumlahLewat: number;
 };
 
-export function terpakaiPerPos(txs: TxHitung[], bulan: string): Map<number | null, number> {
+export function terpakaiPerPos(txs: TxHitung[], bulan: string, mulai = 1): Map<number | null, number> {
   const peta = new Map<number | null, number>();
   for (const t of txs) {
-    if (t.jenis !== "expense" || bulanDari(t.tanggal) !== bulan) continue;
+    if (t.jenis !== "expense" || bulanDari(t.tanggal, mulai) !== bulan) continue;
     peta.set(t.kategoriId, (peta.get(t.kategoriId) ?? 0) + t.jumlah);
   }
   return peta;
 }
 
-export function hitungPos(kat: KatPos[], budget: Map<number, BudgetBulan>, txs: TxHitung[], bulan: string, today: string): { pos: PosBudget[]; total: TotalPos } {
-  const pakai = terpakaiPerPos(txs, bulan);
-  const berjalan = bulanDari(today) === bulan;
-  const hariBulan = hariDalamBulan(bulan);
-  const hariLewat = berjalan ? +today.slice(8, 10) : hariBulan;
+export function hitungPos(kat: KatPos[], budget: Map<number, BudgetBulan>, txs: TxHitung[], bulan: string, today: string, mulai = 1): { pos: PosBudget[]; total: TotalPos } {
+  const pakai = terpakaiPerPos(txs, bulan, mulai);
+  const berjalan = bulanDari(today, mulai) === bulan;
+  const hariBulan = hariSiklus(bulan, mulai);
+  const hariLewat = berjalan ? hariKe(bulan, today, mulai) : hariBulan;
   const hariSisa = berjalan ? hariBulan - hariLewat + 1 : 0;
   const dari = awalMinggu(today);
   const sampai = addDays(dari, 6);

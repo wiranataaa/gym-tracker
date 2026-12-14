@@ -1,6 +1,6 @@
 import { addDays, tglSingkat } from "../time.ts";
 import { budgetEfektif, type BudgetRow } from "./budget.ts";
-import { bulanDari, geserBulan, hariDalamBulan, type TxHitung } from "./hitung.ts";
+import { akhirSiklus, awalSiklus, bulanDari, geserBulan, hariKe, hariSiklus, labelSiklus, type TxHitung } from "./hitung.ts";
 
 // Data untuk ringkasan AI Money (mingguan / bulanan). SEMUA angka dihitung di sini;
 // AI hanya menuliskan penjelasan dari data ini (lihat lib/ai/ringkasUang.ts).
@@ -26,7 +26,7 @@ export type Periode = {
 };
 
 /** Periode yang diringkas: minggu (Senin–Minggu, key = tanggal Senin) atau bulan (key = 'YYYY-MM'). Null kalau key-nya nggak valid. */
-export function periodeRingkasan(jenis: JenisRingkasan, period: string, today: string): Periode | null {
+export function periodeRingkasan(jenis: JenisRingkasan, period: string, today: string, mulai = 1): Periode | null {
   if (jenis === "week") {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(period) || Number.isNaN(Date.parse(period)) || period > today) return null;
     const dari = period;
@@ -37,14 +37,14 @@ export function periodeRingkasan(jenis: JenisRingkasan, period: string, today: s
       hariBerjalan: selisihHari(dari, akhir) + 1, hariTotal: 7, sebelumDari: addDays(dari, -7), sebelumSampai: addDays(dari, -1),
     };
   }
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period) || period > bulanDari(today)) return null;
-  const total = hariDalamBulan(period);
-  const berjalan = bulanDari(today) === period;
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(period) || period > bulanDari(today, mulai)) return null;
+  const total = hariSiklus(period, mulai);
+  const berjalan = bulanDari(today, mulai) === period;
   const prev = geserBulan(period, -1);
   return {
-    jenis, period, dari: `${period}-01`, sampai: `${period}-${String(total).padStart(2, "0")}`, label: `${NAMA_BULAN[+period.slice(5, 7) - 1]} ${period.slice(0, 4)}`,
-    selesai: !berjalan, hariBerjalan: berjalan ? +today.slice(8, 10) : total, hariTotal: total,
-    sebelumDari: `${prev}-01`, sebelumSampai: `${prev}-${String(hariDalamBulan(prev)).padStart(2, "0")}`,
+    jenis, period, dari: awalSiklus(period, mulai), sampai: akhirSiklus(period, mulai), label: mulai > 1 ? labelSiklus(period, mulai) : `${NAMA_BULAN[+period.slice(5, 7) - 1]} ${period.slice(0, 4)}`,
+    selesai: !berjalan, hariBerjalan: berjalan ? hariKe(period, today, mulai) : total, hariTotal: total,
+    sebelumDari: awalSiklus(prev, mulai), sebelumSampai: akhirSiklus(prev, mulai),
   };
 }
 
@@ -84,7 +84,10 @@ export function susunDataRingkasan(i: {
   budgetRows: BudgetRow[];
   paylaterIds: Set<number>;
   setoranGoal: { tanggal: string; jumlah: number }[];
+  /** tanggal mulai siklus bulan (1 = bulan kalender) */
+  mulai?: number;
 }): DataRingkasan {
+  const mulai = i.mulai ?? 1;
   const p = i.periode;
   const diPeriode = (t: TxHitung, dari: string, sampai: string) => t.tanggal >= dari && t.tanggal <= sampai;
   const keluar = i.txs.filter((t) => t.jenis === "expense");
@@ -94,10 +97,10 @@ export function susunDataRingkasan(i: {
 
   // Budget yang berlaku di bulan acuan: bulan periode (minggu: bulan di akhir minggu yang sudah lewat)
   const akhirEfektif = i.today < p.sampai ? i.today : p.sampai;
-  const bulanAcuan = bulanDari(akhirEfektif);
+  const bulanAcuan = bulanDari(akhirEfektif, mulai);
   const budget = budgetEfektif(i.budgetRows, bulanAcuan);
-  const keluarBulan = keluar.filter((t) => bulanDari(t.tanggal) === bulanAcuan);
-  const hariBulan = hariDalamBulan(bulanAcuan);
+  const keluarBulan = keluar.filter((t) => bulanDari(t.tanggal, mulai) === bulanAcuan);
+  const hariBulan = hariSiklus(bulanAcuan, mulai);
 
   const pos: PosRingkasan[] = [];
   for (const k of i.kategori) {
@@ -133,7 +136,7 @@ export function susunDataRingkasan(i: {
   return {
     period: {
       type: p.jenis, label: p.label, from: p.dari, to: p.sampai, finished: p.selesai, days_elapsed: p.hariBerjalan, days_total: p.hariTotal,
-      days_left_in_month: bulanDari(i.today) === bulanAcuan ? hariBulan - +i.today.slice(8, 10) + 1 : null,
+      days_left_in_month: bulanDari(i.today, mulai) === bulanAcuan ? hariBulan - hariKe(bulanAcuan, i.today, mulai) + 1 : null,
     },
     totals: {
       income: jml(i.txs.filter((t) => t.jenis === "income" && diPeriode(t, p.dari, p.sampai))),

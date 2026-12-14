@@ -1,9 +1,9 @@
 import { bacaStruk, type ImageType } from "../ai/struk.ts";
-import { ambilKasFloat, ambilMulai, buatTx, listAkun, cariGoal, statusKeuangan, getTx, hapusTx, ingatanKategori, ingatKategori, aturBudgetBulan, budgetSiap, aturSaldo, semuaTx, tambahSetoran, ubahTx, type Tx } from "../finance/db.ts";
-import { ambilKeadaan, type Keadaan } from "../finance/keadaan.ts";
+import { ambilKasFloat, ambilMulai, ambilPengaturan, buatTx, listAkun, cariGoal, statusKeuangan, getTx, hapusTx, ingatanKategori, ingatKategori, aturBudgetBulan, budgetSiap, aturSaldo, semuaTx, tambahSetoran, ubahTx, type Tx } from "../finance/db.ts";
+import { ambilKeadaan, bulanBerjalan, type Keadaan } from "../finance/keadaan.ts";
 import { buatRingkasanUang } from "../ai/ringkasUang.ts";
 import { awalMinggu, type PosBudget } from "../finance/budget.ts";
-import { bulanDari, geserBulan, progresGoal } from "../finance/hitung.ts";
+import { awalSiklus, bulanDari, geserBulan, progresGoal } from "../finance/hitung.ts";
 import { IKON_FUNGSI, IKON_METODE, LABEL_FUNGSI, LABEL_METODE, METODE, bacaMetode } from "../finance/metode.ts";
 import { akunDariTeks, parsePesan } from "../finance/parse.ts";
 import { alokasiStruk, catatanGrup } from "../finance/split.ts";
@@ -78,7 +78,7 @@ function barisPosTx(tx: Tx, k: Keadaan): string[] {
 
 /** Teks + tombol untuk satu transaksi (draft atau tersimpan). */
 async function tampilTx(tx: Tx, today: string, judul?: string): Promise<{ text: string; keyboard: Keyboard }> {
-  const k = await ambilKeadaan(today, bulanDari(tx.tanggal));
+  const k = await ambilKeadaan(today, undefined, tx.tanggal);
   const draft = tx.status === "draft";
   const lines: string[] = [];
   const when = tglLabel(tx.tanggal, today);
@@ -102,7 +102,7 @@ async function tampilTx(tx: Tx, today: string, judul?: string): Promise<{ text: 
     }
     if (!draft && tx.jenis === "expense") {
       const bulan = k.bulan;
-      lines.push(`${tx.tanggal.slice(0, 7) === today.slice(0, 7) ? "This month" : bulan.bulan}: spent ${fmtRp(bulan.keluar)}${bulan.masuk > 0 ? ` of ${fmtRp(bulan.masuk)} income` : ""}`);
+      lines.push(`${k.siklus.berjalan ? "This month" : k.siklus.label}: spent ${fmtRp(bulan.keluar)}${bulan.masuk > 0 ? ` of ${fmtRp(bulan.masuk)} income` : ""}`);
       lines.push(...barisPosTx(tx, k));
     }
   }
@@ -272,7 +272,7 @@ async function callbackSplit(ctx: Ctx, aksi: string, p: string[], today: string)
 
   if (aksi === "sa") {
     for (const t of txs) if (t.status === "draft") await ubahTx(t.id, { status: "tersimpan" });
-    const k = await ambilKeadaan(today, bulanDari(txs[0].tanggal));
+    const k = await ambilKeadaan(today, undefined, txs[0].tanggal);
     const lines = [`✅ Saved ${txs.length} entries · ${fmtRp(txs.reduce((a, t) => a + t.jumlah, 0))}`];
     for (const t of txs) lines.push(`• ${namaKategori(t.kategoriId, k)} ${fmtRp(t.jumlah)}`);
     const dilaporkan = new Set<number>();
@@ -401,7 +401,7 @@ export async function perintahBudget(ctx: Ctx, arg: string): Promise<void> {
   const q = kata.filter((t, i) => !(uang && i >= uang.mulai && i < uang.mulai + uang.panjang) && !/^(off|hapus|remove|0)$/i.test(t)).join(" ").toLowerCase();
   const kat = ex.find((c) => c.name.toLowerCase() === q) ?? ex.find((c) => c.name.toLowerCase().includes(q) || c.keywords.includes(q));
   if (!q || !kat) return void (await ctx.send(`Which category? ${ex.map((c) => c.name).join(", ")}`));
-  const bulan = today.slice(0, 7);
+  const bulan = k.siklus.bulan;
   if (off) {
     await aturBudgetBulan(bulan, kat.id, 0);
     return void (await ctx.send(`✅ Removed the ${kat.name} budget from this month on.`));
@@ -512,7 +512,8 @@ export async function perintahRingkasan(ctx: Ctx, arg: string): Promise<void> {
   const lalu = /\b(last|prev|previous|lalu)\b/.test(a);
   const bulanan = /\b(month|bulan|monthly)\b/.test(a);
   const jenis = bulanan ? "month" : "week";
-  const period = bulanan ? (lalu ? geserBulan(today.slice(0, 7), -1) : today.slice(0, 7)) : lalu ? addDays(awalMinggu(today), -7) : awalMinggu(today);
+  const bulanIni = (await bulanBerjalan(today)).bulan;
+  const period = bulanan ? (lalu ? geserBulan(bulanIni, -1) : bulanIni) : lalu ? addDays(awalMinggu(today), -7) : awalMinggu(today);
   await ctx.send("🧠 Writing your summary…");
   const r = await buatRingkasanUang(jenis, period, today);
   await ctx.send(r.ok ? r.teks + (r.pakaiAi ? "" : "\n\n(The AI was busy, so this is a plain version from the numbers.)") : `😅 ${r.error}`, [[{ text: "📊 Open Money", url: `${APP_URL}/uang` }]]);
@@ -651,20 +652,22 @@ export async function pengingatUang(ctx: Ctx): Promise<boolean> {
   return true;
 }
 
-/** Tanggal 1: ringkasan bulan yang baru lewat. true kalau terkirim. */
+/** Hari pertama siklus bulan (tanggal 1, atau tanggal gajian): ringkasan siklus yang baru lewat. true kalau terkirim. */
 export async function ringkasanBulanLalu(ctx: Ctx): Promise<boolean> {
   const today = ctx.today ?? todayWIB();
-  if (today.slice(8, 10) !== "01") return false;
   let k: Keadaan;
   try {
-    k = await ambilKeadaan(today, geserBulan(today.slice(0, 7), -1));
+    const { mulaiSiklus } = await ambilPengaturan();
+    const siklusIni = bulanDari(today, mulaiSiklus);
+    if (today !== awalSiklus(siklusIni, mulaiSiklus)) return false;
+    k = await ambilKeadaan(today, geserBulan(siklusIni, -1));
   } catch {
     return false;
   }
   if (k.mulai && today < k.mulai) return false;
   const b = k.bulan;
   if (b.masuk === 0 && b.keluar === 0) return false;
-  const lines = [`📅 ${b.bulan} recap`, `Income ${fmtRp(b.masuk)} · Spent ${fmtRp(b.keluar)} · Left ${fmtRp(b.sisa)}${b.masuk > 0 ? ` (${b.persenSisa}%)` : ""}`];
+  const lines = [`📅 ${k.siklus.label} recap`, `Income ${fmtRp(b.masuk)} · Spent ${fmtRp(b.keluar)} · Left ${fmtRp(b.sisa)}${b.masuk > 0 ? ` (${b.persenSisa}%)` : ""}`];
   for (const c of b.perKategori.slice(0, 5)) lines.push(`• ${namaKategori(c.kategoriId, k)} ${fmtRp(c.jumlah)} (${c.persen}%)`);
   lines.push("", `Net worth now: ${fmtRp(k.kekayaan.bersih)}`);
   await ctx.send(lines.join("\n"), [[{ text: "💰 Open Money", url: `${APP_URL}/uang` }]]);

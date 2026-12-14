@@ -1,6 +1,7 @@
-const NAMA_BULAN = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+import { labelSiklus } from "@/lib/finance/hitung.ts";
 
-export const labelBulan = (b: string) => `${NAMA_BULAN[+b.slice(5, 7) - 1]} ${b.slice(0, 4)}`;
+/** "December 2026" (bulan kalender) atau "25 Dec – 24 Jan" (siklus gajian). */
+export const labelBulan = (b: string, mulai = 1) => labelSiklus(b, mulai);
 
 /** ?m=YYYY-MM dari alamat; di luar bentuk atau melewati `maks` = bulan ini. */
 export function pilihBulan(m: string | undefined, bulanIni: string, maks: string = bulanIni): string {

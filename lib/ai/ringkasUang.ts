@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import { ambilKeadaan } from "../finance/keadaan.ts";
-import { bacaRingkasanUang, listBudgetRows, listEntri, simpanRingkasanUang, type RingkasanUang } from "../finance/db.ts";
+import { ambilPengaturan, bacaRingkasanUang, listBudgetRows, listEntri, simpanRingkasanUang, type RingkasanUang } from "../finance/db.ts";
 import { periodeRingkasan, susunDataRingkasan, type DataRingkasan, type JenisRingkasan } from "../finance/ringkasan.ts";
 import { fmtRp } from "../finance/uang.ts";
 import { logUsage } from "./usage.ts";
@@ -126,7 +126,8 @@ export type HasilRingkasanUang = { ok: true; teks: string; pakaiAi: boolean; dib
 
 /** Bangun data, tulis ringkasan, simpan (satu per periode; versi baru menggantikan). */
 export async function buatRingkasanUang(jenis: JenisRingkasan, period: string, today: string): Promise<HasilRingkasanUang> {
-  const periode = periodeRingkasan(jenis, period, today);
+  const mulai = (await ambilPengaturan()).mulaiSiklus;
+  const periode = periodeRingkasan(jenis, period, today, mulai);
   if (!periode) return { ok: false, error: "That period isn't valid." };
   const [k, budgetRows, entri] = await Promise.all([ambilKeadaan(today), listBudgetRows(), listEntri()]);
   const data = susunDataRingkasan({
@@ -137,6 +138,7 @@ export async function buatRingkasanUang(jenis: JenisRingkasan, period: string, t
     budgetRows,
     paylaterIds: new Set(k.akun.filter((a) => a.kind === "paylater").map((a) => a.id)),
     setoranGoal: entri.map((e) => ({ tanggal: e.tanggal, jumlah: e.jumlah })),
+    mulai,
   });
 
   const hasil = await tulisRingkasanUang(data);

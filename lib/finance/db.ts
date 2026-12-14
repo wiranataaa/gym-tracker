@@ -320,6 +320,34 @@ export async function aturKasFloat(jumlah: number | null): Promise<void> {
   must(await db().from("fin_settings").upsert({ id: 1, cash_float_idr: jumlah == null ? null : Math.round(jumlah), updated_at: new Date().toISOString() }).select("id"));
 }
 
+// ---------- Pengaturan siklus bulan + gaji (SQL 022) ----------
+
+export type Pengaturan = {
+  /** tanggal mulai siklus bulan budget (1 = bulan kalender, 25 = tanggal gajian) */
+  mulaiSiklus: number;
+  /** gaji bulanan yang diharapkan, dipakai merencanakan budget sebelum gaji masuk */
+  gajiBulanan: number | null;
+  mulaiPencatatan: string | null;
+};
+
+export async function ambilPengaturan(): Promise<Pengaturan> {
+  const baru = await db().from("fin_settings").select("tracking_start,cycle_start_day,monthly_income_idr").eq("id", 1).maybeSingle();
+  if (!baru.error && baru.data) {
+    const r = baru.data as { tracking_start: string | null; cycle_start_day: number | null; monthly_income_idr: number | null };
+    return { mulaiSiklus: r.cycle_start_day ?? 1, gajiBulanan: r.monthly_income_idr == null ? null : Number(r.monthly_income_idr), mulaiPencatatan: r.tracking_start };
+  }
+  // SQL 022 belum dijalankan: bulan kalender biasa
+  return { mulaiSiklus: 1, gajiBulanan: null, mulaiPencatatan: await ambilMulai() };
+}
+
+export async function aturMulaiSiklus(hari: number): Promise<void> {
+  must(await db().from("fin_settings").upsert({ id: 1, cycle_start_day: hari, updated_at: new Date().toISOString() }).select("id"));
+}
+
+export async function aturGajiBulanan(jumlah: number | null): Promise<void> {
+  must(await db().from("fin_settings").upsert({ id: 1, monthly_income_idr: jumlah == null ? null : Math.round(jumlah), updated_at: new Date().toISOString() }).select("id"));
+}
+
 // ---------- Ringkasan AI ----------
 
 export type RingkasanUang = { kind: "week" | "month"; period: string; teks: string; aiWritten: boolean; dibuat: string };

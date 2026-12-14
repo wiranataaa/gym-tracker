@@ -58,8 +58,6 @@ export function totalPerFungsi(saldo: SaldoAkun[], fungsi: Map<number, Fungsi>):
 
 // ---------- Ringkasan bulan ----------
 
-export const bulanDari = (tanggal: string) => tanggal.slice(0, 7);
-
 /** Jumlah hari dalam bulan "YYYY-MM". */
 export function hariDalamBulan(bulan: string): number {
   const y = +bulan.slice(0, 4);
@@ -70,6 +68,53 @@ export function hariDalamBulan(bulan: string): number {
 export function geserBulan(bulan: string, n: number): string {
   const t = new Date(Date.UTC(+bulan.slice(0, 4), +bulan.slice(5, 7) - 1 + n, 1));
   return t.toISOString().slice(0, 7);
+}
+
+// ---------- Siklus bulan ----------
+// "Bulan" budget bisa dimulai di tanggal gajian. Siklus diberi nama bulan tempat ia DIMULAI:
+// dengan mulai = 25, siklus "2026-12" berjalan 25 Des 2026 sampai 24 Jan 2027. mulai = 1 = bulan kalender biasa.
+
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const selisihTgl = (a: string, b: string) =>
+  Math.round((Date.UTC(+b.slice(0, 4), +b.slice(5, 7) - 1, +b.slice(8, 10)) - Date.UTC(+a.slice(0, 4), +a.slice(5, 7) - 1, +a.slice(8, 10))) / 86_400_000);
+
+/** Tanggal pertama siklus "YYYY-MM". */
+export function awalSiklus(bulan: string, mulai = 1): string {
+  return `${bulan}-${pad2(Math.min(mulai, hariDalamBulan(bulan)))}`;
+}
+
+/** Tanggal terakhir siklus "YYYY-MM" (sehari sebelum siklus berikutnya dimulai). */
+export function akhirSiklus(bulan: string, mulai = 1): string {
+  return addDays(awalSiklus(geserBulan(bulan, 1), mulai), -1);
+}
+
+/** Jumlah hari dalam siklus. */
+export function hariSiklus(bulan: string, mulai = 1): number {
+  return selisihTgl(awalSiklus(bulan, mulai), akhirSiklus(bulan, mulai)) + 1;
+}
+
+/** Siklus yang memuat tanggal ini ("YYYY-MM" bulan tempat siklus dimulai). */
+export function bulanDari(tanggal: string, mulai = 1): string {
+  const bulan = tanggal.slice(0, 7);
+  if (mulai <= 1) return bulan;
+  return tanggal >= awalSiklus(bulan, mulai) ? bulan : geserBulan(bulan, -1);
+}
+
+/** Hari ke berapa (mulai dari 1) tanggal ini di dalam siklus; dibatasi 0..jumlah hari. */
+export function hariKe(bulan: string, today: string, mulai = 1): number {
+  return Math.max(0, Math.min(hariSiklus(bulan, mulai), selisihTgl(awalSiklus(bulan, mulai), today) + 1));
+}
+
+const NAMA = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const NAMA_PANJANG = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "December 2026" untuk bulan kalender, "25 Dec – 24 Jan" untuk siklus gajian. */
+export function labelSiklus(bulan: string, mulai = 1): string {
+  if (mulai <= 1) return `${NAMA_PANJANG[+bulan.slice(5, 7) - 1]} ${bulan.slice(0, 4)}`;
+  const a = awalSiklus(bulan, mulai);
+  const z = akhirSiklus(bulan, mulai);
+  const f = (t: string) => `${+t.slice(8, 10)} ${NAMA[+t.slice(5, 7) - 1]}`;
+  return `${f(a)} – ${f(z)}${a.slice(0, 4) !== z.slice(0, 4) ? ` ${z.slice(0, 4)}` : ""}`;
 }
 
 export type RingkasBulan = {
@@ -86,13 +131,13 @@ export type RingkasBulan = {
   hariAdaCatatan: number;
 };
 
-export function ringkasBulan(txs: TxHitung[], bulan: string, today: string): RingkasBulan {
-  const di = txs.filter((t) => bulanDari(t.tanggal) === bulan && t.jenis !== "transfer");
+export function ringkasBulan(txs: TxHitung[], bulan: string, today: string, mulai = 1): RingkasBulan {
+  const di = txs.filter((t) => bulanDari(t.tanggal, mulai) === bulan && t.jenis !== "transfer");
   const masuk = di.filter((t) => t.jenis === "income").reduce((a, t) => a + t.jumlah, 0);
   const keluarList = di.filter((t) => t.jenis === "expense");
   const keluar = keluarList.reduce((a, t) => a + t.jumlah, 0);
-  const berjalan = bulanDari(today) === bulan;
-  const hariLewat = berjalan ? +today.slice(8, 10) : hariDalamBulan(bulan);
+  const berjalan = bulanDari(today, mulai) === bulan;
+  const hariLewat = berjalan ? hariKe(bulan, today, mulai) : hariSiklus(bulan, mulai);
   const rata = hariLewat > 0 ? keluar / hariLewat : 0;
 
   const peta = new Map<number | null, number>();
@@ -108,7 +153,7 @@ export function ringkasBulan(txs: TxHitung[], bulan: string, today: string): Rin
     sisa: masuk - keluar,
     persenSisa: masuk > 0 ? Math.round(((masuk - keluar) / masuk) * 100) : 0,
     rataPerHari: Math.round(rata),
-    proyeksiKeluar: berjalan && hariLewat >= 3 ? Math.round(rata * hariDalamBulan(bulan)) : null,
+    proyeksiKeluar: berjalan && hariLewat >= 3 ? Math.round(rata * hariSiklus(bulan, mulai)) : null,
     perKategori,
     hariAdaCatatan: new Set(keluarList.map((t) => t.tanggal)).size,
   };
@@ -174,11 +219,11 @@ export function uangBebas(kekayaan: Kekayaan, goals: GoalHitung[]): number {
 }
 
 /** Rata-rata sisa (pemasukan - pengeluaran) dari n bulan penuh sebelum bulan ini yang punya pemasukan. */
-export function rataTabunganBulanan(txs: TxHitung[], today: string, n = 3): number | null {
-  const bulanIni = bulanDari(today);
+export function rataTabunganBulanan(txs: TxHitung[], today: string, n = 3, mulai = 1): number | null {
+  const bulanIni = bulanDari(today, mulai);
   const sisa: number[] = [];
   for (let i = 1; i <= n; i++) {
-    const r = ringkasBulan(txs, geserBulan(bulanIni, -i), today);
+    const r = ringkasBulan(txs, geserBulan(bulanIni, -i), today, mulai);
     if (r.masuk > 0) sisa.push(r.sisa);
   }
   return sisa.length ? Math.round(sisa.reduce((a, b) => a + b, 0) / sisa.length) : null;

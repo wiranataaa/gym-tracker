@@ -1,11 +1,13 @@
 import { requireOwner } from "@/lib/auth.ts";
-import { ambilKeadaan } from "@/lib/finance/keadaan.ts";
+import { ambilKeadaan, bulanBerjalan } from "@/lib/finance/keadaan.ts";
+import { bulanDari } from "@/lib/finance/hitung.ts";
 import { fmtRp } from "@/lib/finance/uang.ts";
 import { signedPhotoUrls } from "@/lib/nutrition/db.ts";
 import { tglPendek, todayWIB } from "@/lib/time.ts";
 import { catatanSetup } from "../CatatanSetup.tsx";
 import { DaftarTx, type TxView } from "../DaftarTx.tsx";
 import { FormCatat } from "../FormCatat.tsx";
+import { FormGaji } from "../FormGaji.tsx";
 import { FotoStruk } from "../FotoStruk.tsx";
 import { NavBulan } from "../NavBulan.tsx";
 import { pilihBulan } from "../util.ts";
@@ -19,7 +21,7 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
   if (setup) return setup;
 
   const today = todayWIB();
-  const bulanIni = today.slice(0, 7);
+  const { bulan: bulanIni, mulai } = await bulanBerjalan(today);
   const bulan = pilihBulan((await searchParams).m, bulanIni);
   const berjalan = bulan === bulanIni;
   const k = await ambilKeadaan(today, bulan);
@@ -30,7 +32,7 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
   };
   const namaAkun = (id: number | null) => k.akun.find((a) => a.id === id)?.name ?? "?";
 
-  const txBulan = k.txs.filter((t) => t.tanggal.startsWith(bulan)).sort((a, z) => (a.tanggal === z.tanggal ? z.id - a.id : a.tanggal < z.tanggal ? 1 : -1));
+  const txBulan = k.txs.filter((t) => bulanDari(t.tanggal, mulai) === bulan).sort((a, z) => (a.tanggal === z.tanggal ? z.id - a.id : a.tanggal < z.tanggal ? 1 : -1));
   const fotos = await signedPhotoUrls(txBulan.map((t) => t.fotoPath ?? "").filter(Boolean));
   const txViews: TxView[] = txBulan.map((t) => ({
     id: t.id, tanggal: t.tanggal, tanggalLabel: tglPendek(t.tanggal), jenis: t.jenis, jumlah: t.jumlah, akunId: t.akunId, akunNama: namaAkun(t.akunId),
@@ -51,7 +53,7 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Daily</h1>
-        <NavBulan dasar="/uang/harian" bulan={bulan} bulanIni={bulanIni} />
+        <NavBulan dasar="/uang/harian" bulan={bulan} bulanIni={bulanIni} mulai={mulai} />
       </div>
 
       {berjalan && (
@@ -63,6 +65,12 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
             hariIni={today}
           />
           <FormCatat />
+          <FormGaji
+            akun={k.akun.filter((a) => a.kind !== "paylater").map((a) => ({ id: a.id, nama: a.name, kas: a.kind === "cash" }))}
+            utamaId={(k.akun.find((a) => a.isDefault && a.kind !== "paylater") ?? k.akun.find((a) => a.kind === "bank"))?.id ?? 0}
+            hariIni={today}
+            gajiBiasa={k.gajiBulanan}
+          />
         </>
       )}
 

@@ -20,7 +20,7 @@ export type KartuPosData = {
 const WARNA = { aman: "bg-emerald-400", hampir: "bg-amber-400", lewat: "bg-red-400" } as const;
 const TEKS = { aman: "text-emerald-300", hampir: "text-amber-200", lewat: "text-red-300" } as const;
 
-export function KartuPos({ d, bulan }: { d: KartuPosData; bulan: string }) {
+export function KartuPos({ d, bulan, mulai = 1 }: { d: KartuPosData; bulan: string; mulai?: number }) {
   const p = d.pos;
   const [edit, setEdit] = useState(false);
   const [nilai, setNilai] = useState(p ? String(p.budget) : "");
@@ -44,7 +44,7 @@ export function KartuPos({ d, bulan }: { d: KartuPosData; bulan: string }) {
           {pending ? "…" : "Save"}
         </button>
       </div>
-      <p className="text-xs text-slate-500">Applies from {labelBulan(bulan)} and stays the same in later months until you change it.</p>
+      <p className="text-xs text-slate-500">Applies from {labelBulan(bulan, mulai)} and stays the same in later months until you change it.</p>
       {error && <p className="text-sm text-red-300">{error}</p>}
     </div>
   );
@@ -121,7 +121,7 @@ export function KartuPos({ d, bulan }: { d: KartuPosData; bulan: string }) {
       )}
 
       <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
-        <span>{p.dariBulan !== bulan ? `Carried over from ${labelBulan(p.dariBulan)}` : "Set for this month"}</span>
+        <span>{p.dariBulan !== bulan ? `Carried over from ${labelBulan(p.dariBulan, mulai)}` : "Set for this month"}</span>
         <button onClick={() => setEdit(!edit)} className="underline">
           {edit ? "Close" : "Change budget"}
         </button>

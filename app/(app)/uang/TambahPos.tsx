@@ -6,7 +6,7 @@ import { labelBulan } from "./util.ts";
 
 const input = "mt-1 w-full rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60";
 
-export function TambahPos({ bulan }: { bulan: string }) {
+export function TambahPos({ bulan, mulai = 1 }: { bulan: string; mulai?: number }) {
   const [buka, setBuka] = useState(false);
   const [nama, setNama] = useState("");
   const [ikon, setIkon] = useState("📌");
@@ -56,7 +56,7 @@ export function TambahPos({ bulan }: { bulan: string }) {
         </select>
       </label>
       <label className="block text-xs text-slate-400">
-        Monthly budget from {labelBulan(bulan)} (optional)
+        Monthly budget from {labelBulan(bulan, mulai)} (optional)
         <input value={budget} onChange={(e) => setBudget(e.target.value)} inputMode="decimal" placeholder="e.g. 300rb" className={input} />
       </label>
       {info && <p className={`text-sm ${info.ok ? "text-emerald-300" : "text-red-300"}`}>{info.teks}</p>}

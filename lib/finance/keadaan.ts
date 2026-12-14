@@ -1,4 +1,5 @@
 import type { Fungsi } from "./metode.ts";
+import { hitungTabungan, sumberPemasukan, type Tabungan } from "./alokasi.ts";
 import { budgetEfektif, hitungPos, type BudgetBulan, type PosBudget, type TotalPos } from "./budget.ts";
 import { ambilJatuhTempo, ambilKasFloat, listCicilan, listEntri, ambilPengaturan, goalDenganTerkumpul, listAkun, listBudgetRows, listKategori, semuaTx, type Akun, type Goal, type Kategori, type Tx } from "./db.ts";
 import { hitungTagihan, type RencanaCicilan, type RingkasTagihan } from "./tagihan.ts";
@@ -35,8 +36,10 @@ export type Keadaan = {
   siklus: { mulai: number; bulan: string; awal: string; akhir: string; label: string; berjalan: boolean };
   /** gaji bulanan yang diharapkan (pengaturan) */
   gajiBulanan: number | null;
-  /** rencana tabungan per goal untuk siklus ini + berapa yang sudah disetor di siklus ini */
-  tabungan: { items: { goalId: number; nama: string; icon: string; bulanan: number; disetor: number }[]; totalBulanan: number; totalDisetor: number };
+  /** jatah tiap goal di siklus ini (rencana bulanan atau yang sudah disetor) */
+  tabungan: Tabungan;
+  /** pemasukan siklus ini per sumber (+ gaji yang diharapkan kalau belum masuk) */
+  pemasukan: ReturnType<typeof sumberPemasukan>;
   /** tanggal jatuh tempo tiap paylater */
   jatuhTempo: Map<number, number | null>;
   /** tagihan paylater yang akan datang, per tanggal jatuh tempo */
@@ -90,14 +93,8 @@ export async function ambilKeadaan(today: string, bulanPilih?: string, tanggalAc
     kasFloat,
     siklus: { mulai: siklusMulai, bulan, awal: awalSiklus(bulan, siklusMulai), akhir: akhirSiklus(bulan, siklusMulai), label: labelSiklus(bulan, siklusMulai), berjalan: bulanDari(acuan, siklusMulai) === bulan && hariKe(bulan, acuan, siklusMulai) > 0 },
     gajiBulanan: pengaturan.gajiBulanan,
-    tabungan: (() => {
-      const awal = awalSiklus(bulan, siklusMulai);
-      const akhir = akhirSiklus(bulan, siklusMulai);
-      const items = goals
-        .filter((g) => !g.isDone && (g.bulanan ?? 0) > 0)
-        .map((g) => ({ goalId: g.id, nama: g.name, icon: g.icon, bulanan: g.bulanan as number, disetor: entriGoal.filter((e) => e.goalId === g.id && e.tanggal >= awal && e.tanggal <= akhir && e.jumlah > 0).reduce((t, e) => t + e.jumlah, 0) }));
-      return { items, totalBulanan: items.reduce((t, i) => t + i.bulanan, 0), totalDisetor: items.reduce((t, i) => t + i.disetor, 0) };
-    })(),
+    tabungan: hitungTabungan(goals, entriGoal, awalSiklus(bulan, siklusMulai), akhirSiklus(bulan, siklusMulai), mulai != null && bulanDari(mulai, siklusMulai) === bulan),
+    pemasukan: sumberPemasukan(txs, kategori, bulan, siklusMulai, pengaturan.gajiBulanan, bulan >= bulanDari(acuan, siklusMulai)),
     jatuhTempo,
     rencana,
     tagihan: hitungTagihan({ saldo, tanggalJatuhTempo: jatuhTempo, txs, rencana, today }),

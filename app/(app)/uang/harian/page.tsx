@@ -7,7 +7,7 @@ import { tglPendek, todayWIB } from "@/lib/time.ts";
 import { catatanSetup } from "../CatatanSetup.tsx";
 import { DaftarTx, type TxView } from "../DaftarTx.tsx";
 import { FormCatat } from "../FormCatat.tsx";
-import { FormGaji } from "../FormGaji.tsx";
+import { FormPemasukan } from "../FormPemasukan.tsx";
 import { FotoStruk } from "../FotoStruk.tsx";
 import { NavBulan } from "../NavBulan.tsx";
 import { pilihBulan } from "../util.ts";
@@ -65,8 +65,9 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
             hariIni={today}
           />
           <FormCatat />
-          <FormGaji
+          <FormPemasukan
             akun={k.akun.filter((a) => a.kind !== "paylater").map((a) => ({ id: a.id, nama: a.name, kas: a.kind === "cash" }))}
+            sumber={k.kategori.filter((c) => c.kind === "income").map((c) => ({ id: c.id, nama: c.name, icon: c.icon }))}
             utamaId={(k.akun.find((a) => a.isDefault && a.kind !== "paylater") ?? k.akun.find((a) => a.kind === "bank"))?.id ?? 0}
             hariIni={today}
             gajiBiasa={k.gajiBulanan}

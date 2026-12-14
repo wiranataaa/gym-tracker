@@ -9,7 +9,6 @@ import { KartuPos, type KartuPosData } from "../KartuPos.tsx";
 import { NavBulan } from "../NavBulan.tsx";
 import { TambahPos } from "../TambahPos.tsx";
 import { labelBulan, pilihBulan } from "../util.ts";
-import { KartuTabungan } from "../KartuTabungan.tsx";
 import { PengaturanBudget } from "../PengaturanBudget.tsx";
 
 export default async function BudgetPage({ searchParams }: { searchParams: Promise<{ m?: string }> }) {
@@ -42,12 +41,9 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   const kartu: KartuPosData[] = ex.map((c) => ({ kategoriId: c.id, nama: c.name, icon: c.icon, tetap: c.tetap, mingguan: c.mingguan, pos: k.pos.find((p) => p.kategoriId === c.id) ?? null, terpakaiBulan: terpakaiBulan(c.id) }));
   const adaBudget = kartu.filter((x) => x.pos);
   const tanpa = kartu.filter((x) => !x.pos);
-  const persen = t.totalBudget > 0 ? Math.min(100, Math.round((t.terpakai / t.totalBudget) * 100)) : 0;
-  const pemasukan = k.bulan.masuk;
-  // Pemasukan yang dipakai merencanakan: yang sudah tercatat di siklus ini, kalau belum ada pakai gaji yang diharapkan
-  const rencanaMasuk = pemasukan > 0 ? pemasukan : (k.gajiBulanan ?? 0);
   const tab = k.tabungan;
-  const belumDijatah = rencanaMasuk - t.totalBudget - tab.totalBulanan;
+  const income = k.pemasukan;
+  const belumDijatah = income.total - t.totalBudget - tab.totalAlokasi;
   // Sisa budget yang belum kepakai di pos fleksibel: kalau siklus berakhir segini, inilah yang "hemat"
   const sisaHemat = k.pos.filter((p) => !p.tetap && p.sisa > 0);
   const totalHemat = sisaHemat.reduce((a, p) => a + p.sisa, 0);
@@ -62,43 +58,60 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
 
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
         <p className="text-sm font-medium text-slate-300">{labelBulan(bulan, mulai)}</p>
-        {rencanaMasuk > 0 ? (
-          <div className="space-y-1 rounded-xl bg-black/20 p-3">
-            <p className="text-xs text-slate-400">Income {pemasukan > 0 ? "(logged)" : "(expected, not logged yet)"} minus budgets</p>
-            <p className={`text-2xl font-semibold ${belumDijatah < 0 ? "text-red-300" : belumDijatah === 0 ? "text-emerald-300" : ""}`}>
-              {belumDijatah > 0 ? `${fmtRp(belumDijatah)} not assigned yet` : belumDijatah < 0 ? `${fmtRp(-belumDijatah)} over-assigned` : "Every rupiah has a job ✅"}
-            </p>
-            <p className="text-xs text-slate-400">
-              {fmtRp(rencanaMasuk)} income − {fmtRp(t.totalBudget)} budgeted{tab.totalBulanan > 0 ? ` − ${fmtRp(tab.totalBulanan)} savings plan` : ""}
-            </p>
+
+        <div className="space-y-1 rounded-xl bg-black/20 p-3">
+          <div className="flex items-baseline justify-between">
+            <p className="text-sm font-medium">💰 Income</p>
+            <p className="text-lg font-semibold">{fmtRp(income.total)}</p>
           </div>
-        ) : (
-          <p className="rounded-xl bg-black/20 p-3 text-xs text-slate-400">Add your usual income under “Budget month and income” (bottom of this page) to see how much is still unassigned as you set each budget.</p>
-        )}
-        {t.totalBudget === 0 ? (
-          <p className="text-sm text-slate-400">No budgets yet. Give each category below a monthly number. They stay the same every month until you change them.</p>
-        ) : (
-          <>
-            <p className={`text-3xl font-semibold ${t.sisa < 0 ? "text-red-300" : ""}`}>{t.sisa >= 0 ? `${fmtRp(t.sisa)} left` : `${fmtRp(-t.sisa)} over`}</p>
-            <div className="h-3 overflow-hidden rounded-full bg-white/10">
-              <div className={`h-full rounded-full ${t.sisa < 0 ? "bg-red-400" : persen >= 80 ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${persen}%` }} />
-            </div>
-            <p className="text-xs text-slate-400">
-              {fmtRp(t.terpakai)} spent of {fmtRp(t.totalBudget)} budgeted
-              {t.jumlahLewat > 0 && ` · ${t.jumlahLewat} over`}
+          {income.sumber.length === 0 ? (
+            <p className="text-xs text-slate-400">Nothing logged yet. Add income on the Daily tab (salary, sales, side jobs), or set your usual salary under “Budget month and income” below.</p>
+          ) : (
+            income.sumber.map((x) => (
+              <p key={`${x.nama}-${x.perkiraan}`} className="flex justify-between text-xs text-slate-300">
+                <span>
+                  {x.icon} {x.nama}
+                  {x.perkiraan && <span className="text-slate-500"> (expected, not logged yet)</span>}
+                </span>
+                <span>{fmtRp(x.jumlah)}</span>
+              </p>
+            ))
+          )}
+        </div>
+
+        <div className="space-y-1 rounded-xl bg-black/20 p-3 text-sm">
+          <p className="flex justify-between text-slate-300">
+            <span>Budgets</span>
+            <span>− {fmtRp(t.totalBudget)}</span>
+          </p>
+          <p className="flex justify-between text-slate-300">
+            <span>Goals</span>
+            <span>− {fmtRp(tab.totalAlokasi)}</span>
+          </p>
+          {tab.items.map((i) => (
+            <p key={i.goalId} className="flex justify-between pl-3 text-xs text-slate-400">
+              <span>
+                {i.icon} {i.nama}
+              </span>
+              <span>
+                {fmtRp(i.alokasi)}
+                {i.disetor > 0 && <span className="text-sky-200"> · set aside {fmtRp(i.disetor)}</span>}
+              </span>
             </p>
-            {pemasukan > 0 && <p className="text-xs text-slate-500">Budgets add up to {Math.round((t.totalBudget / pemasukan) * 100)}% of this month’s income ({fmtRp(pemasukan)}).</p>}
-            {t.tanpaBudget > 0 && <p className="text-xs text-amber-200">{fmtRp(t.tanpaBudget)} was spent in categories without a budget.</p>}
-          </>
-        )}
+          ))}
+          {tab.items.length === 0 && <p className="pl-3 text-xs text-slate-500">Set how much to save per month for each goal on the Goals tab.</p>}
+          <div className="border-t border-white/10 pt-2">
+            <p className={`text-xl font-semibold ${belumDijatah < 0 ? "text-red-300" : belumDijatah === 0 && income.total > 0 ? "text-emerald-300" : ""}`}>
+              {income.total === 0 ? "Left to assign: add income first" : belumDijatah > 0 ? `${fmtRp(belumDijatah)} left to assign` : belumDijatah < 0 ? `${fmtRp(-belumDijatah)} over-assigned` : "Every rupiah has a job ✅"}
+            </p>
+            <p className="text-xs text-slate-500">Income − budgets − goals. Money you set aside for a goal is counted once, so it never gets subtracted twice.</p>
+          </div>
+        </div>
+
+        {t.totalBudget === 0 && <p className="text-sm text-slate-400">No budgets yet. Give each category below a monthly number. They stay the same every month until you change them.</p>}
+        {t.tanpaBudget > 0 && <p className="text-xs text-amber-200">{fmtRp(t.tanpaBudget)} was spent in categories without a budget.</p>}
         {masaDepan && <p className="text-xs text-sky-200">Planning ahead: this month starts with the numbers carried over from before. Change what you want.</p>}
       </section>
-
-      <KartuTabungan
-        goals={k.goals.filter((g) => !g.isDone).map((g) => ({ id: g.id, nama: g.name, icon: g.icon, bulanan: g.bulanan, disetor: tab.items.find((i) => i.goalId === g.id)?.disetor ?? 0, terkumpul: g.terkumpul, target: g.targetIdr }))}
-        total={tab.totalBulanan}
-        disetor={tab.totalDisetor}
-      />
 
       {totalHemat > 0 && t.totalBudget > 0 && (
         <section className="space-y-2 rounded-2xl border border-emerald-300/15 bg-emerald-400/[0.06] p-4">

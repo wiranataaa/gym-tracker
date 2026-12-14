@@ -298,6 +298,23 @@ export async function tambahKategori(i: { name: string; icon?: string; keywords:
   return { ok: true, id: (data as { id: number }).id };
 }
 
+/** Sumber pemasukan baru (mis. "Course sales"); kalau namanya sudah ada, pakai yang itu. */
+export async function tambahSumberPemasukan(nama: string): Promise<{ ok: true; id: number } | { ok: false; error: string }> {
+  const n = nama.trim().replace(/\s+/g, " ").slice(0, 30);
+  if (!n) return { ok: false, error: "Give the income source a name" };
+  const semua = await listKategori(true);
+  const ada = semua.find((c) => c.kind === "income" && c.name.toLowerCase() === n.toLowerCase());
+  if (ada) return { ok: true, id: ada.id };
+  const urut = Math.max(0, ...semua.filter((c) => c.kind === "income").map((c) => c.sort)) + 1;
+  const { data, error } = await db()
+    .from("fin_categories")
+    .insert({ name: n, kind: "income", icon: "💵", keywords: [n.toLowerCase()], is_fixed: false, is_weekly: false, hint: n.toLowerCase(), sort: urut })
+    .select("id")
+    .single();
+  if (error) return { ok: false, error: "Couldn’t add the income source" };
+  return { ok: true, id: (data as { id: number }).id };
+}
+
 /** Sembunyikan pos yang belum pernah dipakai (yang sudah punya transaksi dibiarkan supaya riwayat tetap rapi). */
 export async function sembunyikanKategori(id: number): Promise<{ ok: true } | { ok: false; error: string }> {
   const { count } = await db().from("fin_transactions").select("id", { count: "exact", head: true }).eq("category_id", id);
@@ -397,12 +414,14 @@ export async function goalDenganTerkumpul(): Promise<(Goal & GoalHitung)[]> {
   return goals.map((g) => ({ ...g, terkumpul: total.get(g.id) ?? 0 }));
 }
 
-export async function buatGoal(g: { name: string; icon?: string; targetIdr: number; deadline: string | null; akunId?: number | null }): Promise<void> {
+export async function buatGoal(g: { name: string; icon?: string; targetIdr: number; deadline: string | null; akunId?: number | null; bulanan?: number | null }): Promise<void> {
   const urut = (await listGoals()).length;
-  must(await db().from("fin_goals").insert({ name: g.name.trim().slice(0, 40), icon: g.icon?.trim().slice(0, 4) || "🎯", target_idr: Math.round(g.targetIdr), deadline: g.deadline, priority: urut, account_id: g.akunId ?? null }).select("id"));
+  const row: Record<string, unknown> = { name: g.name.trim().slice(0, 40), icon: g.icon?.trim().slice(0, 4) || "🎯", target_idr: Math.round(g.targetIdr), deadline: g.deadline, priority: urut, account_id: g.akunId ?? null };
+  if (g.bulanan != null) row.monthly_idr = Math.round(g.bulanan);
+  must(await db().from("fin_goals").insert(row).select("id"));
 }
 
-export async function ubahGoal(id: number, patch: { name?: string; icon?: string; targetIdr?: number; deadline?: string | null; isDone?: boolean; akunId?: number | null }): Promise<void> {
+export async function ubahGoal(id: number, patch: { name?: string; icon?: string; targetIdr?: number; deadline?: string | null; isDone?: boolean; akunId?: number | null; bulanan?: number | null }): Promise<void> {
   const set: Record<string, unknown> = {};
   if (patch.name !== undefined) set.name = patch.name.trim().slice(0, 40);
   if (patch.icon !== undefined) set.icon = patch.icon.trim().slice(0, 4) || "🎯";
@@ -410,6 +429,7 @@ export async function ubahGoal(id: number, patch: { name?: string; icon?: string
   if (patch.deadline !== undefined) set.deadline = patch.deadline;
   if (patch.isDone !== undefined) set.is_done = patch.isDone;
   if (patch.akunId !== undefined) set.account_id = patch.akunId;
+  if (patch.bulanan !== undefined) set.monthly_idr = patch.bulanan == null ? null : Math.round(patch.bulanan);
   if (Object.keys(set).length === 0) return;
   must(await db().from("fin_goals").update(set).eq("id", id).select("id"));
 }

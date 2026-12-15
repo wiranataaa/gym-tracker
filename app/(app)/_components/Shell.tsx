@@ -8,7 +8,8 @@ import { TimerIstirahat } from "./TimerIstirahat.tsx";
 
 /** Bagian aplikasi dari alamatnya: launcher ("/"), Money ("/uang..."), selain itu Gym. */
 export function bagianApp(path: string): "home" | "money" | "gym" {
-  if (path === "/") return "home";
+  // Settings berlaku untuk semua aplikasi, jadi tampil seperti layar utama (tanpa menu bawah)
+  if (path === "/" || path === "/pengaturan" || path.startsWith("/pengaturan/")) return "home";
   if (path === "/uang" || path.startsWith("/uang/")) return "money";
   return "gym";
 }
@@ -30,9 +31,8 @@ export function HeaderKiri() {
   );
 }
 
-/** Ikon pengaturan: cuma di Gym (pengaturan target/program). */
+/** Ikon pengaturan, ada di semua bagian aplikasi. */
 export function GearGym() {
-  if (bagianApp(usePathname()) !== "gym") return null;
   return (
     <Link href="/pengaturan" aria-label="Settings" className="rounded-lg px-3 py-1.5 text-lg active:bg-white/10">
       ⚙️

@@ -1,4 +1,3 @@
-import { keluar } from "./actions.ts";
 import { GearGym, HeaderKiri, MenuBawah } from "./_components/Shell.tsx";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
@@ -9,9 +8,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         <HeaderKiri />
         <div className="flex items-center gap-1">
           <GearGym />
-          <form action={keluar}>
-            <button className="rounded-lg px-3 py-1.5 text-sm text-slate-400 active:bg-white/10">Log out</button>
-          </form>
         </div>
       </header>
 

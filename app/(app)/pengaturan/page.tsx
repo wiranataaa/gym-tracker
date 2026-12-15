@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { requireOwner } from "@/lib/auth.ts";
+import { keluar } from "../actions.ts";
+import { TombolKembali } from "../_components/TombolKembali.tsx";
 import { ambilPengaturan, biayaBulanIni } from "@/lib/pengaturan/db.ts";
 import { fmtInt, todayWIB } from "@/lib/time.ts";
 import { cekDeload } from "@/lib/report/deloadCek.ts";
@@ -26,9 +27,7 @@ export default async function PengaturanPage() {
   return (
     <div className="space-y-4">
       <div>
-        <Link href="/gym" className="text-sm text-slate-400">
-          ← Back
-        </Link>
+        <TombolKembali />
         <h1 className="text-2xl font-semibold">Settings</h1>
       </div>
 
@@ -74,6 +73,13 @@ export default async function PengaturanPage() {
             </a>
           ))}
         </div>
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
+        <p className="font-medium">🔒 Account</p>
+        <form action={keluar}>
+          <button className="w-full rounded-xl bg-red-500/15 px-4 py-3 text-red-200 active:bg-red-500/25">Log out</button>
+        </form>
       </section>
     </div>
   );

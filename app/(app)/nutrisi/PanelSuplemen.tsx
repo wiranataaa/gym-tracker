@@ -68,7 +68,7 @@ function KartuSuplemen({ s, bisaCatat }: { s: SuplemenView; bisaCatat: boolean }
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="font-medium">
-            {multi ? "🥤" : "💊"} {s.name}
+            {s.name}
           </p>
           <p className="text-xs text-slate-400">
             {s.doseDesc}
@@ -86,21 +86,21 @@ function KartuSuplemen({ s, bisaCatat }: { s: SuplemenView; bisaCatat: boolean }
         {multi ? (
           <>
             <button disabled={pending || !bisaCatat} onClick={() => jalan(() => catatSuplemenApp(s.id))} className="flex-1 rounded-xl bg-emerald-500 py-3 font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-50">
-              {pending ? "…" : "➕ +1 dose"}
+              {pending ? "…" : "+1 dose"}
             </button>
             {udah && (
               <button disabled={pending} onClick={() => jalan(() => batalSuplemenApp(s.id))} className="rounded-xl bg-white/10 px-4 py-3 text-sm disabled:opacity-60">
-                ↩️ Undo
+                Undo
               </button>
             )}
           </>
         ) : udah ? (
           <button disabled={pending} onClick={() => jalan(() => batalSuplemenApp(s.id))} className="flex-1 rounded-xl bg-white/10 py-3 text-sm disabled:opacity-60">
-            ↩️ Undo today’s log
+            Undo today’s log
           </button>
         ) : (
           <button disabled={pending || !bisaCatat} onClick={() => jalan(() => catatSuplemenApp(s.id))} className="flex-1 rounded-xl bg-emerald-500 py-3 font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-50">
-            {pending ? "…" : "✅ Taken"}
+            {pending ? "…" : "Taken"}
           </button>
         )}
         <button onClick={() => setAtur(!atur)} className="rounded-xl bg-white/10 px-4 py-3 text-sm">

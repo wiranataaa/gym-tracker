@@ -85,11 +85,11 @@ export default async function BadanPage() {
 
       {o && recomp && (
         <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm">
-          <p className="font-medium">🎯 Recomp: hold {fmtKg(t.targetKg)} ± {RENTANG_RECOMP_KG} kg until {tglLengkap(t.lebaranDate)}</p>
+          <p className="font-medium">Recomp: hold {fmtKg(t.targetKg)} ± {RENTANG_RECOMP_KG} kg until {tglLengkap(t.lebaranDate)}</p>
           <ul className="mt-2 space-y-1 text-slate-300">
             <li>
               7-day average {fmtKg(o.currentAvg)} kg:{" "}
-              {{ pas: "in range ✅", di_atas: "above the range, ease off the oily food", di_bawah: "below the range, eat a bit more" }[posisiRecomp(o.currentAvg, t.targetKg)]}
+              {{ pas: "in range", di_atas: "above the range, ease off the oily food", di_bawah: "below the range, eat a bit more" }[posisiRecomp(o.currentAvg, t.targetKg)]}
             </li>
             {rate != null && <li>Pace {signed(rate)} kg/week (aim for roughly 0, a slow drop is fine)</li>}
             {komposisi && komposisiAwal && komposisi !== komposisiAwal && (
@@ -112,7 +112,7 @@ export default async function BadanPage() {
 
       {o && !recomp && (
         <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm">
-          <p className="font-medium">🎯 Goal: {fmtKg(t.targetKg)} kg by {tglLengkap(t.lebaranDate)}</p>
+          <p className="font-medium">Goal: {fmtKg(t.targetKg)} kg by {tglLengkap(t.lebaranDate)}</p>
           <ul className="mt-2 space-y-1 text-slate-300">
             <li>
               {o.daysLeft > 0 ? `${o.daysLeft} days left (±${Math.round(o.weeksLeft)} weeks)` : "The target date has passed"}
@@ -149,7 +149,7 @@ export default async function BadanPage() {
 
       {laporan && (
         <Link href={`/laporan?w=${laporan.week_end}`} className="flex items-center justify-between rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm active:bg-white/10">
-          <span className="font-medium text-slate-300">📊 Latest weekly report ({tglSingkat(laporan.week_end)})</span>
+          <span className="font-medium text-slate-300">Latest weekly report ({tglSingkat(laporan.week_end)})</span>
           <span className="text-slate-400">Charts →</span>
         </Link>
       )}

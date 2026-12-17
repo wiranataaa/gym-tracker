@@ -13,10 +13,10 @@ import { daftarProgram, semuaGerakan } from "@/lib/program/atur.ts";
 const KURS_IDR = 16500;
 
 const EKSPOR = [
-  { jenis: "latihan", judul: "🏋️ Workout history", ket: "Every set: date, exercise, weight, reps, RPE" },
-  { jenis: "nutrisi", judul: "🍽️ Meal history", ket: "Every meal: calories, protein, carbs, fat, items" },
-  { jenis: "timbangan", judul: "⚖️ Weigh-in history", ket: "Weight, body fat, muscle, and weigh-in condition" },
-  { jenis: "uang", judul: "💰 Money entries", ket: "Every expense, income, and transfer: amount, category, account" },
+  { jenis: "latihan", judul: "Workout history", ket: "Every set: date, exercise, weight, reps, RPE" },
+  { jenis: "nutrisi", judul: "Meal history", ket: "Every meal: calories, protein, carbs, fat, items" },
+  { jenis: "timbangan", judul: "Weigh-in history", ket: "Weight, body fat, muscle, and weigh-in condition" },
+  { jenis: "uang", judul: "Money entries", ket: "Every expense, income, and transfer: amount, category, account" },
 ];
 
 export default async function PengaturanPage() {
@@ -38,7 +38,7 @@ export default async function PengaturanPage() {
       <KartuProgram hari={program} gerakan={gerakan} />
 
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <p className="font-medium">💸 AI cost this month</p>
+        <p className="font-medium">AI cost this month</p>
         <p className="text-2xl font-semibold">
           ${biaya.total.toFixed(3)} <span className="text-base font-normal text-slate-400">≈ Rp {fmtInt(biaya.total * KURS_IDR)}</span>
         </p>
@@ -63,7 +63,7 @@ export default async function PengaturanPage() {
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <p className="font-medium">📤 Export to CSV (Google Sheets)</p>
+        <p className="font-medium">Export to CSV (Google Sheets)</p>
         <p className="text-xs text-slate-400">Download, then in Google Sheets choose File → Import → Upload.</p>
         <div className="space-y-2">
           {EKSPOR.map((e) => (
@@ -76,7 +76,7 @@ export default async function PengaturanPage() {
       </section>
 
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <p className="font-medium">🔒 Account</p>
+        <p className="font-medium">Account</p>
         <form action={keluar}>
           <button className="w-full rounded-xl bg-red-500/15 px-4 py-3 text-red-200 active:bg-red-500/25">Log out</button>
         </form>

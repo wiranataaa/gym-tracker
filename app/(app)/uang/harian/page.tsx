@@ -27,7 +27,7 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
 
   const namaKat = (id: number | null) => {
     const c = id == null ? null : k.kategori.find((x) => x.id === id);
-    return c ? `${c.icon} ${c.name}` : "🧾 Uncategorized";
+    return c ? `$${c.name}` : "Uncategorized";
   };
   const namaAkun = (id: number | null) => k.akun.find((a) => a.id === id)?.name ?? "?";
 
@@ -39,11 +39,11 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
     fotoUrl: t.fotoPath ? (fotos.get(t.fotoPath) ?? null) : null, metode: t.metode, paylater: k.akun.find((a) => a.id === t.akunId)?.kind === "paylater", cicilan: k.rencana.find((r) => r.txId === t.id)?.bulan ?? 1,
   }));
 
-  const pilih = (arr: { id: number; icon?: string; name: string }[]) => arr.map((c) => ({ id: c.id, label: `${c.icon ?? ""} ${c.name}`.trim() }));
+  const pilih = (arr: { id: number; icon?: string; name: string }[]) => arr.map((c) => ({ id: c.id, label: `${c.name}` }));
   const katPilihan = { expense: pilih(k.kategori.filter((c) => c.kind === "expense")), income: pilih(k.kategori.filter((c) => c.kind === "income")) };
   const akunPilihan = {
-    semua: k.akun.map((a) => ({ id: a.id, label: `${a.kind === "paylater" ? "💳" : a.kind === "cash" ? "👛" : "🏦"} ${a.name}` })),
-    bank: k.akun.filter((a) => a.kind !== "paylater").map((a) => ({ id: a.id, label: `${a.kind === "cash" ? "👛" : "🏦"} ${a.name}` })),
+    semua: k.akun.map((a) => ({ id: a.id, label: `${a.name}` })),
+    bank: k.akun.filter((a) => a.kind !== "paylater").map((a) => ({ id: a.id, label: `${a.name}` })),
   };
 
   const hariIni = k.txs.filter((t) => t.tanggal === today && t.jenis === "expense").reduce((a, t) => a + t.jumlah, 0);

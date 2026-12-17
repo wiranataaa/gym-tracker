@@ -14,7 +14,7 @@ export function PanelFavorit({ favs, bisaCatat }: { favs: FavView[]; bisaCatat: 
   if (favs.length === 0) {
     return (
       <p className="rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm text-slate-400">
-        No favorites yet. Open a meal and tap <b className="text-slate-200">⭐ Add to favorites</b>, then log it here with one tap.
+        No favorites yet. Open a meal and tap <b className="text-slate-200">Add to favorites</b>, then log it here with one tap.
       </p>
     );
   }
@@ -36,7 +36,7 @@ export function PanelFavorit({ favs, bisaCatat }: { favs: FavView[]; bisaCatat: 
               }}
               className="flex min-w-0 flex-1 items-center justify-between gap-3 rounded-2xl border border-white/5 bg-white/[0.04] px-4 py-3 text-left active:bg-white/10 disabled:opacity-60"
             >
-              <span className="min-w-0 truncate">⭐ {f.name}</span>
+              <span className="min-w-0 truncate">{f.name}</span>
               <span className="shrink-0 text-sm text-slate-300">
                 {fmtInt(f.kcal)} kcal · P {fmtKg(f.proteinG)}
               </span>

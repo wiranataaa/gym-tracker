@@ -45,7 +45,7 @@ export function KartuKardio({ menitSaran, deskripsi, alasan, tersimpan, detail, 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-medium">🚶 {istirahat ? "Rest-day cardio" : "Cardio"}</p>
+        <p className="font-medium">{istirahat ? "Rest-day cardio" : "Cardio"}</p>
         {tersimpan ? (
           <span className="rounded-full bg-emerald-500/20 px-2.5 py-1 text-xs text-emerald-200">✓ {teksKardio(tersimpan, detail)}</span>
         ) : (

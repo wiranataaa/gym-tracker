@@ -50,7 +50,7 @@ export function PilihGerakan({ gerakan, onPilih, pending }: { gerakan: GerakanPi
         ))}
       </div>
       <button onClick={() => setBaru(true)} className="w-full rounded-xl border border-dashed border-white/20 px-3 py-2.5 text-sm text-slate-300 active:bg-white/10">
-        ➕ Not in the list? Add a new exercise
+        Not in the list? Add a new exercise
       </button>
     </div>
   );

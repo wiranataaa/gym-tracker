@@ -52,12 +52,12 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
       {/* Pecut harian (beda tiap hari). Setelah latihan selesai ganti jadi pengakuan singkat. */}
       {view.kind === "selesai" ? (
         <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-4">
-          <p className="text-xs uppercase tracking-wide text-emerald-300/80">✅ Done. Don&apos;t get cocky</p>
+          <p className="text-xs uppercase tracking-wide text-emerald-300/80">Done. Don&apos;t get cocky</p>
           <p className="mt-1.5 text-base font-semibold leading-snug">{kutipanSelesai(today)}</p>
         </div>
       ) : (
         <div className="rounded-2xl border border-orange-400/25 bg-gradient-to-br from-orange-500/15 to-red-500/10 p-4">
-          <p className="text-xs uppercase tracking-wide text-orange-300/80">🔥 Today&apos;s kick in the ass</p>
+          <p className="text-xs uppercase tracking-wide text-orange-300/80">Today&apos;s kick in the ass</p>
           <p className="mt-1.5 text-base font-semibold leading-snug">{kutipanHariIni(today)}</p>
         </div>
       )}
@@ -80,7 +80,7 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
       {view.kind === "istirahat" && view.dipilih && (
         <>
           <Kartu>
-            <p className="text-lg font-medium">😴 Rest day</p>
+            <p className="text-lg font-medium">Rest day</p>
             <p className="mt-1 text-sm text-slate-400">
               Your call, and it doesn’t count as skipping. The queue stays put: next workout is {view.dayName}. Recover properly: eat your protein, drink water, sleep.
             </p>
@@ -91,12 +91,12 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
 
       {view.kind === "istirahat" && !view.dipilih && (
         <Kartu>
-          <p className="text-lg font-medium">😴 Rest day</p>
+          <p className="text-lg font-medium">Rest day</p>
           <p className="mt-1 text-sm text-slate-400">
             You train Monday–Friday. A treadmill walk (below) or some stretching is enough. Next workout: {view.dayName}.
           </p>
           <Link href="/?paksa=1" className="mt-4 block rounded-xl bg-white/10 px-4 py-3 text-center font-medium active:bg-white/20">
-            💪 Train anyway
+            Train anyway
           </Link>
         </Kartu>
       )}
@@ -136,14 +136,14 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
       {view.kind === "selesai" && (
         <div className="space-y-3">
           <Kartu>
-            <p className="text-lg font-medium">🏁 {view.recap.dayName} complete</p>
+            <p className="text-lg font-medium">{view.recap.dayName} complete</p>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               <Angka label="Sets" nilai={String(view.recap.totalSets)} />
               <Angka label="Volume (kg)" nilai={fmtInt(view.recap.volumeKg)} />
               <Angka label="Energy" nilai={view.recap.energy ? `${view.recap.energy}/5` : "-"} />
             </div>
             <p className="mt-3 text-sm text-slate-300">
-              🚶 Cardio: {view.recap.cardioMin ? teksKardio(view.recap.cardioMin, view.recap.cardioDetail) : "not logged (log it from the Today tab during a session, or send the bot: cardio 20 10 5.5)"}
+              Cardio: {view.recap.cardioMin ? teksKardio(view.recap.cardioMin, view.recap.cardioDetail) : "not logged (log it from the Today tab during a session, or send the bot: cardio 20 10 5.5)"}
             </p>
           </Kartu>
 
@@ -165,7 +165,7 @@ export default async function HariIniPage({ searchParams }: { searchParams: Prom
 
           {view.recap.dilewati.length > 0 && (
             <Kartu>
-              <p className="text-sm font-medium text-amber-200">⏭️ Skipped</p>
+              <p className="text-sm font-medium text-amber-200">Skipped</p>
               <ul className="mt-1 space-y-0.5 text-sm text-slate-300">
                 {view.recap.dilewati.map((t) => (
                   <li key={t}>{t}</li>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Ikon, type NamaIkon } from "./Ikon.tsx";
 import { NavBawah } from "./NavBawah.tsx";
 import { NavUang } from "./NavUang.tsx";
 import { TimerIstirahat } from "./TimerIstirahat.tsx";
@@ -17,14 +18,22 @@ export function bagianApp(path: string): "home" | "money" | "gym" {
 /** Judul di kiri header + tombol pindah aplikasi. */
 export function HeaderKiri() {
   const bagian = bagianApp(usePathname());
-  const judul = bagian === "money" ? { ikon: "💰", teks: "Money Tracker" } : bagian === "gym" ? { ikon: "🏋️", teks: "Gym Tracker" } : { ikon: "🏠", teks: "My Trackers" };
+  const judul: { ikon: NamaIkon; teks: string } =
+    bagian === "money" ? { ikon: "dompet", teks: "Money" } : bagian === "gym" ? { ikon: "gym", teks: "Gym" } : { ikon: "rumah", teks: "Daily Tracker" };
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-xl">{judul.ikon}</span>
-      <span className="font-semibold">{judul.teks}</span>
+    <div className="flex items-center gap-2.5">
+      <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-emerald-400/10 text-emerald-300 ring-1 ring-emerald-300/15">
+        <Ikon nama={judul.ikon} className="h-[18px] w-[18px]" />
+      </span>
+      <span className="text-[15px] font-semibold tracking-tight">{judul.teks}</span>
       {bagian !== "home" && (
-        <Link href="/" className="ml-1 rounded-lg bg-white/10 px-2.5 py-1 text-xs text-slate-300 active:bg-white/20" aria-label="Switch app">
-          ⇄ Apps
+        <Link
+          href="/"
+          className="ml-0.5 flex items-center gap-1.5 rounded-full border border-white/10 px-2.5 py-1 text-xs text-slate-400 hover:text-slate-200"
+          aria-label="Switch app"
+        >
+          <Ikon nama="tukar" className="h-3.5 w-3.5" />
+          Apps
         </Link>
       )}
     </div>
@@ -34,8 +43,8 @@ export function HeaderKiri() {
 /** Ikon pengaturan, ada di semua bagian aplikasi. */
 export function GearGym() {
   return (
-    <Link href="/pengaturan" aria-label="Settings" className="rounded-lg px-3 py-1.5 text-lg active:bg-white/10">
-      ⚙️
+    <Link href="/pengaturan" aria-label="Settings" className="rounded-full p-2 text-slate-400 hover:text-slate-100 active:bg-white/10">
+      <Ikon nama="pengaturan" className="h-[22px] w-[22px]" />
     </Link>
   );
 }

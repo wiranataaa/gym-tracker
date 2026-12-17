@@ -15,7 +15,7 @@ export function FormCatat() {
       const r = await catatUangApp(teks);
       if (r.ok) {
         setTeks("");
-        setInfo({ ok: true, teks: `✅ ${r.pesan ?? "Saved"}` });
+        setInfo({ ok: true, teks: `${r.pesan ?? "Saved"}` });
       } else setInfo({ ok: false, teks: r.error });
     });
   }

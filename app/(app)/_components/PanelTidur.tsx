@@ -7,11 +7,11 @@ import { namaHari, tglSingkat, todayWIB } from "@/lib/time.ts";
 import { hapusTidurApp, mulaiTidurApp, simpanTidurApp, ubahMulaiTidurApp } from "../actions.ts";
 
 const KUALITAS = [
-  { n: 1, emoji: "😫", label: "Awful" },
-  { n: 2, emoji: "😕", label: "Restless" },
-  { n: 3, emoji: "😐", label: "Okay" },
-  { n: 4, emoji: "🙂", label: "Good" },
-  { n: 5, emoji: "😴", label: "Deep" },
+  { n: 1, emoji: "", label: "Awful" },
+  { n: 2, emoji: "", label: "Restless" },
+  { n: 3, emoji: "", label: "Okay" },
+  { n: 4, emoji: "", label: "Good" },
+  { n: 5, emoji: "", label: "Deep" },
 ];
 
 const WARNA = { kurang: "bg-red-500/20 text-red-200", pas: "bg-amber-500/20 text-amber-200", cukup: "bg-emerald-500/20 text-emerald-200" };
@@ -148,9 +148,9 @@ export function PanelTidur({ today, daftar, aktif, awal, targetJam }: Props) {
   return (
     <section className="space-y-3 rounded-2xl border border-indigo-300/15 bg-indigo-400/[0.06] p-4">
       <div className="flex items-center justify-between gap-2">
-        <p className="font-medium">😴 Sleep</p>
+        <p className="font-medium">Sleep</p>
         {aktif ? (
-          <span className="rounded-full bg-indigo-400/25 px-2.5 py-1 text-xs text-indigo-100">💤 tracking</span>
+          <span className="rounded-full bg-indigo-400/25 px-2.5 py-1 text-xs text-indigo-100">tracking</span>
         ) : hariIni ? (
           <span className={`rounded-full px-2.5 py-1 text-xs ${WARNA[nilaiTidur(hariIni.totalMenit).level]}`}>
             {fmtDurasi(hariIni.totalMenit)} · {nilaiTidur(hariIni.totalMenit).label}
@@ -171,11 +171,11 @@ export function PanelTidur({ today, daftar, aktif, awal, targetJam }: Props) {
               </p>
               {aktif.kelamaan && <p className="text-xs text-amber-200">More than 16 hours. Looks like you forgot to tap wake up: enter the real wake time.</p>}
               <button disabled={pending} onClick={() => bukaBangun(aktif)} className={`${tombolUtama} bg-amber-300 text-amber-950`}>
-                ☀️ I’m awake
+                I’m awake
               </button>
               <div className="flex gap-2">
                 <button onClick={() => buka({ jenis: "mulai", id: aktif.id, tanggalTidur: aktif.tanggalTidur, jamTidur: aktif.jamTidur })} className="flex-1 rounded-xl bg-white/10 py-2.5 text-sm">
-                  ✏️ Edit bedtime
+                  Edit bedtime
                 </button>
                 <button disabled={pending} onClick={() => jalan(() => hapusTidurApp(aktif.id), "Cancelled.")} className="flex-1 rounded-xl bg-white/5 py-2.5 text-sm text-slate-400 disabled:opacity-60">
                   Cancel
@@ -184,11 +184,11 @@ export function PanelTidur({ today, daftar, aktif, awal, targetJam }: Props) {
             </>
           ) : (
             <>
-              <button disabled={pending} onClick={() => jalan(() => mulaiTidurApp(), "🌙 Logged. When you wake up, tap “I’m awake”.")} className={`${tombolUtama} bg-indigo-400 text-indigo-950`}>
-                {pending ? "One sec…" : "🌙 Going to sleep now"}
+              <button disabled={pending} onClick={() => jalan(() => mulaiTidurApp(), "Logged. When you wake up, tap “I’m awake”.")} className={`${tombolUtama} bg-indigo-400 text-indigo-950`}>
+                {pending ? "One sec…" : "Going to sleep now"}
               </button>
               <button onClick={bukaManual} className="w-full rounded-xl bg-white/10 py-2.5 text-sm">
-                ➕ Log manually (a past sleep)
+                Log manually (a past sleep)
               </button>
             </>
           )}
@@ -198,7 +198,7 @@ export function PanelTidur({ today, daftar, aktif, awal, targetJam }: Props) {
 
       {form?.jenis === "mulai" && (
         <div className="space-y-3">
-          <TanggalJam judul="🌙 Bedtime" tanggal={form.tanggalTidur} jam={form.jamTidur} onTanggal={(v) => setForm({ ...form, tanggalTidur: v })} onJam={(v) => setForm({ ...form, jamTidur: v })} />
+          <TanggalJam judul="Bedtime" tanggal={form.tanggalTidur} jam={form.jamTidur} onTanggal={(v) => setForm({ ...form, tanggalTidur: v })} onJam={(v) => setForm({ ...form, jamTidur: v })} />
           {error && <p className="text-sm text-red-300">{error}</p>}
           <div className="flex gap-2">
             <button disabled={pending} onClick={() => jalan(() => ubahMulaiTidurApp(form.id, form.tanggalTidur, form.jamTidur), "✓ Bedtime updated.")} className="flex-1 rounded-xl bg-indigo-400 py-3 font-semibold text-indigo-950 disabled:opacity-60">
@@ -213,9 +213,9 @@ export function PanelTidur({ today, daftar, aktif, awal, targetJam }: Props) {
 
       {lengkap && (
         <div className="space-y-3 rounded-xl bg-white/[0.03] p-3">
-          <p className="text-sm font-medium">{lengkap.jenis === "bangun" ? "☀️ Morning! Check the times" : lengkap.jenis === "ubah" ? "✏️ Edit sleep log" : "➕ Log manually"}</p>
-          <TanggalJam judul="🌙 Bedtime" tanggal={lengkap.tanggalTidur} jam={lengkap.jamTidur} maks={today} onTanggal={(v) => ubah({ tanggalTidur: v, manual: true })} onJam={(v) => ubah({ jamTidur: v })} />
-          <TanggalJam judul="☀️ Wake up" tanggal={lengkap.tanggalBangun} jam={lengkap.jamBangun} onTanggal={(v) => ubah({ tanggalBangun: v })} onJam={(v) => ubah({ jamBangun: v })} />
+          <p className="text-sm font-medium">{lengkap.jenis === "bangun" ? "Morning! Check the times" : lengkap.jenis === "ubah" ? "Edit sleep log" : "Log manually"}</p>
+          <TanggalJam judul="Bedtime" tanggal={lengkap.tanggalTidur} jam={lengkap.jamTidur} maks={today} onTanggal={(v) => ubah({ tanggalTidur: v, manual: true })} onJam={(v) => ubah({ jamTidur: v })} />
+          <TanggalJam judul="Wake up" tanggal={lengkap.tanggalBangun} jam={lengkap.jamBangun} onTanggal={(v) => ubah({ tanggalBangun: v })} onJam={(v) => ubah({ jamBangun: v })} />
 
           {/* Pratinjau langsung, biar ketahuan kalau salah sebelum disimpan */}
           {bentrok ? (
@@ -234,10 +234,10 @@ export function PanelTidur({ today, daftar, aktif, awal, targetJam }: Props) {
           {belumBangun && lengkap.jenis === "manual" && !aktif && (
             <button
               disabled={pending}
-              onClick={() => jalan(() => mulaiTidurApp({ tanggal: lengkap.tanggalTidur, jam: lengkap.jamTidur }), "🌙 Bedtime logged. When you wake up, tap “I’m awake”.")}
+              onClick={() => jalan(() => mulaiTidurApp({ tanggal: lengkap.tanggalTidur, jam: lengkap.jamTidur }), "Bedtime logged. When you wake up, tap “I’m awake”.")}
               className="w-full rounded-xl bg-indigo-400 py-3 text-sm font-semibold text-indigo-950 disabled:opacity-60"
             >
-              🌙 Not awake yet? Save just the bedtime
+              Not awake yet? Save just the bedtime
             </button>
           )}
 
@@ -250,7 +250,7 @@ export function PanelTidur({ today, daftar, aktif, awal, targetJam }: Props) {
                   onClick={() => ubah({ kualitas: lengkap.kualitas === k.n ? null : k.n })}
                   className={`rounded-xl py-2 text-center ${lengkap.kualitas === k.n ? "bg-indigo-400/30 ring-1 ring-indigo-300/60" : "bg-white/10"}`}
                 >
-                  <span className="block text-xl">{k.emoji}</span>
+                  <span className="block text-lg font-semibold">{k.n}</span>
                   <span className="block text-[10px] text-slate-300">{k.label}</span>
                 </button>
               ))}
@@ -292,7 +292,7 @@ export function PanelTidur({ today, daftar, aktif, awal, targetJam }: Props) {
               </div>
             ) : (
               <button onClick={() => setYakinHapus(true)} className="w-full rounded-xl py-2 text-sm text-red-300">
-                🗑 Delete this log
+                Delete this log
               </button>
             ))}
         </div>
@@ -300,7 +300,7 @@ export function PanelTidur({ today, daftar, aktif, awal, targetJam }: Props) {
 
       {daftar.length > 0 && (
         <div className="border-t border-white/5 pt-3">
-          <p className="mb-2 text-xs font-medium text-slate-300">📋 Sleep history</p>
+          <p className="mb-2 text-xs font-medium text-slate-300">Sleep history</p>
           <div className="grid grid-cols-[1fr_1fr_auto] gap-x-2 px-2 pb-1 text-[11px] text-slate-500">
             <span>Asleep</span>
             <span>Woke</span>

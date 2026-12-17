@@ -16,11 +16,11 @@ type Berjalan = Extract<TodayView, { kind: "berjalan" }>;
 type Draft = { weight: number; reps: number };
 
 const ENERGI = [
-  { n: 1, emoji: "😵", label: "Drained" },
-  { n: 2, emoji: "😕", label: "Tired" },
-  { n: 3, emoji: "😐", label: "Okay" },
-  { n: 4, emoji: "🙂", label: "Good" },
-  { n: 5, emoji: "💪", label: "Great" },
+  { n: 1, emoji: "", label: "Drained" },
+  { n: 2, emoji: "", label: "Tired" },
+  { n: 3, emoji: "", label: "Okay" },
+  { n: 4, emoji: "", label: "Good" },
+  { n: 5, emoji: "", label: "Great" },
 ];
 
 export function Pencatat({ view }: { view: Berjalan }) {
@@ -135,7 +135,7 @@ export function Pencatat({ view }: { view: Berjalan }) {
             <button onClick={() => setOpenId(open ? null : e.exerciseId)} className="flex w-full items-start justify-between gap-3 p-4 text-left">
               <div className="min-w-0">
                 <p className="font-medium leading-tight">{e.name}</p>
-                {e.gantiDari && <p className="mt-0.5 text-xs text-sky-300">🔁 swapped from {e.gantiDari}</p>}
+                {e.gantiDari && <p className="mt-0.5 text-xs text-sky-300">swapped from {e.gantiDari}</p>}
                 <p className="mt-0.5 text-sm text-slate-300">
                   {e.sets} × {e.repMin}-{e.repMax}
                   {e.targetWeightKg != null && (
@@ -149,7 +149,7 @@ export function Pencatat({ view }: { view: Berjalan }) {
               <span
                 className={`shrink-0 rounded-full px-2.5 py-1 text-xs ${penuh ? "bg-emerald-500/20 text-emerald-200" : dilewati ? "bg-amber-500/20 text-amber-200" : "bg-white/10 text-slate-300"}`}
               >
-                {penuh ? "✓ " : dilewati ? "⏭ " : ""}
+                {penuh ? "✓ " : dilewati ? "Skipped " : ""}
                 {Math.min(n, e.sets)}/{e.sets}
               </span>
             </button>
@@ -178,7 +178,7 @@ export function Pencatat({ view }: { view: Berjalan }) {
                       className={`rounded-full px-3 py-1 text-sm ${s.isWarmup ? "bg-white/5 text-slate-400" : "bg-white/10"}`}
                       title="Tap to delete"
                     >
-                      {s.isWarmup ? "🔥 " : ""}
+                      {s.isWarmup ? "W · " : ""}
                       {fmtKg(s.weightKg)} × {s.reps}
                       {s.rpe ? ` · RPE ${s.rpe}` : ""}
                     </button>
@@ -244,7 +244,7 @@ export function Pencatat({ view }: { view: Berjalan }) {
                     onClick={() => jalan(() => batalGantiApp(e.exerciseId))}
                     className="w-full rounded-xl bg-white/5 px-4 py-3 text-sm text-slate-300 active:bg-white/15 disabled:opacity-60"
                   >
-                    ↩️ Revert to {e.gantiDari}
+                    Revert to {e.gantiDari}
                   </button>
                 )}
 
@@ -255,7 +255,7 @@ export function Pencatat({ view }: { view: Berjalan }) {
                       onClick={() => jalan(() => lewatiGerakan(e.exerciseId, false))}
                       className="w-full rounded-xl bg-amber-500/15 px-4 py-3 text-sm text-amber-100 disabled:opacity-60"
                     >
-                      ↩️ Remaining sets skipped. Tap to undo
+                      Remaining sets skipped. Tap to undo
                     </button>
                   ) : (
                     <button
@@ -263,7 +263,7 @@ export function Pencatat({ view }: { view: Berjalan }) {
                       onClick={() => jalan(() => lewatiGerakan(e.exerciseId, true), () => bukaBerikutnya(e))}
                       className="w-full rounded-xl bg-white/5 px-4 py-3 text-sm text-slate-300 active:bg-white/15 disabled:opacity-60"
                     >
-                      {n === 0 ? "⏭️ Skip this exercise" : `😮‍💨 Gassed? Skip the last ${e.sets - n} set(s)`}
+                      {n === 0 ? "Skip this exercise" : `Gassed? Skip the last ${e.sets - n} set(s)`}
                     </button>
                   ))}
               </div>
@@ -276,7 +276,7 @@ export function Pencatat({ view }: { view: Berjalan }) {
 
       {!showEnergy ? (
         <button onClick={() => setShowEnergy(true)} className="w-full rounded-2xl bg-white/10 px-5 py-4 text-base font-medium active:bg-white/20">
-          🏁 Finish workout
+          Finish workout
         </button>
       ) : (
         <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
@@ -289,7 +289,7 @@ export function Pencatat({ view }: { view: Berjalan }) {
                 onClick={() => jalan(() => selesaiLatihan(x.n), hentikanTimer)}
                 className="flex flex-col items-center gap-1 rounded-xl bg-white/10 py-3 active:bg-emerald-500/30 disabled:opacity-60"
               >
-                <span className="text-2xl">{x.emoji}</span>
+                <span className="text-xl font-semibold">{x.n}</span>
                 <span className="text-[11px] text-slate-300">{x.label}</span>
               </button>
             ))}

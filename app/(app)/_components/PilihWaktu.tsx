@@ -5,9 +5,9 @@ import { PESAN_WAKTU, type PilihanHari } from "@/lib/program/waktu.ts";
 import { pilihWaktuGym } from "../actions.ts";
 
 const PILIHAN: { nilai: PilihanHari; label: string }[] = [
-  { nilai: "pagi", label: "☀️ Morning" },
-  { nilai: "malam", label: "🌙 Tonight" },
-  { nilai: "istirahat", label: "😴 Rest day" },
+  { nilai: "pagi", label: "Morning" },
+  { nilai: "malam", label: "Tonight" },
+  { nilai: "istirahat", label: "Rest day" },
 ];
 
 /** Rencana hari ini: gym pagi, malam, atau istirahat. Tap lagi pilihan yang aktif buat mengosongkan. */
@@ -25,7 +25,7 @@ export function PilihWaktu({ saatIni }: { saatIni: PilihanHari | null }) {
 
   return (
     <div className="space-y-2 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="text-sm font-medium">🕒 {saatIni === "istirahat" ? "Changed your mind? Pick a time to train" : "When are you training today?"}</p>
+      <p className="text-sm font-medium">{saatIni === "istirahat" ? "Changed your mind? Pick a time to train" : "When are you training today?"}</p>
       <div className="grid grid-cols-3 gap-2">
         {PILIHAN.map((p) => (
           <button

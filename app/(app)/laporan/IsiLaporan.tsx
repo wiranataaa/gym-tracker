@@ -32,7 +32,7 @@ export function IsiLaporan({ lap }: { lap: LaporanMinggu }) {
         ))}
       </div>
 
-      <Kartu judul="🏋️ Training days">
+      <Kartu judul="Training days">
         <div className="flex justify-between gap-1">
           {hari.map((h) => (
             <div key={h.tanggal} className="flex flex-1 flex-col items-center gap-1.5">
@@ -44,21 +44,21 @@ export function IsiLaporan({ lap }: { lap: LaporanMinggu }) {
         {d.sesi.singkat > 0 && <p className="mt-2 text-xs text-slate-500">{d.sesi.singkat} short-version sessions (still counted).</p>}
       </Kartu>
 
-      <Kartu judul="🔥 Calories per day">
+      <Kartu judul="Calories per day">
         <KolomHarian judul="Calories per day" kolom={hari.map((h) => ({ label: h.label, nilai: h.kcal, keterangan: h.latihan ? "training day" : undefined }))} target={n.targetKcal} satuan="kcal" warna={WARNA.kalori} />
         <p className="mt-1 text-xs text-slate-400">
           {n.rataKcal != null ? `Average ${fmtInt(n.rataKcal)} kcal on ${n.hariTercatat} logged days (${persenDari(n.rataKcal, n.targetKcal)}% of target).` : "No meals logged this week."} Empty circle = nothing logged.
         </p>
       </Kartu>
 
-      <Kartu judul="🥩 Protein per day">
+      <Kartu judul="Protein per day">
         <KolomHarian judul="Protein per day" kolom={hari.map((h) => ({ label: h.label, nilai: h.proteinG }))} target={n.targetProtein} satuan="g" warna={WARNA.protein} />
         <p className="mt-1 text-xs text-slate-400">
           {n.rataProtein != null ? `Average ${n.rataProtein} g · target hit on ${n.hariProteinTercapai} of ${n.hariTercatat} days.` : "No meals logged this week."}
         </p>
       </Kartu>
 
-      <Kartu judul="⚖️ Weight vs goal">
+      <Kartu judul="Weight vs goal">
         {berat != null && lap.beratAwal ? (
           <Meter
             label={`Progress to ${fmtKg(d.berat.targetKg)} kg`}
@@ -86,7 +86,7 @@ export function IsiLaporan({ lap }: { lap: LaporanMinggu }) {
         </ul>
       </Kartu>
 
-      <Kartu judul={`🏆 PRs (${d.pr.length})`}>
+      <Kartu judul={`PRs (${d.pr.length})`}>
         {d.pr.length === 0 ? (
           <p className="text-sm text-slate-400">No PRs this week.</p>
         ) : (
@@ -103,10 +103,10 @@ export function IsiLaporan({ lap }: { lap: LaporanMinggu }) {
               ))}
           </ul>
         )}
-        {d.stagnan.length > 0 && <p className="mt-2 text-sm text-amber-100">😴 Stalled: {d.stagnan.join(", ")}</p>}
+        {d.stagnan.length > 0 && <p className="mt-2 text-sm text-amber-100">Stalled: {d.stagnan.join(", ")}</p>}
       </Kartu>
 
-      <Kartu judul="🔧 Next week’s calories">
+      <Kartu judul="Next week’s calories">
         <p className="text-lg font-semibold">
           {d.kalori.berubah ? (
             <>
@@ -120,13 +120,13 @@ export function IsiLaporan({ lap }: { lap: LaporanMinggu }) {
       </Kartu>
 
       {(d.deload.aktif || d.deload.perlu) && (
-        <Kartu judul="🔋 Deload">
+        <Kartu judul="Deload">
           <p className="text-sm text-slate-300">{d.deload.aktif ? "Deload week in progress." : d.deload.alasan.join(" ")}</p>
         </Kartu>
       )}
 
       <details className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <summary className="cursor-pointer text-sm font-medium text-slate-300">📝 Full report text (as sent on Telegram)</summary>
+        <summary className="cursor-pointer text-sm font-medium text-slate-300">Full report text (as sent on Telegram)</summary>
         <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed">{lap.teks}</p>
       </details>
       <p className="px-1 text-xs text-slate-500">Daily bars use your current logs for that week, so they can differ slightly from the averages saved when the report was sent.</p>

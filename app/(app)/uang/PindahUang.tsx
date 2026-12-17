@@ -14,7 +14,7 @@ export function PindahUang({ akun, goals }: { akun: AkunPindah[]; goals: GoalPin
   const [pending, start] = useTransition();
   const [info, setInfo] = useState<{ ok: boolean; teks: string } | null>(null);
 
-  const label = (a: AkunPindah) => `${a.paylater ? "💳" : a.kas ? "👛" : "🏦"} ${a.nama}`;
+  const label = (a: AkunPindah) => `${a.nama}`;
   const sel = "mt-1 w-full rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate-100 outline-none ring-1 ring-white/10";
 
   function pilihKe(id: number | "") {
@@ -26,7 +26,7 @@ export function PindahUang({ akun, goals }: { akun: AkunPindah[]; goals: GoalPin
 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="font-medium">🔁 Move money</p>
+      <p className="font-medium">Move money</p>
       <p className="text-xs text-slate-400">Payday split, topping up savings, or paying a paylater. The total stays the same, just in a different account.</p>
       <div className="grid grid-cols-2 gap-2">
         <label className="block text-xs text-slate-400">
@@ -60,7 +60,7 @@ export function PindahUang({ akun, goals }: { akun: AkunPindah[]; goals: GoalPin
             <option value="">No goal</option>
             {goals.map((g) => (
               <option key={g.id} value={g.id}>
-                {g.icon} {g.nama}
+                {g.nama}
               </option>
             ))}
           </select>
@@ -73,7 +73,7 @@ export function PindahUang({ akun, goals }: { akun: AkunPindah[]; goals: GoalPin
           start(async () => {
             const r = await pindahUangApp({ dari: Number(dari), ke: Number(ke), jumlah, goalId: goalId === "" ? null : Number(goalId) });
             if (r.ok) {
-              setInfo({ ok: true, teks: `✅ ${r.pesan ?? "Moved"}` });
+              setInfo({ ok: true, teks: `${r.pesan ?? "Moved"}` });
               setJumlah("");
             } else setInfo({ ok: false, teks: r.error });
           })

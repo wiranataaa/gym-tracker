@@ -18,7 +18,7 @@ export function KartuKas({ kasId, nama, saldo, stok, sumber }: { kasId: number; 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
       <div className="flex items-baseline justify-between">
-        <p className="font-medium">👛 Cash in hand</p>
+        <p className="font-medium">Cash in hand</p>
         <p className="text-xl font-semibold">{fmtRp(saldo)}</p>
       </div>
       {stok ? (
@@ -27,7 +27,7 @@ export function KartuKas({ kasId, nama, saldo, stok, sumber }: { kasId: number; 
             <div className={`h-full rounded-full ${saldo <= 0 ? "bg-red-400" : persen < 25 ? "bg-amber-400" : "bg-emerald-400"}`} style={{ width: `${persen}%` }} />
           </div>
           <p className="text-xs text-slate-400">
-            Monthly stock {fmtRp(stok)} · {kurang > 0 ? `top up ${fmtRp(kurang)} to be full` : "full ✅"}
+            Monthly stock {fmtRp(stok)} · {kurang > 0 ? `top up ${fmtRp(kurang)} to be full` : "full"}
           </p>
         </>
       ) : (
@@ -67,7 +67,7 @@ export function KartuKas({ kasId, nama, saldo, stok, sumber }: { kasId: number; 
           onClick={() =>
             start(async () => {
               const r = await pindahUangApp({ dari: Number(dari), ke: kasId, jumlah: isi, goalId: null });
-              setInfo(r.ok ? { ok: true, teks: `✅ ${r.pesan ?? "Moved"}` } : { ok: false, teks: r.error });
+              setInfo(r.ok ? { ok: true, teks: `${r.pesan ?? "Moved"}` } : { ok: false, teks: r.error });
               if (r.ok) setIsi("");
             })
           }

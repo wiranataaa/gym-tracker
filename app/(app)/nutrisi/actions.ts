@@ -54,7 +54,7 @@ export async function hitungMakanTeks(teks: string): Promise<Result> {
   const hasil = await estimateFromText(t);
   if (!hasil.ok) return { ok: false, error: hasil.reason };
   if (!hasil.data.ada_makanan || hasil.data.item.length === 0) {
-    return { ok: false, error: "That doesn’t look like food 🤔 Describe it more clearly." };
+    return { ok: false, error: "That doesn’t look like food. Describe it more clearly." };
   }
   await createDraft({ source: "teks", data: hasil.data, aiModel: hasil.model, date: todayWIB() });
   refresh();

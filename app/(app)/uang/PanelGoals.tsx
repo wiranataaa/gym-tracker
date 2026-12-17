@@ -47,14 +47,14 @@ export function PanelGoals({ goals, perluPerBulan, rataTabungan, akun, pos }: { 
           {rataTabungan != null && (
             <span className="text-slate-400">
               {" "}
-              You’ve been leaving about {fmtRp(rataTabungan)} per month ({rataTabungan >= perluPerBulan ? "enough ✅" : "not enough yet, so push the farthest deadline or trim spending"}).
+              You’ve been leaving about {fmtRp(rataTabungan)} per month ({rataTabungan >= perluPerBulan ? "enough" : "not enough yet, so push the farthest deadline or trim spending"}).
             </span>
           )}
         </p>
       )}
       {tambah ? <FormGoal akun={akun} onSelesai={() => setTambah(false)} /> : (
         <button onClick={() => setTambah(true)} className="w-full rounded-xl bg-white/10 py-2.5 text-sm">
-          ➕ Add goal
+          Add goal
         </button>
       )}
       {selesai.length > 0 && (
@@ -63,7 +63,7 @@ export function PanelGoals({ goals, perluPerBulan, rataTabungan, akun, pos }: { 
           <div className="mt-2 space-y-1">
             {selesai.map((g) => (
               <p key={g.id}>
-                {g.icon} {g.nama} · {fmtRp(g.target)}
+                {g.nama} · {fmtRp(g.target)}
               </p>
             ))}
           </div>
@@ -101,7 +101,7 @@ function KartuGoal({ g, akun, pos }: { g: GoalView; akun: AkunGoal[]; pos: PosGo
     <section className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
       <div className="flex items-start justify-between gap-3">
         <p className="font-medium">
-          {g.icon} {g.nama}
+          {g.nama}
         </p>
         <p className="shrink-0 text-sm text-slate-300">{g.persen}%</p>
       </div>
@@ -113,7 +113,7 @@ function KartuGoal({ g, akun, pos }: { g: GoalView; akun: AkunGoal[]; pos: PosGo
       </p>
       <p className="text-xs text-slate-400">
         {g.tercapai
-          ? "🎉 Reached!"
+          ? "Reached!"
           : g.perBulan != null
             ? `${g.terlambat ? "Past the deadline. " : ""}Set aside ${fmtRp(g.perBulan)} per month for ${g.bulanTersisa} month${g.bulanTersisa === 1 ? "" : "s"} (until ${g.deadlineLabel})`
             : `${fmtRp(g.sisa)} to go · no deadline`}
@@ -121,10 +121,10 @@ function KartuGoal({ g, akun, pos }: { g: GoalView; akun: AkunGoal[]; pos: PosGo
       {g.bulanan != null && g.bulanan > 0 && (
         <p className="mt-1 text-xs text-sky-200">
           This month: {fmtRp(g.disetorSiklus)} of {fmtRp(g.bulanan)} planned
-          {g.disetorSiklus >= g.bulanan ? " ✅" : ` · ${fmtRp(g.bulanan - g.disetorSiklus)} still to set aside`}
+          {g.disetorSiklus >= g.bulanan ? " · done" : ` · ${fmtRp(g.bulanan - g.disetorSiklus)} still to set aside`}
         </p>
       )}
-      {g.akunNama && <p className="mt-0.5 text-xs text-slate-500">🏦 Kept in {g.akunNama}</p>}
+      {g.akunNama && <p className="mt-0.5 text-xs text-slate-500">Kept in {g.akunNama}</p>}
       <div className="mt-3 flex gap-2">
         <input value={jumlah} onChange={(e) => setJumlah(e.target.value)} inputMode="decimal" placeholder="amount, e.g. 1jt" className="min-w-0 flex-1 rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60" />
         <button disabled={pending || !jumlah.trim()} onClick={() => jalan(() => setoranApp(g.id, jumlah, false), () => setJumlah(""))} className="rounded-xl bg-emerald-500 px-3 text-sm font-semibold text-emerald-950 disabled:opacity-50">
@@ -148,7 +148,7 @@ function KartuGoal({ g, akun, pos }: { g: GoalView; akun: AkunGoal[]; pos: PosGo
         </label>
       )}
       {error && <p className="mt-2 text-sm text-red-300">{error}</p>}
-      {info && <p className="mt-2 text-sm text-emerald-300">✅ {info}</p>}
+      {info && <p className="mt-2 text-sm text-emerald-300">{info}</p>}
       <button onClick={() => setAtur(!atur)} className="mt-2 text-xs text-slate-400 underline">
         {atur ? "Close" : "Edit goal"}
       </button>
@@ -159,7 +159,7 @@ function KartuGoal({ g, akun, pos }: { g: GoalView; akun: AkunGoal[]; pos: PosGo
 
 function FormGoal({ g, akun, onSelesai }: { g?: GoalView; akun: AkunGoal[]; onSelesai: () => void }) {
   const [nama, setNama] = useState(g?.nama ?? "");
-  const [icon, setIcon] = useState(g?.icon ?? "🎯");
+  const [icon, setIcon] = useState(g?.icon ?? "");
   const [target, setTarget] = useState(g ? String(g.target) : "");
   const [deadline, setDeadline] = useState(g?.deadline ?? "");
   const [selesai, setSelesai] = useState(g?.isDone ?? false);

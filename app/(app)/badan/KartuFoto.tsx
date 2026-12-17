@@ -51,7 +51,7 @@ export function KartuFoto({
       fd.set("foto", kecil);
       fd.set("sudut", s);
       const r = await unggahFotoProgres(fd);
-      setPesan(r.ok ? { jenis: "ok", teks: `✅ ${LABEL[s]} photo saved.` } : { jenis: "error", teks: r.error });
+      setPesan(r.ok ? { jenis: "ok", teks: `${LABEL[s]} photo saved.` } : { jenis: "error", teks: r.error });
     } catch {
       setPesan({ jenis: "error", teks: "Couldn’t process that photo. Try another one." });
     } finally {
@@ -74,7 +74,7 @@ export function KartuFoto({
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
       <div className="flex items-baseline justify-between">
-        <p className="font-medium">📸 Progress photos</p>
+        <p className="font-medium">Progress photos</p>
         <p className="text-xs text-slate-400">{hariSejak == null ? "no photos yet" : hariSejak === 0 ? "last: today" : `last: ${hariSejak} days ago`}</p>
       </div>
 
@@ -93,7 +93,7 @@ export function KartuFoto({
               onClick={() => pilih(s.nilai)}
               className={`rounded-xl px-2 py-3.5 text-sm font-medium active:scale-[0.98] disabled:opacity-60 ${sudah ? "bg-emerald-500/15 text-emerald-200 ring-1 ring-emerald-400/30" : "bg-white/10"}`}
             >
-              {sibuk === s.nilai ? "Uploading…" : `${sudah ? "✓ " : "📷 "}${s.label}`}
+              {sibuk === s.nilai ? "Uploading…" : `${sudah ? "✓ " : ""}${s.label}`}
             </button>
           );
         })}
@@ -181,7 +181,7 @@ export function KartuFoto({
                   <button onClick={() => setKonfirmasiHapus(false)} className="rounded-xl bg-white/10 py-3">Cancel</button>
                 </div>
               ) : (
-                <button onClick={() => setKonfirmasiHapus(true)} className="w-full rounded-xl bg-white/10 py-3 text-sm text-red-300">🗑 Delete this photo</button>
+                <button onClick={() => setKonfirmasiHapus(true)} className="w-full rounded-xl bg-white/10 py-3 text-sm text-red-300">Delete this photo</button>
               )}
             </div>
           )}

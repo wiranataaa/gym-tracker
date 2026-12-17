@@ -20,7 +20,7 @@ export function KartuDeload({ aktif, sampai, perlu, alasan }: Props) {
 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="font-medium">🔋 Deload (light week)</p>
+      <p className="font-medium">Deload (light week)</p>
       {aktif ? (
         <>
           <p className="rounded-xl bg-sky-400/10 p-3 text-sm text-sky-100">In progress{sampai ? ` until ${sampai}` : ""}. Today’s workout is automatically the light version.</p>

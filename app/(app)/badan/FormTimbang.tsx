@@ -31,7 +31,7 @@ export function FormTimbang({ awal }: { awal: number }) {
 
   return (
     <div className="space-y-4 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="font-medium">⚖️ Log body weight</p>
+      <p className="font-medium">Log body weight</p>
       <Stepper
         label="Weight"
         unit="kg"
@@ -59,7 +59,7 @@ export function FormTimbang({ awal }: { awal: number }) {
       </fieldset>
 
       {error && <p className="text-sm text-red-300">{error}</p>}
-      {tersimpan && <p className="text-sm text-emerald-300">✅ Saved</p>}
+      {tersimpan && <p className="text-sm text-emerald-300">Saved</p>}
 
       <button
         disabled={pending}

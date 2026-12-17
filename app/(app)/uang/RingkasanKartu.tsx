@@ -32,7 +32,7 @@ export function RingkasanKartu({ tabs }: { tabs: RingkasanTab[] }) {
 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="font-medium">🧠 AI summary</p>
+      <p className="font-medium">AI summary</p>
       <div className="flex gap-2">
         {tabs.map((t) => (
           <button key={t.id} onClick={() => { setAktif(t.id); setError(null); }} className={`rounded-full px-3.5 py-1.5 text-sm ${t.id === aktif ? "bg-emerald-500 font-semibold text-emerald-950" : "bg-white/10 text-slate-200"}`}>

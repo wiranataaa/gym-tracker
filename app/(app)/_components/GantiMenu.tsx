@@ -25,7 +25,7 @@ export function GantiMenu({ pilihan, saatIni }: { pilihan: PilihanMenu[]; saatIn
   if (!buka) {
     return (
       <button onClick={() => setBuka(true)} className="w-full rounded-2xl bg-white/10 px-4 py-3.5 text-sm font-medium active:bg-white/20">
-        🔀 Switch workout
+        Switch workout
       </button>
     );
   }
@@ -53,8 +53,8 @@ export function GantiMenu({ pilihan, saatIni }: { pilihan: PilihanMenu[]; saatIn
 
   return (
     <div className="space-y-4 rounded-2xl border border-white/10 bg-white/[0.06] p-4">
-      {renderGrup("🏋️ Full Body (main)", "Queue A → B → C, 3 sessions a week.", utama)}
-      {renderGrup("✨ Bonus (variety)", "For your 4th session and beyond in the same week. Doesn’t move the main queue.", bonus)}
+      {renderGrup("Full Body (main)", "Queue A → B → C, 3 sessions a week.", utama)}
+      {renderGrup("Bonus (variety)", "For your 4th session and beyond in the same week. Doesn’t move the main queue.", bonus)}
       {error && <p className="text-sm text-red-300">{error}</p>}
       <button onClick={() => setBuka(false)} className="w-full text-sm text-slate-400">
         Close

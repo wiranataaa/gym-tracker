@@ -14,7 +14,7 @@ export function KartuTagihan({ tagihan, tautan }: { tagihan: RingkasTagihan; tau
   return (
     <section className="space-y-3 rounded-2xl border border-amber-300/15 bg-amber-400/[0.06] p-4">
       <div className="flex items-baseline justify-between">
-        <p className="text-sm font-medium text-amber-100">💳 Paylater bills</p>
+        <p className="text-sm font-medium text-amber-100">Paylater bills</p>
         <p className="text-xs text-slate-400">
           total owed <b className="text-sm text-amber-100">{fmtRp(tagihan.total)}</b>
         </p>
@@ -45,7 +45,7 @@ export function KartuTagihan({ tagihan, tautan }: { tagihan: RingkasTagihan; tau
       )}
       {tagihan.cicilan.length > 0 && (
         <div className="space-y-0.5 border-t border-white/10 pt-2 text-xs text-slate-300">
-          <p className="text-slate-400">📆 Installments left</p>
+          <p className="text-slate-400">Installments left</p>
           {tagihan.cicilan.map((c) => (
             <p key={c.rencanaId} className="flex justify-between gap-2">
               <span className="min-w-0 truncate">
@@ -60,12 +60,12 @@ export function KartuTagihan({ tagihan, tautan }: { tagihan: RingkasTagihan; tau
       )}
       {tagihan.tanpaTanggal.length > 0 && (
         <p className="text-xs text-slate-400">
-          ❔ No due date set for {tagihan.tanpaTanggal.map((x) => `${x.nama} (${fmtRp(x.jumlah)})`).join(", ")}. Set it under Accounts → Set.
+          No due date set for {tagihan.tanpaTanggal.map((x) => `${x.nama} (${fmtRp(x.jumlah)})`).join(", ")}. Set it under Accounts → Set.
         </p>
       )}
       {tagihan.tidakCocok.map((m) => (
         <p key={m.akunId} className="text-xs text-amber-200">
-          ⚠️ {m.nama}: the installment schedule is {fmtRp(m.kelebihan)} more than the debt you set. Check its balance under Accounts.
+          {m.nama}: the installment schedule is {fmtRp(m.kelebihan)} more than the debt you set. Check its balance under Accounts.
         </p>
       ))}
       <p className="text-xs text-slate-500">Paying a bill (a transfer from your account to the paylater, or the Paid button in the bot) takes it off the oldest due date first. New purchases land on the next due date, or are spread over their installments.</p>

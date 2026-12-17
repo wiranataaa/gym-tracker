@@ -107,7 +107,7 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
         <p className="text-sm text-slate-300">
           {sisa(totals.kcal, settings.target_kcal) > 0 || sisa(totals.proteinG, settings.target_protein_g) > 0
             ? `Left: ${fmtInt(sisa(totals.kcal, settings.target_kcal))} kcal · protein ${fmtKg(sisa(totals.proteinG, settings.target_protein_g))} g`
-            : "🎉 Today’s target hit"}
+            : "Today’s target hit"}
         </p>
         <p className="text-xs text-slate-500">
           Carbs {fmtKg(totals.carbsG)} g · {totals.count} meals saved
@@ -131,7 +131,7 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
 
       {settings.ramadan_aktif && (
         <div className="space-y-2 rounded-2xl border border-indigo-300/20 bg-indigo-400/10 p-4 text-sm">
-          <p className="font-medium">🌙 Ramadan mode: maintenance target {fmtInt(settings.target_kcal)} kcal</p>
+          <p className="font-medium">Ramadan mode: maintenance target {fmtInt(settings.target_kcal)} kcal</p>
           {bagiRamadan(settings.target_kcal, settings.target_protein_g).map((p) => (
             <p key={p.nama} className="text-slate-200">
               <b>{p.nama}</b>: ±{fmtInt(p.kcal)} kcal · protein ±{p.proteinG} g
@@ -174,7 +174,7 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
       {isToday && <FormMakanTeks />}
 
       <div>
-        <p className="mb-2 px-1 text-sm font-medium text-slate-300">💊 Supplements</p>
+        <p className="mb-2 px-1 text-sm font-medium text-slate-300">Supplements</p>
         <PanelSuplemen
           bisaCatat={isToday}
           items={suplemen.map((s) => ({
@@ -192,7 +192,7 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
       </div>
 
       <div>
-        <p className="mb-2 px-1 text-sm font-medium text-slate-300">⭐ Favorites</p>
+        <p className="mb-2 px-1 text-sm font-medium text-slate-300">Favorites</p>
         <PanelFavorit favs={favs.map((f) => ({ id: f.id, name: f.name, kcal: f.kcal, proteinG: f.proteinG }))} bisaCatat={isToday} />
       </div>
 

@@ -33,7 +33,7 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
   const b = k.bulan;
   const namaKat = (id: number | null) => {
     const c = id == null ? null : k.kategori.find((x) => x.id === id);
-    return c ? `${c.icon} ${c.name}` : "🧾 Uncategorized";
+    return c ? `$${c.name}` : "Uncategorized";
   };
 
   const katViews: KategoriView[] = b.perKategori.map((p) => {
@@ -72,7 +72,7 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
       {belumMulai && k.mulai && (
         <div className="space-y-1 rounded-2xl border border-sky-300/20 bg-sky-400/10 p-4 text-sm">
           <p className="font-medium">
-            🗓️ Tracking starts {tglPendek(k.mulai)} ({hariLagi === 1 ? "tomorrow" : `in ${hariLagi} days`})
+            Tracking starts {tglPendek(k.mulai)} ({hariLagi === 1 ? "tomorrow" : `in ${hariLagi} days`})
           </p>
           <p className="text-slate-300">Until then the bot won’t nag you. Use the time to set up: real balances (Accounts), your goals (Goals), and budgets (below).</p>
         </div>
@@ -83,7 +83,7 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
         <p className="text-3xl font-semibold">{fmtRp(k.kekayaan.bersih)}</p>
         <div className="grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-xl bg-black/20 p-2.5">
-            <p className="text-slate-400">💳 Paylater owed</p>
+            <p className="text-slate-400">Paylater owed</p>
             <p className={`mt-0.5 text-sm font-semibold ${k.kekayaan.utang > 0 ? "text-amber-200" : ""}`}>{fmtRpRingkas(k.kekayaan.utang)}</p>
           </div>
           <div className="rounded-xl bg-black/20 p-2.5">
@@ -149,7 +149,7 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
 
       <Link href="/uang/budget" className="block rounded-2xl border border-white/5 bg-white/[0.04] p-4 active:bg-white/10">
         <div className="flex items-center justify-between">
-          <p className="text-sm font-medium text-slate-300">📊 Budget</p>
+          <p className="text-sm font-medium text-slate-300">Budget</p>
           <span className="text-xs text-slate-500">Open →</span>
         </div>
         {t.totalBudget > 0 ? (
@@ -172,7 +172,7 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
       <TanggalMulai tanggal={k.mulai} />
 
       <a href="/api/export/uang" className="block rounded-2xl border border-white/5 bg-white/[0.04] p-4 text-sm text-slate-300 active:bg-white/10">
-        📤 Export all entries to CSV (Google Sheets)
+        Export all entries to CSV (Google Sheets)
       </a>
     </div>
   );

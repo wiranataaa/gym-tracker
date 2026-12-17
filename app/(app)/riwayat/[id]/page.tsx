@@ -61,7 +61,7 @@ export default async function DetailSesiPage({ params }: { params: Promise<{ id:
 
       {s.cardioMin ? (
         <section className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-          <p className="font-medium">🚶 Cardio</p>
+          <p className="font-medium">Cardio</p>
           <p className="mt-1 text-sm text-slate-300">{teksKardio(s.cardioMin, kardio.get(s.id) ?? null)}</p>
         </section>
       ) : null}

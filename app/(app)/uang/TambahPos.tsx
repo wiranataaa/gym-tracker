@@ -9,7 +9,7 @@ const input = "mt-1 w-full rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate
 export function TambahPos({ bulan, mulai = 1 }: { bulan: string; mulai?: number }) {
   const [buka, setBuka] = useState(false);
   const [nama, setNama] = useState("");
-  const [ikon, setIkon] = useState("📌");
+  const [ikon, setIkon] = useState("");
   const [kata, setKata] = useState("");
   const [tipe, setTipe] = useState<TipePos>("fleksibel");
   const [budget, setBudget] = useState("");
@@ -32,11 +32,7 @@ export function TambahPos({ bulan, mulai = 1 }: { bulan: string; mulai?: number 
           Close
         </button>
       </div>
-      <div className="grid grid-cols-[4.5rem_1fr] gap-2">
-        <label className="block text-xs text-slate-400">
-          Emoji
-          <input value={ikon} onChange={(e) => setIkon(e.target.value)} maxLength={4} className={`${input} text-center`} />
-        </label>
+      <div>
         <label className="block text-xs text-slate-400">
           Name
           <input value={nama} onChange={(e) => setNama(e.target.value)} maxLength={30} placeholder="e.g. Self grooming" className={input} />
@@ -66,7 +62,7 @@ export function TambahPos({ bulan, mulai = 1 }: { bulan: string; mulai?: number 
           start(async () => {
             const r = await tambahPosApp({ name: nama, icon: ikon, keywords: kata, tipe, budget, bulan });
             if (r.ok) {
-              setInfo({ ok: true, teks: `✅ Added ${nama.trim()}` });
+              setInfo({ ok: true, teks: `Added ${nama.trim()}` });
               setNama("");
               setKata("");
               setBudget("");

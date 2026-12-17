@@ -39,12 +39,12 @@ export default async function ProgresPage({ searchParams }: { searchParams: Prom
 
           <div className="grid grid-cols-2 gap-2">
             <Kotak
-              judul="🏆 Best estimated 1RM"
+              judul="Best estimated 1RM"
               nilai={progress.bestE1rm ? `${fmtKg(progress.bestE1rm.value)} kg` : "-"}
               catatan={progress.bestE1rm ? `${fmtKg(progress.bestE1rm.weightKg)} × ${progress.bestE1rm.reps} · ${tglSingkat(progress.bestE1rm.date)}` : ""}
             />
             <Kotak
-              judul="💪 Heaviest weight"
+              judul="Heaviest weight"
               nilai={progress.heaviest ? `${fmtKg(progress.heaviest.weightKg)} kg` : "-"}
               catatan={progress.heaviest ? `× ${progress.heaviest.reps} · ${tglSingkat(progress.heaviest.date)}` : ""}
             />

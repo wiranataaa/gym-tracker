@@ -14,7 +14,7 @@ export type PilihanKat = { id: number; label: string };
 type ItemUi = { nama: string; harga: number; kategoriId: number | null; awal: number | null };
 
 const chip = (aktif: boolean) => `rounded-full px-3.5 py-2 text-sm ${aktif ? "bg-emerald-500 font-semibold text-emerald-950" : "bg-white/10 text-slate-200"}`;
-const ikonAkun = (a: PilihanAkun) => (a.paylater ? "💳" : a.kas ? "👛" : "🏦");
+const ikonAkun = (a: PilihanAkun) => (a.paylater ? "Paylater" : a.kas ? "Cash" : "Bank");
 
 export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; kategori: PilihanKat[]; hariIni: string }) {
   const input = useRef<HTMLInputElement>(null);
@@ -34,7 +34,7 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
 
   const kas = akun.find((a) => a.kas) ?? null;
   const lewatPaylater = akun.find((a) => a.id === akunId)?.paylater ?? false;
-  const namaKat = (id: number | null) => kategori.find((c) => c.id === id)?.label ?? "🧾 Uncategorized";
+  const namaKat = (id: number | null) => kategori.find((c) => c.id === id)?.label ?? "Uncategorized";
 
   const total = bacaRp(jumlah) ?? 0;
   const split = useMemo(() => alokasiStruk(items.map((i) => ({ nama: i.nama, harga: i.harga, kategoriId: i.kategoriId })), total), [items, total]);
@@ -107,7 +107,7 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
         setPesan({ jenis: "error", teks: r.error });
         return;
       }
-      setPesan({ jenis: "ok", teks: r.entri > 1 ? `✅ Saved as ${r.entri} entries. They’re in the list below.` : "✅ Saved. It’s in the list below." });
+      setPesan({ jenis: "ok", teks: r.entri > 1 ? `Saved as ${r.entri} entries. They’re in the list below.` : "Saved. It’s in the list below." });
       setTahap("diam");
       setHasil(null);
     });
@@ -117,7 +117,7 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="font-medium">📷 Add from a receipt or payment proof</p>
+      <p className="font-medium">Add from a receipt or payment proof</p>
 
       {tahap === "diam" && (
         <>
@@ -255,7 +255,7 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
 
           <div className="grid grid-cols-2 gap-2">
             <button disabled={pending || akunId == null} onClick={simpan} className="rounded-xl bg-emerald-500 py-3.5 font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-60">
-              {pending ? "Saving…" : pecahAktif ? `✅ Save ${split.grup.length} entries` : "✅ Save"}
+              {pending ? "Saving…" : pecahAktif ? `Save ${split.grup.length} entries` : "Save"}
             </button>
             <button disabled={pending} onClick={batal} className="rounded-xl bg-white/10 py-3.5 disabled:opacity-60">
               Cancel

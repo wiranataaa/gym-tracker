@@ -12,8 +12,8 @@ export function PanelAkun({ akun }: { akun: AkunView[] }) {
   return (
     <div className="space-y-2">
       {[
-        { judul: "🏦 Accounts", isi: akun.filter((a) => a.jenis !== "paylater") },
-        { judul: "💳 Paylater (you owe)", isi: akun.filter((a) => a.jenis === "paylater") },
+        { judul: "Accounts", isi: akun.filter((a) => a.jenis !== "paylater") },
+        { judul: "Paylater (you owe)", isi: akun.filter((a) => a.jenis === "paylater") },
       ].map((g) => {
         if (g.isi.length === 0) return null;
         const total = g.isi.reduce((t, a) => t + a.saldo, 0);
@@ -33,7 +33,7 @@ export function PanelAkun({ akun }: { akun: AkunView[] }) {
       })}
       {tambah ? <FormAkun onSelesai={() => setTambah(false)} /> : (
         <button onClick={() => setTambah(true)} className="w-full rounded-xl bg-white/10 py-2.5 text-sm">
-          ➕ Add account
+          Add account
         </button>
       )}
       <p className="px-1 text-xs text-slate-500">
@@ -65,7 +65,7 @@ function BarisAkun({ a }: { a: AkunView }) {
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">
-            {pl ? "💳" : "🏦"} {a.nama}
+            {a.nama}
             {a.utama && <span className="ml-2 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-200">default</span>}
           </p>
           <p className="text-xs text-slate-500">{pl ? `you owe${a.jatuhTempo ? ` · due on the ${a.jatuhTempo}${a.jatuhTempo > 28 ? " (or the last day of shorter months)" : ""}` : " · due date not set"}` : "balance"}</p>
@@ -79,7 +79,7 @@ function BarisAkun({ a }: { a: AkunView }) {
       </div>
       {pl && a.cicilan.length > 0 && (
         <div className="mt-2 space-y-1 rounded-xl bg-black/20 p-2.5 text-xs text-slate-300">
-          <p className="text-slate-400">📆 Installments left</p>
+          <p className="text-slate-400">Installments left</p>
           {a.cicilan.map((c) => (
             <div key={c.rencanaId} className="flex items-center justify-between gap-2">
               <span className="min-w-0 truncate">
@@ -202,7 +202,7 @@ function FormCicilanLama({ a }: { a: AkunView }) {
   if (!buka) {
     return (
       <button onClick={() => setBuka(true)} className="w-full rounded-xl bg-white/10 py-2.5 text-sm">
-        ➕ Add an installment I already have
+        Add an installment I already have
       </button>
     );
   }

@@ -26,7 +26,7 @@ export function KartuProgram({ hari, gerakan }: { hari: HariProgram[]; gerakan: 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
       <div>
-        <p className="font-medium">🏋️ Your program</p>
+        <p className="font-medium">Your program</p>
         <p className="text-xs text-slate-400">Swap any exercise for good, from the list or one you add yourself. Sets and reps stay the same; weight targets come from that exercise’s own logs.</p>
       </div>
 
@@ -40,7 +40,7 @@ export function KartuProgram({ hari, gerakan }: { hari: HariProgram[]; gerakan: 
             }}
             className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${buka === h.id ? "bg-emerald-500 font-semibold text-emerald-950" : "bg-white/10"}`}
           >
-            {h.bonus ? "✨ " : ""}
+            {h.bonus ? "" : ""}
             {h.nama.replace(/ — .*/, "")}
           </button>
         ))}

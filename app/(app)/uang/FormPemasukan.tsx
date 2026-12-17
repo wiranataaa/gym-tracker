@@ -30,7 +30,7 @@ export function FormPemasukan({ akun, sumber, utamaId, hariIni, gajiBiasa, terbu
 
   return (
     <details open={terbuka} className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <summary className="cursor-pointer text-sm font-medium">➕ Add income (salary, freelance, sales…)</summary>
+      <summary className="cursor-pointer text-sm font-medium">Add income (salary, freelance, sales…)</summary>
       <div className="mt-3 space-y-3">
         <p className="text-xs text-slate-400">Everything you earn counts as income of the month, with each source listed separately below. Move money between your accounts in the Accounts tab.</p>
         <label className="block text-xs text-slate-400">
@@ -38,10 +38,10 @@ export function FormPemasukan({ akun, sumber, utamaId, hariIni, gajiBiasa, terbu
           <select value={sumberId} onChange={(e) => setSumberId(Number(e.target.value))} className={input}>
             {sumber.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.icon} {s.nama}
+                {s.nama}
               </option>
             ))}
-            <option value={BARU}>➕ New source…</option>
+            <option value={BARU}>New source…</option>
           </select>
         </label>
         {sumberId === BARU && <input value={sumberBaru} onChange={(e) => setSumberBaru(e.target.value)} maxLength={30} placeholder="Name, e.g. Course sales" className={input} />}
@@ -89,7 +89,7 @@ export function FormPemasukan({ akun, sumber, utamaId, hariIni, gajiBiasa, terbu
                 catatan,
                 jadikanGajiBulanan: adalahGaji && ingat,
               });
-              setInfo(r.ok ? { ok: true, teks: `✅ ${r.pesan ?? "Saved"}` } : { ok: false, teks: r.error });
+              setInfo(r.ok ? { ok: true, teks: `${r.pesan ?? "Saved"}` } : { ok: false, teks: r.error });
               if (r.ok) {
                 setJumlah("");
                 setCatatan("");

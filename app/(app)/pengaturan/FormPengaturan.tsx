@@ -37,7 +37,7 @@ export function FormPengaturan({ awal }: { awal: Pengaturan }) {
   return (
     <div className="space-y-4">
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <p className="font-medium">🧭 Goal phase</p>
+        <p className="font-medium">Goal phase</p>
         <div className="space-y-2">
           {(["bulk", "recomp"] as Fase[]).map((f) => (
             <label key={f} className={`flex cursor-pointer items-start gap-3 rounded-xl p-3 text-sm ${p.fase === f ? "bg-emerald-500/15 ring-1 ring-emerald-400/40" : "bg-white/5"}`}>
@@ -52,7 +52,7 @@ export function FormPengaturan({ awal }: { awal: Pengaturan }) {
       </section>
 
       <section className="space-y-4 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <p className="font-medium">🍽️ Nutrition targets</p>
+        <p className="font-medium">Nutrition targets</p>
         <Stepper label={`Calories (${LABEL_FASE[p.fase].toLowerCase()})`} unit="kcal" value={p.targetKcal} step={50} min={1800} max={4500} onChange={(n) => ubah("targetKcal", Math.round(n))} />
         <Stepper label="Maintenance calories (Ramadan)" unit="kcal" value={p.kcalMaintenance} step={50} min={1800} max={4500} onChange={(n) => ubah("kcalMaintenance", Math.round(n))} />
         <Stepper label="Protein" unit="g" value={p.targetProteinG} step={5} min={60} max={300} onChange={(n) => ubah("targetProteinG", Math.round(n))} />
@@ -60,7 +60,7 @@ export function FormPengaturan({ awal }: { awal: Pengaturan }) {
       </section>
 
       <section className="space-y-4 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <p className="font-medium">🎯 Goals and training</p>
+        <p className="font-medium">Goals and training</p>
         <Stepper label={p.fase === "recomp" ? "Weight to hold (±1 kg)" : "Main goal weight"} unit="kg" value={p.targetWeightKg} step={0.5} min={40} max={150} onChange={(n) => ubah("targetWeightKg", n)} />
         <Stepper label="Next goal (after Eid)" unit="kg" value={p.stretchTargetKg} step={0.5} min={40} max={150} onChange={(n) => ubah("stretchTargetKg", n)} />
         <div>
@@ -77,7 +77,7 @@ export function FormPengaturan({ awal }: { awal: Pengaturan }) {
       </section>
 
       <section className="space-y-4 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-        <p className="font-medium">🌙 Ramadan mode</p>
+        <p className="font-medium">Ramadan mode</p>
         <div className="space-y-2">
           {MODE.map((m) => (
             <label key={m.nilai} className={`flex cursor-pointer items-start gap-3 rounded-xl p-3 text-sm ${p.ramadanOverride === m.nilai ? "bg-emerald-500/15 ring-1 ring-emerald-400/40" : "bg-white/5"}`}>
@@ -103,7 +103,7 @@ export function FormPengaturan({ awal }: { awal: Pengaturan }) {
       </section>
 
       {error && <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm text-red-200">{error}</p>}
-      {tersimpan && <p className="rounded-xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">✅ Settings saved</p>}
+      {tersimpan && <p className="rounded-xl bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">Settings saved</p>}
 
       <button disabled={pending} onClick={simpan} className="w-full rounded-2xl bg-emerald-500 px-5 py-4 text-lg font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-60">
         {pending ? "Saving…" : "Save settings"}

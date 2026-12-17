@@ -21,7 +21,7 @@ export function FormMakanTeks() {
 
   return (
     <div className="space-y-2 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="text-sm font-medium text-slate-300">✍️ Forgot a photo? Just type it</p>
+      <p className="text-sm font-medium text-slate-300">Forgot a photo? Just type it</p>
       <textarea
         value={teks}
         onChange={(e) => setTeks(e.target.value)}
@@ -37,7 +37,7 @@ export function FormMakanTeks() {
         disabled={pending || !teks.trim()}
         className="w-full rounded-xl bg-emerald-500/90 px-4 py-3 font-medium text-black active:bg-emerald-400 disabled:opacity-50"
       >
-        {pending ? "🧮 Calculating…" : "Calculate calories"}
+        {pending ? "Calculating…" : "Calculate calories"}
       </button>
       <p className="text-xs text-slate-500">The result appears in the Meals list above. Check it, then tap Save.</p>
     </div>

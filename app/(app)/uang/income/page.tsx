@@ -57,7 +57,7 @@ export default async function IncomePage({ searchParams }: { searchParams: Promi
           inc.sumber.map((x) => (
             <p key={`${x.nama}-${x.perkiraan}`} className="flex justify-between text-sm">
               <span>
-                {x.icon} {x.nama}
+                {x.nama}
               </span>
               <span>{fmtRp(x.jumlah)}</span>
             </p>

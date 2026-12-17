@@ -35,7 +35,7 @@ export default async function RiwayatPage() {
             it.jenis === "kardio" ? (
               <li key={`k-${it.tanggal}`} className="flex items-center justify-between rounded-2xl border border-white/5 bg-white/[0.04] p-4">
                 <div>
-                  <p className="font-medium">🚶 Rest-day cardio</p>
+                  <p className="font-medium">Rest-day cardio</p>
                   <p className="text-sm text-slate-400">{tglPendek(it.tanggal)} · treadmill</p>
                 </div>
                 <div className="text-right text-sm">
@@ -57,18 +57,18 @@ export default async function RiwayatPage() {
                       {it.sesi.status === "berjalan" ? " · unfinished" : ""}
                     </p>
                     {it.sesi.cardioMin ? (
-                      <p className="mt-0.5 text-xs text-slate-300">🚶 {teksKardio(it.sesi.cardioMin, detailSesi.get(it.sesi.id) ?? null)}</p>
+                      <p className="mt-0.5 text-xs text-slate-300">{teksKardio(it.sesi.cardioMin, detailSesi.get(it.sesi.id) ?? null)}</p>
                     ) : null}
                     {it.sesi.status === "selesai" && (
                       <p className={`mt-0.5 text-xs ${adaKesimpulan.has(it.sesi.date) ? "text-emerald-300" : "text-slate-500"}`}>
-                        {adaKesimpulan.has(it.sesi.date) ? "🧠 AI summary" : "No AI summary yet"}
+                        {adaKesimpulan.has(it.sesi.date) ? "AI summary" : "No AI summary yet"}
                       </p>
                     )}
                   </div>
                   <div className="text-right text-sm">
                     <p>{it.sesi.totalSets} sets</p>
                     <p className="text-slate-400">
-                      {fmtInt(it.sesi.volumeKg)} kg{it.sesi.energy ? ` · ⚡${it.sesi.energy}/5` : ""}
+                      {fmtInt(it.sesi.volumeKg)} kg{it.sesi.energy ? ` · Energy ${it.sesi.energy}/5` : ""}
                     </p>
                   </div>
                 </Link>

@@ -74,7 +74,7 @@ function BarisTx({ t, kategori, akun }: { t: TxView; kategori: { expense: Piliha
       <button onClick={() => setBuka(!buka)} className="flex w-full items-center justify-between gap-3 text-left">
         <span className="min-w-0">
           <span className="block truncate text-sm">
-            {t.jenis === "transfer" ? "🔁 Transfer" : t.kategoriLabel}
+            {t.jenis === "transfer" ? "Transfer" : t.kategoriLabel}
             {t.catatan ? <span className="text-slate-400"> · {t.catatan}</span> : null}
           </span>
           <span className="block text-xs text-slate-500">{t.jenis === "transfer" ? `${t.akunNama} → ${t.keAkunNama}` : `${t.akunNama}${t.metode ? ` · ${IKON_METODE[t.metode]} ${LABEL_METODE[t.metode]}` : ""}`}</span>
@@ -156,12 +156,12 @@ function BarisTx({ t, kategori, akun }: { t: TxView; kategori: { expense: Piliha
           )}
           {t.fotoUrl && (
             <a href={t.fotoUrl} target="_blank" rel="noreferrer" className="inline-block text-xs text-emerald-300 underline">
-              🧾 View receipt photo
+              View receipt photo
             </a>
           )}
           {error && <p className="text-sm text-red-300">{error}</p>}
           <button disabled={pending} onClick={() => confirm("Delete this entry?") && jalan(() => hapusTxApp(t.id))} className="rounded-xl bg-red-500/15 px-3 py-2 text-sm text-red-200 disabled:opacity-50">
-            🗑️ Delete
+            Delete
           </button>
         </div>
       )}

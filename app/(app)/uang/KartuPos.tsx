@@ -54,7 +54,7 @@ export function KartuPos({ d, bulan, mulai = 1 }: { d: KartuPosData; bulan: stri
       <div className="rounded-2xl border border-dashed border-white/10 p-4">
         <div className="flex items-center justify-between gap-2 text-sm">
           <span className="min-w-0 truncate">
-            {d.icon} {d.nama}
+            {d.nama}
           </span>
           <button onClick={() => setEdit(!edit)} className="shrink-0 text-xs underline text-slate-400">
             {edit ? "Close" : "Set budget"}
@@ -82,13 +82,13 @@ export function KartuPos({ d, bulan, mulai = 1 }: { d: KartuPosData; bulan: stri
 
   const lewat = p.status === "lewat";
   const lebar = Math.min(100, p.persen);
-  const label = p.tetap ? (p.lunas ? "Paid ✅" : lewat ? "Over" : "Not paid yet") : lewat ? "Over budget" : p.status === "hampir" ? "Close to limit" : "On track";
+  const label = p.tetap ? (p.lunas ? "Paid" : lewat ? "Over" : "Not paid yet") : lewat ? "Over budget" : p.status === "hampir" ? "Close to limit" : "On track";
 
   return (
     <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
       <div className="flex items-start justify-between gap-2">
         <span className="min-w-0 truncate text-sm font-medium">
-          {d.icon} {d.nama}
+          {d.nama}
         </span>
         <span className={`shrink-0 rounded-full bg-white/10 px-2.5 py-0.5 text-xs ${p.tetap && !p.lunas && !lewat ? "text-sky-200" : TEKS[p.status]}`}>{label}</span>
       </div>
@@ -103,7 +103,7 @@ export function KartuPos({ d, bulan, mulai = 1 }: { d: KartuPosData; bulan: stri
         {fmtRp(p.terpakai)} of {fmtRp(p.budget)} · {p.persen}%
         {p.perHari != null && ` · about ${fmtRp(p.perHari)}/day for the rest of the month`}
       </p>
-      {p.cepat && <p className="mt-1 text-xs text-amber-200">⚠️ Spending faster than the month allows</p>}
+      {p.cepat && <p className="mt-1 text-xs text-amber-200">Spending faster than the month allows</p>}
 
       {p.minggu && (
         <div className="mt-3 rounded-xl bg-black/20 p-3">

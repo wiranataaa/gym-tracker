@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { labelPorsi, PENJELASAN_PORSI, PORTION_FACTORS } from "@/lib/nutrition/calc.ts";
 import { fmtInt, fmtKg } from "@/lib/time.ts";
 import { hapusMakan, jadikanFavorit, simpanMakan, ubahPorsi } from "./actions.ts";
+import { Ikon } from "../_components/Ikon.tsx";
 
 export type MakanView = {
   id: number;
@@ -23,7 +24,7 @@ export type MakanView = {
   items: { id: number; name: string; portionG: number | null; kcal: number; proteinG: number }[];
 };
 
-const KONFIDENSI: Record<string, string> = { rendah: "🟠 low", sedang: "🟡 medium", tinggi: "🟢 high" };
+const KONFIDENSI: Record<string, string> = { rendah: "low", sedang: "medium", tinggi: "high" };
 
 export function KartuMakan({ m }: { m: MakanView }) {
   const [pending, start] = useTransition();
@@ -49,7 +50,7 @@ export function KartuMakan({ m }: { m: MakanView }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={m.foto} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
         ) : (
-          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white/5 text-2xl">🍽️</div>
+          <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-white/5 text-slate-500"><Ikon nama="makan" className="h-7 w-7" /></div>
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate font-medium">{m.deskripsi}</p>
@@ -110,7 +111,7 @@ export function KartuMakan({ m }: { m: MakanView }) {
               onClick={() => jalan(() => simpanMakan(m.id))}
               className="w-full rounded-2xl bg-emerald-500 py-3.5 text-base font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-60"
             >
-              {pending ? "Saving…" : "✅ Save"}
+              {pending ? "Saving…" : "Save"}
             </button>
           )}
 
@@ -118,15 +119,15 @@ export function KartuMakan({ m }: { m: MakanView }) {
             {m.sumber !== "favorit" && (
               <button
                 disabled={pending}
-                onClick={() => jalan(() => jadikanFavorit(m.id), "⭐ Added to favorites")}
+                onClick={() => jalan(() => jadikanFavorit(m.id), "Added to favorites")}
                 className="rounded-xl bg-white/10 py-2.5 text-sm disabled:opacity-60"
               >
-                ⭐ Add to favorites
+                Add to favorites
               </button>
             )}
             {!confirmDel ? (
               <button onClick={() => setConfirmDel(true)} className="rounded-xl py-2.5 text-sm text-red-300 active:bg-red-500/10">
-                🗑️ {m.status === "draft" ? "Discard" : "Delete"}
+                {m.status === "draft" ? "Discard" : "Delete"}
               </button>
             ) : (
               <div className="flex gap-1.5">

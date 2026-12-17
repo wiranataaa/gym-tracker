@@ -44,7 +44,7 @@ export function VisualKesimpulan({ data }: { data: Data }) {
                 <li key={g.nama} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
                   <span className="min-w-0">
                     <span className="block truncate">
-                      {g.pr && "🏆 "}
+                      {g.pr && "PR · "}
                       {g.nama}
                     </span>
                     <span className="text-xs text-slate-400">

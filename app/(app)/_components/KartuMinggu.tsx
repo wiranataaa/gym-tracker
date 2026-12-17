@@ -23,7 +23,7 @@ export function KartuMinggu({ data }: { data: Konsistensi }) {
   return (
     <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
       <div className="flex items-baseline justify-between">
-        <p className="font-medium">📅 This week</p>
+        <p className="font-medium">This week</p>
         <p className="text-sm text-slate-300">
           {minggu.selesai}/{minggu.target} sessions · <span className={penuh ? "text-emerald-300" : ""}>{minggu.skor}%</span>
         </p>
@@ -41,7 +41,7 @@ export function KartuMinggu({ data }: { data: Konsistensi }) {
       <p className="mt-3 text-xs text-slate-400">{status}</p>
 
       {pagi.teks && (
-        <p className="mt-3 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2.5 text-sm leading-snug text-amber-100">💢 {pagi.teks}</p>
+        <p className="mt-3 rounded-xl border border-amber-400/25 bg-amber-500/10 px-3 py-2.5 text-sm leading-snug text-amber-100">{pagi.teks}</p>
       )}
     </div>
   );

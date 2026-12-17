@@ -56,7 +56,7 @@ export function PanelGanti({ exerciseId, nama, bolehPermanen, onGanti }: { exerc
     <div className="space-y-2">
       {calon == null ? (
         <button disabled={pending} onClick={buka} className="w-full rounded-xl bg-white/5 px-4 py-3 text-sm text-slate-300 active:bg-white/15 disabled:opacity-60">
-          {pending ? "Finding options…" : "🔁 Swap exercise"}
+          {pending ? "Finding options…" : "Swap exercise"}
         </button>
       ) : (
         <div className="space-y-2 rounded-xl border border-sky-300/20 bg-sky-400/[0.06] p-3">
@@ -91,7 +91,7 @@ export function PanelGanti({ exerciseId, nama, bolehPermanen, onGanti }: { exerc
                 </button>
               ))}
               <button disabled={pending} onClick={bukaSemua} className="w-full rounded-xl border border-dashed border-white/20 px-3 py-2.5 text-sm text-slate-300 active:bg-white/10 disabled:opacity-60">
-                {pending ? "Loading…" : "🔎 Pick any exercise (or add a new one)"}
+                {pending ? "Loading…" : "Pick any exercise (or add a new one)"}
               </button>
             </>
           )}

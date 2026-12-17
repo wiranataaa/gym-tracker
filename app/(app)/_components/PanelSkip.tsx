@@ -7,8 +7,8 @@ export function PanelSkip() {
   const [pending, start] = useTransition();
   return (
     <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="text-lg font-medium">⏭️ Skipped today</p>
-      <p className="mt-1 text-sm text-slate-400">The queue doesn’t move, so the same workout waits for you next time. Rest up 🙌</p>
+      <p className="text-lg font-medium">Skipped today</p>
+      <p className="mt-1 text-sm text-slate-400">The queue doesn’t move, so the same workout waits for you next time. Rest up.</p>
       <button
         disabled={pending}
         onClick={() => start(async () => void (await batalSkip()))}

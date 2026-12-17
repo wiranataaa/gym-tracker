@@ -75,7 +75,7 @@ export function KartuTanita() {
         setPesan({ jenis: "error", teks: r.error });
         return;
       }
-      setPesan({ jenis: "ok", teks: r.duplikat ? "A weigh-in at that time is already logged, so it wasn’t saved twice." : "✅ Saved. The chart and body composition below are updated." });
+      setPesan({ jenis: "ok", teks: r.duplikat ? "A weigh-in at that time is already logged, so it wasn’t saved twice." : "Saved. The chart and body composition below are updated." });
       setTahap("diam");
       setData(null);
     });
@@ -83,7 +83,7 @@ export function KartuTanita() {
 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="font-medium">📷 Read from a Tanita screenshot</p>
+      <p className="font-medium">Read from a Tanita screenshot</p>
 
       {tahap === "diam" && (
         <>
@@ -143,7 +143,7 @@ export function KartuTanita() {
 
           <div className="grid grid-cols-2 gap-2">
             <button disabled={pending} onClick={simpan} className="rounded-xl bg-emerald-500 py-3.5 font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-60">
-              {pending ? "Saving…" : "✅ Save"}
+              {pending ? "Saving…" : "Save"}
             </button>
             <button
               onClick={() => {

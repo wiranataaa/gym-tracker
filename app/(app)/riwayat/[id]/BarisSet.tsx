@@ -35,7 +35,7 @@ export function BarisSet({ nomor, set }: Props) {
         className="flex w-full items-center justify-between rounded-xl bg-white/5 px-3 py-2.5 text-left active:bg-white/10"
       >
         <span className="text-sm text-slate-400">
-          {set.isWarmup ? "🔥 Warm-up" : `Set ${nomor}`}
+          {set.isWarmup ? "Warm-up" : `Set ${nomor}`}
         </span>
         <span>
           {fmtKg(set.weightKg)} kg × {set.reps}

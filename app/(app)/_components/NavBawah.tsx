@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Ikon, type NamaIkon } from "./Ikon.tsx";
 
-const TAB = [
-  { href: "/gym", label: "Today", icon: "🏋️" },
-  { href: "/riwayat", label: "History", icon: "📋" },
-  { href: "/nutrisi", label: "Nutrition", icon: "🍽️" },
-  { href: "/progres", label: "Progress", icon: "📈" },
-  { href: "/badan", label: "Body", icon: "⚖️" },
+const TAB: { href: string; label: string; icon: NamaIkon }[] = [
+  { href: "/gym", label: "Today", icon: "gym" },
+  { href: "/riwayat", label: "History", icon: "riwayat" },
+  { href: "/nutrisi", label: "Nutrition", icon: "makan" },
+  { href: "/progres", label: "Progress", icon: "progres" },
+  { href: "/badan", label: "Body", icon: "badan" },
 ];
 
 export function NavBawah() {
@@ -16,15 +17,16 @@ export function NavBawah() {
   const aktif = (href: string) => (href === "/gym" ? path === "/gym" : path.startsWith(href) || (href === "/progres" && path.startsWith("/laporan")));
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-white/10 bg-[#0b0f14]/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur">
+    <nav className="fixed inset-x-0 bottom-0 z-20 border-t border-white/[0.07] bg-[#0a0d12]/85 pb-[max(0.25rem,env(safe-area-inset-bottom))] backdrop-blur-xl">
       <div className="mx-auto grid max-w-md grid-cols-5">
         {TAB.map((t) => (
           <Link
             key={t.href}
             href={t.href}
-            className={`flex flex-col items-center gap-0.5 py-2.5 text-xs ${aktif(t.href) ? "text-emerald-300" : "text-slate-400"}`}
+            data-aktif={aktif(t.href)}
+            className={`nav-item flex flex-col items-center gap-1 pb-2 pt-3 text-[11px] font-medium tracking-wide ${aktif(t.href) ? "text-emerald-300" : "text-slate-500"}`}
           >
-            <span className="text-xl leading-none">{t.icon}</span>
+            <Ikon nama={t.icon} />
             {t.label}
           </Link>
         ))}

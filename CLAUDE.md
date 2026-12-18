@@ -168,6 +168,8 @@ Samakan dengan proyek Nata yang lain biar familiar:
   - Libur 7–13 hari → sesi pertama pakai ±90% beban terakhir.
   - Libur ≥14 hari → ±80%, lalu naik bertahap.
   - (Ini langsung berlaku di awal karena Nata sudah libur lebih dari seminggu.)
+  - **Libur dihitung dari jeda ke gym (latihan terakhir gerakan apa pun), bukan jeda gerakan itu sendiri** (perbaikan 18 Des 2026): program A/B/C membuat tiap gerakan muncul seminggu sekali, jadi jeda per gerakan bikin target salah turun 10%. Gerakan yang tidak dikerjakan ≥28 hari tetap start lebih ringan.
+  - **Mesin cable pakai tumpukan pelat** (`lib/program/tumpukan.ts`, dibaca dari foto mesin): target dibulatkan ke pelat yang benar-benar ada (naik = pelat berikutnya, turun = pelat sebelumnya), dan tombol +/- di app melompat antar pelat. Hanya berlaku kalau beban terakhir gerakan itu ada di tumpukan.
 - **Deload:** tiap 6–8 minggu, atau kalau performa turun di banyak gerakan 2 sesi berturut-turut → minggu ringan (volume ±50–60%). Bot memberi tahu dan menjelaskan alasannya.
 - **PR (personal record):** deteksi otomatis berdasarkan estimasi 1RM (rumus Epley) dan reps terbanyak di beban yang sama. Rayakan di bot 🎉.
 

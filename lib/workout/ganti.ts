@@ -2,8 +2,8 @@ import { namaAlat, namaOtot } from "../label.ts";
 import { gantiDiHariProgram, type GerakanPilihan } from "../program/atur.ts";
 import { batalGanti, calonPengganti, tambahGanti } from "../program/ganti.ts";
 import { hitungSet } from "../program/lewati.ts";
-import { getHistory, getOpenSession, getSessionSets, getSwaps, loadExercises, saveSwaps, setSkipped, type ExerciseRow, type SessionRow } from "./db.ts";
-import { buildMenu, targetGerakan, targetLine, type PlannedExercise } from "./menu.ts";
+import { getHistory, getOpenSession, hariSejakGym, getSessionSets, getSwaps, loadExercises, saveSwaps, setSkipped, type ExerciseRow, type SessionRow } from "./db.ts";
+import { buildMenu, targetGerakan, targetLine, tumpukanGerakan, type PlannedExercise } from "./menu.ts";
 
 // Ganti gerakan di sesi yang sedang berjalan. Dipakai bersama oleh app dan bot.
 
@@ -39,12 +39,13 @@ async function calonDari(today: string, k: Konteks, pilihan: ExerciseRow[]): Pro
     pilihan.map((e) => e.id),
     today,
   );
+  const jedaGym = await hariSejakGym(today);
   const skema = { sets: k.item.sets - k.sudah, repMin: k.item.repMin, repMax: k.item.repMax };
   return pilihan.map((e) => ({
     id: e.id,
     name: e.name,
     alat: namaAlat(e.equipment),
-    target: targetLine({ ...k.item, ...skema, exercise: e, target: targetGerakan(riwayat.get(e.id) ?? [], skema, e, today) }),
+    target: targetLine({ ...k.item, ...skema, exercise: e, tumpukan: tumpukanGerakan(riwayat.get(e.id) ?? [], e), target: targetGerakan(riwayat.get(e.id) ?? [], skema, e, today, jedaGym) }),
   }));
 }
 

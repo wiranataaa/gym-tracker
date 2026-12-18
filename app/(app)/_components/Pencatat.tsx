@@ -195,6 +195,7 @@ export function Pencatat({ view }: { view: Berjalan }) {
                   unit="kg"
                   value={d.weight}
                   step={e.stepKg}
+                  daftar={e.daftarKg}
                   max={500}
                   onChange={(w) => setDraft(e, { weight: w })}
                 />

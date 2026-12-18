@@ -5,6 +5,7 @@ import { hitungSet, ubahDilewati } from "../program/lewati.ts";
 import type { JenisHari, ProgramDay, SessionLite } from "../program/queue.ts";
 import { ramadanAktif, type OverrideRamadan } from "../ramadan/ramadan.ts";
 import { todayWIB } from "../time.ts";
+import { daysBetween } from "../program/progression.ts";
 import type { ExerciseSession } from "../program/types.ts";
 import type { DetailKardio } from "../program/kardioDetail.ts";
 import { bacaFase, type Fase } from "../program/fase.ts";
@@ -461,6 +462,18 @@ export async function getHistory(exerciseIds: number[], before: string): Promise
   }
   for (const list of out.values()) list.sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
   return out;
+}
+
+/**
+ * Berapa hari sejak latihan terakhir di gym (sesi selesai sebelum hari ini, gerakan apa pun).
+ * Null kalau belum pernah latihan. Dipakai aturan "balik dari libur": program A/B/C membuat satu gerakan
+ * baru muncul lagi seminggu kemudian, itu bukan libur.
+ */
+export async function hariSejakGym(today: string): Promise<number | null> {
+  const rows = must(
+    await db().from("workout_sessions").select("session_date").eq("status", "selesai").lt("session_date", today).order("session_date", { ascending: false }).limit(1),
+  ) as { session_date: string }[];
+  return rows.length > 0 ? daysBetween(rows[0].session_date, today) : null;
 }
 
 // ---------- Timbangan ----------

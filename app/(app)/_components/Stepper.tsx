@@ -12,11 +12,13 @@ type Props = {
   value: number;
   onChange: (n: number) => void;
   step: number;
+  /** pilihan angka yang valid (mis. pelat mesin); +/- melompat antar angka ini */
+  daftar?: number[] | null;
   min?: number;
   max?: number;
 };
 
-export function Stepper({ label, unit, value, onChange, step, min = 0, max = 500 }: Props) {
+export function Stepper({ label, unit, value, onChange, step, daftar, min = 0, max = 500 }: Props) {
   /** teks yang sedang diketik; null = nggak lagi diedit */
   const [ketik, setKetik] = useState<string | null>(null);
   const geser = (n: number) => {
@@ -48,7 +50,7 @@ export function Stepper({ label, unit, value, onChange, step, min = 0, max = 500
         <button
           type="button"
           aria-label={`Decrease ${label}`}
-          onClick={() => geser(value - step)}
+          onClick={() => geser(daftar ? (daftar.filter((w) => w < value - 1e-9).pop() ?? value) : value - step)}
           className="h-14 w-14 shrink-0 rounded-2xl bg-white/10 text-3xl font-light active:scale-95 active:bg-white/20"
         >
           −
@@ -72,7 +74,7 @@ export function Stepper({ label, unit, value, onChange, step, min = 0, max = 500
         <button
           type="button"
           aria-label={`Increase ${label}`}
-          onClick={() => geser(value + step)}
+          onClick={() => geser(daftar ? (daftar.find((w) => w > value + 1e-9) ?? value) : value + step)}
           className="h-14 w-14 shrink-0 rounded-2xl bg-white/10 text-3xl font-light active:scale-95 active:bg-white/20"
         >
           +

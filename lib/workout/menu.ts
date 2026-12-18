@@ -4,11 +4,12 @@ import { rekomendasiKardio, type Kardio } from "../program/kardio.ts";
 import { kurangiVolumeRamadan, SARAN_LATIHAN_RAMADAN } from "../ramadan/ramadan.ts";
 import { terapkanGanti } from "../program/ganti.ts";
 import { computeTarget } from "../program/progression.ts";
+import { tumpukanUntuk } from "../program/tumpukan.ts";
 import { kindOf, pilihHariIni, type JenisHari, type ProgramDay } from "../program/queue.ts";
 import { shortModeExercises } from "../program/shortMode.ts";
 import type { ExerciseSession, Target } from "../program/types.ts";
 import { fmtInt, fmtKg, isoWeekday, namaHari } from "../time.ts";
-import { getHistory, getSettings, getTodayPlan, loadExercises, loadProgram, loadRecentSessions, swapsUntukMenu, type ExerciseRow, type Settings } from "./db.ts";
+import { getHistory, getSettings, hariSejakGym, getTodayPlan, loadExercises, loadProgram, loadRecentSessions, swapsUntukMenu, type ExerciseRow, type Settings } from "./db.ts";
 
 export type PlannedExercise = {
   exercise: ExerciseRow;
@@ -17,6 +18,8 @@ export type PlannedExercise = {
   repMin: number;
   repMax: number;
   target: Target;
+  /** pilihan beban di mesin (tumpukan pelat), null kalau bebas */
+  tumpukan: number[] | null;
   /** terisi kalau gerakan ini pengganti (alat penuh) */
   gantiDari: { id: number; name: string } | null;
 };
@@ -102,6 +105,7 @@ export async function buildMenu(today: string, mode: "normal" | "singkat", force
     rencana.map((i) => i.exercise.id),
     today,
   );
+  const jedaGym = await hariSejakGym(today);
   const namaAsal = new Map<number, string>(dasar.map((i) => [i.exerciseId, i.exercise.name]));
   for (const i of rencana) namaAsal.set(i.exerciseId, i.exercise.name);
   const recovery = isRecovery(day);
@@ -122,14 +126,32 @@ export async function buildMenu(today: string, mode: "normal" | "singkat", force
       repMin: i.repMin,
       repMax: i.repMax,
       gantiDari: i.gantiDari == null ? null : { id: i.gantiDari, name: namaAsal.get(i.gantiDari) ?? "another exercise" },
-      target: targetGerakan(history.get(i.exercise.id) ?? [], i, i.exercise, today),
+      target: targetGerakan(history.get(i.exercise.id) ?? [], i, i.exercise, today, jedaGym),
+      tumpukan: tumpukanGerakan(history.get(i.exercise.id) ?? [], i.exercise),
     })),
   };
 }
 
 /** Target beban dan reps satu gerakan untuk skema set tertentu. */
-export function targetGerakan(riwayat: ExerciseSession[], skema: { sets: number; repMin: number; repMax: number }, exercise: ExerciseRow, today: string): Target {
-  return computeTarget(riwayat, { sets: skema.sets, repMin: skema.repMin, repMax: skema.repMax }, exercise.increment_kg, today, { bodyweight: exercise.is_bodyweight });
+export function targetGerakan(
+  riwayat: ExerciseSession[],
+  skema: { sets: number; repMin: number; repMax: number },
+  exercise: ExerciseRow,
+  today: string,
+  jedaGym: number | null,
+): Target {
+  return computeTarget(riwayat, { sets: skema.sets, repMin: skema.repMin, repMax: skema.repMax }, exercise.increment_kg, today, {
+    bodyweight: exercise.is_bodyweight,
+    jedaGymHari: jedaGym,
+    tumpukan: tumpukanGerakan(riwayat, exercise),
+  });
+}
+
+/** Pilihan beban mesin untuk gerakan ini, dilihat dari beban tertinggi sesi terakhir (null kalau bukan mesin dengan tumpukan yang dikenal). */
+export function tumpukanGerakan(riwayat: ExerciseSession[], exercise: ExerciseRow): number[] | null {
+  const terakhir = [...riwayat].filter((s) => s.sets.length > 0).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  const atas = terakhir ? Math.max(...terakhir.sets.map((s) => s.weightKg)) : null;
+  return tumpukanUntuk(exercise.equipment, exercise.is_bodyweight, atas);
 }
 
 export function targetLine(p: PlannedExercise): string {

@@ -42,6 +42,8 @@ export type ExerciseView = {
   note: string;
   /** langkah tombol +/- beban */
   stepKg: number;
+  /** pilihan beban mesin (tumpukan pelat); tombol +/- melompat antar pelat. Null = bebas */
+  daftarKg: number[] | null;
   /** gerakan berat badan sendiri (beban awal 0) */
   bodyweight: boolean;
   /** jenis gerakan, menentukan lama istirahat antar set */
@@ -117,6 +119,7 @@ function toView(menu: TodayMenu): ExerciseView[] {
     targetReps: p.target.reps,
     note: p.target.note,
     stepKg: roundingStep(p.exercise.increment_kg),
+    daftarKg: p.tumpukan,
     bodyweight: p.exercise.is_bodyweight,
     jenis: p.exercise.kind === "isolation" ? "isolation" : "compound",
     gantiDari: p.gantiDari?.name ?? null,

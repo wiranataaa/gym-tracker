@@ -1,3 +1,4 @@
+import { naikDari, terdekat, turunDari } from "./tumpukan.ts";
 import type { ExerciseSession, Scheme, Target, WorkingSet } from "./types.ts";
 
 // Aturan double progression (lihat CLAUDE.md bagian 6.3):
@@ -82,7 +83,7 @@ function lighter(weight: number, factor: number, step: number): number {
  * Mulai dari berat badan sendiri; kalau semua set sudah di batas atas reps, naikin tantangannya
  * (tempo lambat, tahan 1-2 detik di atas, atau tambah beban kecil) sambil reps tetap di batas atas.
  */
-function computeTargetBodyweight(history: ExerciseSession[], scheme: Scheme, today: string): Target {
+function computeTargetBodyweight(history: ExerciseSession[], scheme: Scheme, today: string, jedaGym?: number | null): Target {
   const sessions = history
     .filter((s) => s.sets.length > 0)
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
@@ -99,7 +100,7 @@ function computeTargetBodyweight(history: ExerciseSession[], scheme: Scheme, tod
 
   const last = sessions[0];
   const minReps = Math.min(...last.sets.map((s) => s.reps));
-  const days = daysBetween(last.date, today);
+  const { hari: days, dariGym } = hariLibur(daysBetween(last.date, today), jedaGym);
 
   if (days >= BREAK_SHORT_DAYS) {
     return {
@@ -107,7 +108,7 @@ function computeTargetBodyweight(history: ExerciseSession[], scheme: Scheme, tod
       reps: clamp(minReps, scheme.repMin, scheme.repMax),
       sets: scheme.sets,
       reason: days >= BREAK_LONG_DAYS ? "balik_libur_lama" : "balik_libur_sebentar",
-      note: `${days} days since you did this. Ease back in at ${clamp(minReps, scheme.repMin, scheme.repMax)} reps.`,
+      note: `${days} days since ${dariGym ? "your last workout" : "you did this"}. Ease back in at ${clamp(minReps, scheme.repMin, scheme.repMax)} reps.`,
     };
   }
 
@@ -138,14 +139,37 @@ function computeTargetBodyweight(history: ExerciseSession[], scheme: Scheme, tod
  * @param incrementKg langkah naik beban gerakan ini
  * @param today tanggal hari ini "YYYY-MM-DD" (WIB)
  */
+export type OpsiTarget = {
+  bodyweight?: boolean;
+  /** hari sejak latihan terakhir di gym (gerakan apa pun). Dipakai buat aturan libur; kalau null dipakai jeda gerakan itu saja. */
+  jedaGymHari?: number | null;
+  /** pilihan beban di mesin (tumpukan pelat); target dibulatkan ke angka yang benar-benar ada */
+  tumpukan?: number[] | null;
+};
+
+/** Gerakan yang tidak muncul selama ini (walau tetap ke gym) dianggap perlu start lebih ringan. */
+export const GERAKAN_LAMA_HARI = 28;
+
+/**
+ * Berapa hari "libur" yang menentukan penurunan beban. Program A/B/C membuat tiap gerakan muncul seminggu sekali,
+ * jadi jeda gerakan itu sendiri bukan tanda libur. Yang dihitung: jeda latihan di gym, atau gerakan yang sudah
+ * lama banget tidak dikerjakan.
+ */
+function hariLibur(jedaGerakan: number, jedaGym: number | null | undefined): { hari: number; dariGym: boolean } {
+  if (jedaGym == null) return { hari: jedaGerakan, dariGym: false };
+  if (jedaGym >= BREAK_SHORT_DAYS) return { hari: jedaGym, dariGym: true };
+  if (jedaGerakan >= GERAKAN_LAMA_HARI) return { hari: jedaGerakan, dariGym: false };
+  return { hari: 0, dariGym: false };
+}
+
 export function computeTarget(
   history: ExerciseSession[],
   scheme: Scheme,
   incrementKg: number,
   today: string,
-  opts: { bodyweight?: boolean } = {},
+  opts: OpsiTarget = {},
 ): Target {
-  if (opts.bodyweight) return computeTargetBodyweight(history, scheme, today);
+  if (opts.bodyweight) return computeTargetBodyweight(history, scheme, today, opts.jedaGymHari);
   const sessions = history
     .filter((s) => s.sets.length > 0)
     .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
@@ -164,19 +188,24 @@ export function computeTarget(
   const last = sessions[0];
   const top = topWeightSets(last.sets);
   const minReps = Math.min(...top.sets.map((s) => s.reps));
-  const days = daysBetween(last.date, today);
+  const { hari: days, dariGym } = hariLibur(daysBetween(last.date, today), opts.jedaGymHari);
+  const stack = opts.tumpukan && opts.tumpukan.length > 0 ? opts.tumpukan : null;
 
   // 1. Habis libur: turunin dulu, naik bertahap setelahnya.
   if (days >= BREAK_SHORT_DAYS) {
     const long = days >= BREAK_LONG_DAYS;
     const factor = long ? BREAK_LONG_FACTOR : BREAK_SHORT_FACTOR;
-    const weight = lighter(top.weight, factor, step);
+    let weight = lighter(top.weight, factor, step);
+    if (stack) {
+      // pelat terdekat dari angka target, tapi tidak lebih berat dari beban terakhir
+      weight = Math.min(terdekat(stack, top.weight * factor), top.weight);
+    }
     return {
       weightKg: weight,
       reps: clamp(minReps, scheme.repMin, scheme.repMax),
       sets: scheme.sets,
       reason: long ? "balik_libur_lama" : "balik_libur_sebentar",
-      note: `${days} days since you did this. Start at about ${Math.round(factor * 100)}% of ${kg(top.weight)} kg, then build back up.`,
+      note: `${days} days since ${dariGym ? "your last workout" : "you did this"}. Start at about ${Math.round(factor * 100)}% of ${kg(top.weight)} kg${stack ? " (nearest plate on the stack)" : ""}, then build back up.`,
     };
   }
 
@@ -187,7 +216,7 @@ export function computeTarget(
     failedSession(topWeightSets(sessions[1].sets).sets, scheme)
   ) {
     return {
-      weightKg: lighter(top.weight, DELOAD_FACTOR, step),
+      weightKg: stack ? turunDari(stack, top.weight) : lighter(top.weight, DELOAD_FACTOR, step),
       reps: scheme.repMin,
       sets: scheme.sets,
       reason: "turun_beban",
@@ -197,12 +226,13 @@ export function computeTarget(
 
   // 3. Semua set di batas atas: naik beban.
   if (hitTop(top.sets, scheme)) {
+    const naik = stack ? naikDari(stack, top.weight) : clean(top.weight + incrementKg);
     return {
-      weightKg: clean(top.weight + incrementKg),
+      weightKg: naik,
       reps: scheme.repMin,
       sets: scheme.sets,
       reason: "naik_beban",
-      note: `All sets hit ${scheme.repMax} reps at ${kg(top.weight)} kg. Move up to ${kg(top.weight + incrementKg)} kg.`,
+      note: `All sets hit ${scheme.repMax} reps at ${kg(top.weight)} kg. Move up to ${kg(naik)} kg${stack ? " (next plate on the stack)" : ""}.`,
     };
   }
 

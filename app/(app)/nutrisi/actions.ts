@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
-import { estimateFromText } from "@/lib/ai/nutrition.ts";
+import { estimateFromPhoto, estimateFromText } from "@/lib/ai/nutrition.ts";
 import { PORTION_FACTORS } from "@/lib/nutrition/calc.ts";
 import { batalSuplemen, catatSuplemen, getSuplemen, hitungHariIni, ubahSuplemen } from "@/lib/suplemen/db.ts";
 import { todayWIB } from "@/lib/time.ts";
@@ -12,8 +12,10 @@ import {
   deleteFavorite,
   deleteMeal,
   logFavorite,
+  removePhoto,
   setFactor,
   setStatus,
+  uploadPhoto,
 } from "@/lib/nutrition/db.ts";
 
 type Result = { ok: true } | { ok: false; error: string };
@@ -57,6 +59,41 @@ export async function hitungMakanTeks(teks: string): Promise<Result> {
     return { ok: false, error: "That doesn’t look like food. Describe it more clearly." };
   }
   await createDraft({ source: "teks", data: hasil.data, aiModel: hasil.model, date: todayWIB() });
+  refresh();
+  return { ok: true };
+}
+
+const FOTO_MAKS_BYTE = 4 * 1024 * 1024;
+const FOTO_TIPE = ["image/jpeg", "image/png", "image/webp"] as const;
+
+/** Catat makanan dari foto yang diunggah di app (sama seperti kirim foto ke bot). Hasilnya jadi draft di daftar Meals. */
+export async function hitungMakanFoto(formData: FormData): Promise<Result> {
+  await requireOwner();
+  const file = formData.get("foto");
+  if (!(file instanceof File)) return { ok: false, error: "Pick a photo first." };
+  if (!(FOTO_TIPE as readonly string[]).includes(file.type)) return { ok: false, error: "Use a JPG, PNG, or WebP image." };
+  if (file.size > FOTO_MAKS_BYTE) return { ok: false, error: "Photo is too big (4 MB max)." };
+  const catatan = String(formData.get("catatan") ?? "").trim().slice(0, 200);
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const mime = file.type as (typeof FOTO_TIPE)[number];
+  const [photoPath, hasil] = await Promise.all([
+    uploadPhoto(bytes, mime).catch((e) => {
+      console.error("Photo upload failed:", String(e));
+      return null;
+    }),
+    estimateFromPhoto(Buffer.from(bytes).toString("base64"), mime, catatan || undefined),
+  ]);
+
+  if (!hasil.ok) {
+    await removePhoto(photoPath); // jangan tinggalkan foto yatim di Storage
+    return { ok: false, error: hasil.reason };
+  }
+  if (!hasil.data.ada_makanan || hasil.data.item.length === 0) {
+    await removePhoto(photoPath);
+    return { ok: false, error: "That doesn’t look like food. Try a clearer photo, or add a short note." };
+  }
+  await createDraft({ source: "foto", data: hasil.data, photoPath, aiModel: hasil.model, date: todayWIB() });
   refresh();
   return { ok: true };
 }

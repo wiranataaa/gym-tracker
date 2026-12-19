@@ -6,6 +6,7 @@ import { bagiRamadan } from "@/lib/ramadan/ramadan.ts";
 import { dayTotals, listFavorites, listMeals, recentDays, signedPhotoUrls } from "@/lib/nutrition/db.ts";
 import { addDays, fmtInt, fmtKg, tglPendek, todayWIB } from "@/lib/time.ts";
 import { getSettings } from "@/lib/workout/db.ts";
+import { FormMakanFoto } from "./FormMakanFoto.tsx";
 import { FormMakanTeks } from "./FormMakanTeks.tsx";
 import { KartuMakan, type MakanView } from "./KartuMakan.tsx";
 import { PanelFavorit } from "./PanelFavorit.tsx";
@@ -154,11 +155,11 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
             No meals logged yet.{" "}
             {isToday && (
               <>
-                Send a <b className="text-slate-200">food photo</b> to the Telegram bot{" "}
+                Add a <b className="text-slate-200">food photo</b> below (or send it to the Telegram bot{" "}
                 <a href="https://t.me/gym_tracker_nata_bot" className="text-emerald-300 underline">
                   @gym_tracker_nata_bot
                 </a>
-                , type it in the box below, or log a favorite.
+                ), type it in, or log a favorite.
               </>
             )}
           </div>
@@ -170,6 +171,8 @@ export default async function NutrisiPage({ searchParams }: { searchParams: Prom
           </div>
         )}
       </div>
+
+      {isToday && <FormMakanFoto />}
 
       {isToday && <FormMakanTeks />}
 

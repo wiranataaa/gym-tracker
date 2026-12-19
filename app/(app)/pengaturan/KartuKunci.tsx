@@ -2,7 +2,8 @@
 
 import { startRegistration } from "@simplewebauthn/browser";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
+import { bacaJedaKeluar, JEDA_KELUAR_BAWAAN, KUNCI_JEDA_KELUAR, PILIHAN_JEDA_KELUAR } from "@/lib/kunci/klien.ts";
 import { aturKunciApp, hapusKunciPhone, kunciSekarang, opsiDaftarKunci, selesaiDaftarKunci } from "../kunci-actions.ts";
 
 type Hp = { id: number; nama: string; dibuat: string; terakhir: string | null };
@@ -20,6 +21,16 @@ export function KartuKunci({ siap, aktif, idleMenit, hp }: { siap: boolean; akti
   const [nama, setNama] = useState("");
   const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null);
   const [hapusId, setHapusId] = useState<number | null>(null);
+  const [jedaKeluar, setJedaKeluar] = useState<number>(JEDA_KELUAR_BAWAAN);
+  useEffect(() => setJedaKeluar(bacaJedaKeluar()), []);
+  const ubahJedaKeluar = (detik: number) => {
+    setJedaKeluar(detik);
+    try {
+      window.localStorage.setItem(KUNCI_JEDA_KELUAR, String(detik));
+    } catch {
+      // penyimpanan browser diblokir: pengaturan ini tidak tersimpan
+    }
+  };
 
   const jalan = (fn: () => Promise<{ ok: boolean; error?: string }>, sukses: string) =>
     start(async () => {
@@ -109,6 +120,18 @@ export function KartuKunci({ siap, aktif, idleMenit, hp }: { siap: boolean; akti
             </option>
           ))}
         </select>
+      </label>
+
+      <label className="block text-xs text-slate-400">
+        When I lock my phone or leave the app, lock it
+        <select value={jedaKeluar} onChange={(e) => ubahJedaKeluar(Number(e.target.value))} className="mt-1 w-full rounded-xl bg-black/30 px-3 py-3 text-base text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60">
+          {PILIHAN_JEDA_KELUAR.map((o) => (
+            <option key={o.detik} value={o.detik}>
+              {o.label}
+            </option>
+          ))}
+        </select>
+        <span className="mt-1 block text-slate-500">Saved on this phone only. Switching to another app counts as leaving too.</span>
       </label>
 
       <div className="grid grid-cols-2 gap-2">

@@ -1,12 +1,15 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import { bacaJedaKeluar } from "@/lib/kunci/klien.ts";
+import { kunciSekarang } from "../kunci-actions.ts";
 
 /**
- * Menjaga kunci tetap terbuka selama Nata aktif: tiap ada sentuhan/ketikan, ping server (dibatasi)
- * untuk memperpanjang waktu terbuka. Kalau diam melewati batas idle, atau app baru dibuka lagi dari
- * latar belakang setelah lewat batas, minta server menggambar ulang (yang kemudian menampilkan layar kunci).
+ * Menjaga kunci:
+ * 1. Selama Nata aktif, ping server (dibatasi) untuk memperpanjang waktu terbuka; diam melewati batas idle = terkunci.
+ * 2. Kalau app ditinggal (layar HP dikunci atau pindah app) lebih lama dari jeda pilihan, kunci langsung saat kembali.
+ *    Selama app di latar belakang, isinya ditutup supaya tidak terlihat di app switcher / sekilas saat dibuka lagi.
  */
 export function PenjagaKunci({ idleMenit, sisaMs }: { idleMenit: number; sisaMs: number }) {
   const router = useRouter();
@@ -14,6 +17,8 @@ export function PenjagaKunci({ idleMenit, sisaMs }: { idleMenit: number; sisaMs:
   const batas = useRef(Date.now() + sisaMs);
   const terakhirPing = useRef(Date.now());
   const sedangPing = useRef(false);
+  const hilangSejak = useRef<number | null>(null);
+  const [tutup, setTutup] = useState(false);
 
   useEffect(() => {
     const jedaPing = Math.min(30_000, idleMs / 3);
@@ -39,20 +44,37 @@ export function PenjagaKunci({ idleMenit, sisaMs }: { idleMenit: number; sisaMs:
         });
     };
 
-    const keLatarDepan = () => {
-      if (document.visibilityState === "visible") periksa();
+    const berubahTampil = () => {
+      const jeda = bacaJedaKeluar();
+      if (document.visibilityState === "hidden") {
+        hilangSejak.current = Date.now();
+        if (jeda >= 0) setTutup(true);
+        return;
+      }
+      // Kembali ke app
+      const pergi = hilangSejak.current;
+      hilangSejak.current = null;
+      if (jeda >= 0 && pergi != null && Date.now() - pergi >= jeda * 1000) {
+        void kunciSekarang()
+          .catch(() => undefined)
+          .finally(() => router.refresh());
+        window.setTimeout(() => setTutup(false), 4000); // jaga-jaga kalau offline
+        return;
+      }
+      setTutup(false);
+      periksa();
     };
 
     const peristiwa = ["pointerdown", "keydown", "touchstart", "scroll"] as const;
     peristiwa.forEach((e) => window.addEventListener(e, aktif, { passive: true }));
-    document.addEventListener("visibilitychange", keLatarDepan);
+    document.addEventListener("visibilitychange", berubahTampil);
     const timer = window.setInterval(periksa, 10_000);
     return () => {
       peristiwa.forEach((e) => window.removeEventListener(e, aktif));
-      document.removeEventListener("visibilitychange", keLatarDepan);
+      document.removeEventListener("visibilitychange", berubahTampil);
       window.clearInterval(timer);
     };
   }, [idleMs, router]);
 
-  return null;
+  return tutup ? <div className="fixed inset-0 z-[100] bg-[#0a0d12]" aria-hidden /> : null;
 }

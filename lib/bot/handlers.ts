@@ -43,6 +43,7 @@ import { tebakSetBebas } from "../ai/setBebas.ts";
 import { bacaKodeSet, kodeSet } from "./kodeSet.ts";
 import { buatKesimpulanSesi } from "../ai/summary.ts";
 import { handleMakanText, handleNutriCallback, handlePhoto, showFavorites, showProgress } from "./nutrition.ts";
+import { callbackCatatan, perintahJournal, perintahNote, perintahNotes, perintahRemind, perintahReminders } from "./catatan.ts";
 import { callbackTidur, perintahTidur, sudahBangun } from "./tidur.ts";
 import { callbackUang, catatUangTeks, handleStruk, kelihatanUang, KATA_STRUK, perintahBudget, perintahGoals, perintahHariIni, perintahKas, perintahRingkasan, perintahTagihan, perintahSaldo, perintahUang } from "./uang.ts";
 import { adaUang } from "../finance/uang.ts";
@@ -84,6 +85,11 @@ const HELP = [
   "nabung macbook 1jt — set money aside for a goal",
   "🧾 Send a receipt or QRIS proof photo with the caption 'struk' — I read the total (you confirm before saving)",
   "/money — balances + this month · /spent — today’s entries · /goals · /budget — what’s left per category (set one: /budget food 2jt) · /cash — cash in hand · /bills — paylater bills and due dates · /moneysummary week|month — AI summary · /balance bca 3.5jt — set a real balance",
+  "",
+  "📝 Notes:",
+  "/note a thought #tag · /idea · /quote — save it (hashtags become tags)",
+  "/remind tomorrow pay the bill · /remind 25 dec 14:00 lunch · /remind fri call mom — I message you the day before and on the day · /reminders — upcoming",
+  "/journal how today went — add to today’s journal (or just /journal for mood buttons) · /notes — latest notes",
   "",
   "⚖️ Send a Tanita screenshot with the caption 'tanita' — I read every body composition number (you confirm before saving)",
   "/food white rice + grilled chicken + 2 tempeh — estimate from text. Forgot the photo? Just type it: 'had 2 slices of pizza'",
@@ -697,6 +703,7 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
     const data = input.callbackData;
     if (await callbackTanita(ctx, data)) return;
     if (await callbackDeload(ctx, data)) return;
+    if (await callbackCatatan(ctx, today, data)) return;
     if (await callbackTidur(ctx, data)) return;
     if (await callbackUang(ctx, data)) return;
     if (await callbackKalimatBebas(ctx, today, data)) return;
@@ -823,6 +830,27 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
       case "/moneysummary":
       case "/ringkasuang":
         return perintahRingkasan(ctx, rest.join(" "));
+      case "/note":
+      case "/catat":
+        return perintahNote(ctx, "note", rest.join(" "));
+      case "/idea":
+      case "/ide":
+        return perintahNote(ctx, "idea", rest.join(" "));
+      case "/quote":
+      case "/kutipan":
+        return perintahNote(ctx, "quote", rest.join(" "));
+      case "/notes":
+      case "/catatan":
+        return perintahNotes(ctx);
+      case "/remind":
+      case "/ingatkan":
+        return perintahRemind(ctx, today, rest.join(" "));
+      case "/reminders":
+      case "/pengingat":
+        return perintahReminders(ctx, today);
+      case "/journal":
+      case "/jurnal":
+        return perintahJournal(ctx, today, rest.join(" "));
       default:
         return ctx.send("Unknown command. Send /help for the list.");
     }

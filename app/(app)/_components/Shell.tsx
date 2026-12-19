@@ -4,14 +4,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Ikon, type NamaIkon } from "./Ikon.tsx";
 import { NavBawah } from "./NavBawah.tsx";
+import { NavCatatan } from "./NavCatatan.tsx";
 import { NavUang } from "./NavUang.tsx";
 import { TimerIstirahat } from "./TimerIstirahat.tsx";
 
 /** Bagian aplikasi dari alamatnya: launcher ("/"), Money ("/uang..."), selain itu Gym. */
-export function bagianApp(path: string): "home" | "money" | "gym" {
+export function bagianApp(path: string): "home" | "money" | "notes" | "gym" {
   // Settings berlaku untuk semua aplikasi, jadi tampil seperti layar utama (tanpa menu bawah)
   if (path === "/" || path === "/pengaturan" || path.startsWith("/pengaturan/")) return "home";
   if (path === "/uang" || path.startsWith("/uang/")) return "money";
+  if (path === "/catatan" || path.startsWith("/catatan/")) return "notes";
   return "gym";
 }
 
@@ -19,7 +21,7 @@ export function bagianApp(path: string): "home" | "money" | "gym" {
 export function HeaderKiri() {
   const bagian = bagianApp(usePathname());
   const judul: { ikon: NamaIkon; teks: string } =
-    bagian === "money" ? { ikon: "dompet", teks: "Money" } : bagian === "gym" ? { ikon: "gym", teks: "Gym" } : { ikon: "rumah", teks: "Daily Tracker" };
+    bagian === "money" ? { ikon: "dompet", teks: "Money" } : bagian === "notes" ? { ikon: "catatan", teks: "Notes" } : bagian === "gym" ? { ikon: "gym", teks: "Gym" } : { ikon: "rumah", teks: "Daily Tracker" };
   return (
     <div className="flex items-center gap-2.5">
       <span className="flex h-8 w-8 items-center justify-center rounded-[10px] bg-emerald-400/10 text-emerald-300 ring-1 ring-emerald-300/15">
@@ -54,6 +56,7 @@ export function MenuBawah() {
   const bagian = bagianApp(usePathname());
   if (bagian === "home") return null;
   if (bagian === "money") return <NavUang />;
+  if (bagian === "notes") return <NavCatatan />;
   return (
     <>
       <TimerIstirahat />

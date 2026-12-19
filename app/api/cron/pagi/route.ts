@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+import { kirimPengingat } from "@/lib/bot/catatan.ts";
 import { pesanPagi } from "@/lib/bot/pagi.ts";
 import { db } from "@/lib/supabase.ts";
 import { sendMessage } from "@/lib/telegram.ts";
@@ -36,8 +37,14 @@ export async function GET(request: Request) {
   }
 
   try {
-    await pesanPagi({ send: (text, keyboard) => sendMessage(chatId, text, keyboard), today });
-    return Response.json({ ok: true, sent: today });
+    const ctx = { send: (text: string, keyboard?: Parameters<typeof sendMessage>[2]) => sendMessage(chatId, text, keyboard), today };
+    await pesanPagi(ctx);
+    // Pengingat Notes (H-1, hari-H): gagal di sini tidak boleh menggagalkan pesan pagi
+    const pengingat = await kirimPengingat(ctx, today).catch((e) => {
+      console.error("Pengingat Notes gagal:", e);
+      return -1;
+    });
+    return Response.json({ ok: true, sent: today, pengingat });
   } catch (err) {
     console.error("Cron pagi gagal:", err);
     // Lepas penanda supaya percobaan berikutnya boleh kirim lagi

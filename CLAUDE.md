@@ -317,3 +317,15 @@ Permintaan Nata: gym tracker ini juga jadi catatan keuangan. Semua UI/bot/teks d
 - Semua input manual (tanpa sinkron bank/e-wallet). Bukan saran keuangan/investasi.
 - SQL: `supabase/016_keuangan.sql` (tabel `fin_*`). Saldo awal sengaja 0; atur saldo asli lewat app (Money → Accounts → Set) atau `/balance`.
 - Detail pribadi (daftar rekening, gaji, goals) disimpan di database dan memori lokal, bukan di repo.
+
+---
+
+## 10. Notes (catatan, ditambah 19 Des 2026)
+
+Permintaan Nata: bagian ketiga di Daily Tracker setelah Gym dan Money, untuk catatan harian, jurnal sebelum tidur, dan pengingat lewat Telegram. UI/bot dalam bahasa Inggris santai. Tanpa AI (biaya API nol).
+
+- **Halaman** (`/catatan`): Today (tulis cepat, pengingat 7 hari ke depan, status jurnal, note yang dipin, satu note lama "muncul lagi"), Notes (cari, filter jenis/tag/pinned/archive, edit, pin, arsip, hapus), Journal (mood 1-5, best moment, grateful, tulis bebas, fokus besok; riwayat; runtutan hari), Reminders (judul, tanggal, jam opsional, ulang mingguan/bulanan/tahunan, notifikasi hari-H / H-1 / H-3 / H-7).
+- **Bot:** `/note` `/idea` `/quote` (hashtag jadi tag), `/remind <kapan> <apa>` (bahasa bebas: besok, fri, +2w, 25 dec 14:00, 2026-03-01; tambah `weekly|monthly|yearly` di akhir untuk ulang), `/reminders`, `/journal <teks>`, `/notes`. Tombol Done / +1 day di pesan pengingat.
+- **Pengingat terkirim lewat cron harian** (Vercel Hobby tidak punya cron per menit): digest di pesan pagi (`/api/cron/pagi`, ±05.30 WIB) dan colekan jurnal di cron malam (±19.00 WIB, hanya kalau jurnal hari itu kosong, bisa dimatikan di app). Jam pengingat (`remind_time`) hanya ditampilkan, bukan jam kirim. Kalau butuh jam persis, pakai GitHub Actions sebagai pemicu.
+- **Aturan kode:** semua logika tanggal ada di `lib/catatan/waktu.ts` (dengan tes). Catch-up: kalau cron terlewat, hanya pengingat terdekat yang dikirim; log di `reminder_log` mencegah kirim dobel.
+- SQL: `supabase/024_catatan.sql` (tabel `notes`, `journal_entries`, `reminders`, `reminder_log`, `notes_settings`). Halaman menampilkan kartu petunjuk kalau SQL belum dijalankan.

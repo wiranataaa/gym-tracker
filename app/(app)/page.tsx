@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 const APPS: { href: string; ikon: NamaIkon; nama: string; ket: string }[] = [
   { href: "/gym", ikon: "gym", nama: "Gym", ket: "Workouts, nutrition, progress, body" },
   { href: "/uang", ikon: "dompet", nama: "Money", ket: "Spending, goals, accounts" },
+  { href: "/catatan", ikon: "catatan", nama: "Notes", ket: "Notes, journal, reminders" },
 ];
 
 export default async function HomePage() {

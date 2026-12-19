@@ -1,5 +1,6 @@
 "use server";
 
+import { hapusBuka } from "@/lib/kunci/cookie.ts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { buatKesimpulanSesi } from "@/lib/ai/summary.ts";
@@ -95,6 +96,7 @@ export async function hapusTidurApp(id: number): Promise<Result> {
 
 export async function keluar() {
   await supabaseAuth().then((s) => s.auth.signOut());
+  await hapusBuka();
   redirect("/login");
 }
 

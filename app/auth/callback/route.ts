@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { isOwnerEmail, supabaseAuth } from "@/lib/auth.ts";
+import { setBuka } from "@/lib/kunci/cookie.ts";
+import { ambilPengaturanKunci } from "@/lib/kunci/db.ts";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
@@ -12,7 +14,12 @@ export async function GET(request: Request) {
       const {
         data: { user },
       } = await supabase.auth.getUser();
-      if (isOwnerEmail(user?.email)) return NextResponse.redirect(`${url.origin}/`);
+      if (isOwnerEmail(user?.email)) {
+        // Login Google baru = bukti pemilik: kalau kunci app nyala, langsung terbuka (jalan keluar kalau Face ID bermasalah)
+        const kunci = await ambilPengaturanKunci();
+        if (kunci.siap && kunci.aktif) await setBuka(kunci.idleMenit);
+        return NextResponse.redirect(`${url.origin}/`);
+      }
       // Login Google berhasil, tapi bukan email pemilik: keluarkan lagi
       await supabase.auth.signOut();
       const ownerKosong = !process.env.OWNER_EMAIL?.trim();

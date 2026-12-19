@@ -33,7 +33,7 @@ export default async function UangPage({ searchParams }: { searchParams: Promise
   const b = k.bulan;
   const namaKat = (id: number | null) => {
     const c = id == null ? null : k.kategori.find((x) => x.id === id);
-    return c ? `$${c.name}` : "Uncategorized";
+    return c ? c.name : "Uncategorized";
   };
 
   const katViews: KategoriView[] = b.perKategori.map((p) => {

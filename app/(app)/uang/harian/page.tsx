@@ -27,7 +27,7 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
 
   const namaKat = (id: number | null) => {
     const c = id == null ? null : k.kategori.find((x) => x.id === id);
-    return c ? `$${c.name}` : "Uncategorized";
+    return c ? c.name : "Uncategorized";
   };
   const namaAkun = (id: number | null) => k.akun.find((a) => a.id === id)?.name ?? "?";
 

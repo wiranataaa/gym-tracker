@@ -61,6 +61,12 @@ const BENTUK: Record<string, ReactNode> = {
   catatan: <path d="M6 3.5h8.5L19 8v12.5H6zM14 3.5V8h5M9.5 12.5h6M9.5 16h4" />,
   jurnal: <path d="M5.5 4.5A1.5 1.5 0 0 1 7 3h12v15H7a1.5 1.5 0 0 0-1.5 1.5zM5.5 19.5A1.5 1.5 0 0 0 7 21h12v-3M9.5 7.5h6M9.5 11h4" />,
   pengingat: <path d="M6 16.5V11a6 6 0 1 1 12 0v5.5l1.5 2h-15zM10 21a2 2 0 0 0 4 0" />,
+  tugas: (
+    <>
+      <rect x="4" y="4" width="16" height="16" rx="3.5" />
+      <path d="M8.5 12.2l2.4 2.4 4.6-4.9" />
+    </>
+  ),
   hariini: (
     <>
       <circle cx="12" cy="12" r="3.8" />

@@ -7,7 +7,7 @@ import {
   tandaiSelesai, ubahNote, type JenisNote,
 } from "@/lib/catatan/db.ts";
 import { tanggalValid, type Ulang } from "@/lib/catatan/waktu.ts";
-import { todayWIB } from "@/lib/time.ts";
+import { jamWIB, todayWIB } from "@/lib/time.ts";
 
 type Result = { ok: true } | { ok: false; error: string };
 
@@ -96,6 +96,7 @@ export async function tambahReminderApp(input: { title: string; note: string; da
   if (!tanggalValid(input.date)) return { ok: false, error: "Pick a date" };
   if (input.date < todayWIB()) return { ok: false, error: "That date has already passed" };
   if (input.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(input.time)) return { ok: false, error: "Invalid time" };
+  if (input.time && input.date === todayWIB() && input.time < jamWIB()) return { ok: false, error: "That time has already passed today" };
   if (!["none", "weekly", "monthly", "yearly"].includes(input.repeat)) return { ok: false, error: "Invalid repeat" };
   await tambahReminder({ title, note: input.note ?? "", date: input.date, time: input.time || null, repeat: input.repeat as Ulang, alerts: rapikanAlerts(input.alerts) });
   refresh();

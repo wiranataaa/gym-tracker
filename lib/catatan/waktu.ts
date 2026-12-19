@@ -187,6 +187,23 @@ export function kapanTeks(tanggal: string, today: string): string {
   return "";
 }
 
+// ---------- Pengingat tepat jam ----------
+
+/** Kunci di reminder_log untuk ping jam persis (beda dari H-N dan "terlewat"). */
+export const KODE_PING_JAM = -2;
+
+/** Ping jam persis jatuh tempo: hari ini, jam sudah lewat (atau pas), dan belum dikirim. */
+export function waktuPingTiba(tanggal: string | null, jam: string | null, today: string, sekarang: string): boolean {
+  if (!tanggal || !jam) return false;
+  return tanggal === today && jam.slice(0, 5) <= sekarang;
+}
+
+/** Berapa menit sejak jam tujuan sampai sekarang (keduanya "HH:MM", hari yang sama). */
+export function menitTelat(jam: string, sekarang: string): number {
+  const m = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3, 5);
+  return m(sekarang) - m(jam);
+}
+
 // ---------- Jurnal ----------
 
 /** Berapa hari beruntun menulis jurnal (hari ini boleh belum, asal kemarin ada). */

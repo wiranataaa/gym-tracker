@@ -20,10 +20,10 @@ const toJurnal = (r: JurnalRow): Jurnal => ({ id: r.id, date: r.entry_date, mood
 type ReminderRow = { id: number; title: string; note: string; remind_date: string; remind_time: string | null; repeat: Ulang; alerts: number[]; is_done: boolean };
 const toReminder = (r: ReminderRow): Reminder => ({ id: r.id, title: r.title, note: r.note, date: r.remind_date, time: r.remind_time ? r.remind_time.slice(0, 5) : null, repeat: r.repeat, alerts: r.alerts ?? [], done: r.is_done });
 
-const TABEL_HILANG = /does not exist|schema cache|Could not find the table|relation .* does not exist/i;
+export const TABEL_HILANG = /does not exist|schema cache|Could not find the table|relation .* does not exist/i;
 
 /** Jalankan pembacaan; kalau tabelnya belum ada (SQL belum dijalankan) kembalikan `kosong`. */
-async function baca<T>(fn: () => Promise<T>, kosong: T): Promise<T> {
+export async function baca<T>(fn: () => Promise<T>, kosong: T): Promise<T> {
   try {
     return await fn();
   } catch (e) {
@@ -238,4 +238,17 @@ export async function nudgeJurnalNyala(): Promise<boolean> {
 
 export async function aturNudgeJurnal(nyala: boolean): Promise<void> {
   must(await db().from("notes_settings").upsert({ id: 1, journal_nudge: nyala }, { onConflict: "id" }));
+}
+
+/** Angka Notes untuk review mingguan: jumlah catatan baru, hari jurnal terisi, dan rata-rata mood. */
+export async function statistikCatatan(dari: string, sampai: string): Promise<{ catatanBaru: number; hariJurnal: number; rataMood: number | null }> {
+  return baca(async () => {
+    const awal = `${dari}T00:00:00+07:00`;
+    const akhir = `${addDays(sampai, 1)}T00:00:00+07:00`;
+    const { count, error } = await db().from("notes").select("id", { count: "exact", head: true }).gte("created_at", awal).lt("created_at", akhir);
+    if (error) throw new Error(error.message);
+    const rows = must(await db().from("journal_entries").select("mood").gte("entry_date", dari).lte("entry_date", sampai)) as { mood: number | null }[];
+    const mood = rows.map((r) => r.mood).filter((m): m is number => m != null);
+    return { catatanBaru: count ?? 0, hariJurnal: rows.length, rataMood: mood.length ? Math.round((mood.reduce((a, b) => a + b, 0) / mood.length) * 10) / 10 : null };
+  }, { catatanBaru: 0, hariJurnal: 0, rataMood: null });
 }

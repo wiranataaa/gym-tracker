@@ -1,10 +1,11 @@
 import { timingSafeEqual } from "node:crypto";
+import { kirimReviewMingguan } from "@/lib/bot/review.ts";
 import { colekJurnal } from "@/lib/bot/catatan.ts";
 import { colekanLatihan, laporanMingguan, pengingatProtein, pengingatSuplemen } from "@/lib/bot/malam.ts";
 import { pengingatTagihan, pengingatUang, ringkasanBulanLalu } from "@/lib/bot/uang.ts";
 import { db } from "@/lib/supabase.ts";
 import { sendMessage } from "@/lib/telegram.ts";
-import { todayWIB } from "@/lib/time.ts";
+import { isoWeekday, todayWIB } from "@/lib/time.ts";
 
 // Dipanggil Vercel Cron tiap hari (vercel.json: 0 12 * * * UTC = 19.00 WIB; di paket gratis bisa
 // bergeser di dalam jam itu). Isi: colekan anti-bolos (kalau belum latihan), pengingat protein,
@@ -49,6 +50,7 @@ export async function GET(request: Request) {
     hasil.uang = await pengingatUang(ctx);
     hasil.tagihan = await pengingatTagihan(ctx);
     hasil.jurnal = await colekJurnal(ctx, today).catch(() => false);
+    if (isoWeekday(today) === 7) hasil.review = await kirimReviewMingguan(ctx).catch(() => false);
     return Response.json({ ok: true, today, ...hasil });
   } catch (err) {
     console.error("Cron malam gagal:", err);

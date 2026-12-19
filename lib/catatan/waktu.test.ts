@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ambilTag, bacaKapan, kapanTeks, kejadianBerikut, perluDikirim, runutanJurnal, selisihHari, tanggalValid, type ReminderLite } from "./waktu.ts";
+import { ambilTag, bacaKapan, kapanTeks, kejadianBerikut, menitTelat, perluDikirim, runutanJurnal, selisihHari, tanggalValid, waktuPingTiba, type ReminderLite } from "./waktu.ts";
 
 const TODAY = "2026-12-21"; // Senin
 
@@ -110,4 +110,18 @@ test("runutan jurnal", () => {
   assert.equal(runutanJurnal(["2026-12-21", "2026-12-20", "2026-12-19", "2026-12-17"], TODAY), 3);
   assert.equal(runutanJurnal(["2026-12-20", "2026-12-19"], TODAY), 2); // hari ini belum, kemarin ada
   assert.equal(runutanJurnal(["2026-12-18"], TODAY), 0);
+});
+
+test("waktuPingTiba: hanya hari ini, jam sudah lewat, dan ada jam", () => {
+  assert.equal(waktuPingTiba(TODAY, "15:00", TODAY, "14:59"), false);
+  assert.equal(waktuPingTiba(TODAY, "15:00", TODAY, "15:00"), true);
+  assert.equal(waktuPingTiba(TODAY, "15:00:00", TODAY, "15:07"), true);
+  assert.equal(waktuPingTiba("2026-12-22", "09:00", TODAY, "23:00"), false);
+  assert.equal(waktuPingTiba(TODAY, null, TODAY, "23:00"), false);
+  assert.equal(waktuPingTiba(null, "09:00", TODAY, "23:00"), false);
+});
+
+test("menitTelat menghitung selisih menit", () => {
+  assert.equal(menitTelat("15:00", "15:07"), 7);
+  assert.equal(menitTelat("09:30", "11:00"), 90);
 });

@@ -7,6 +7,11 @@ export function todayWIB(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", { timeZone: TZ }).format(now);
 }
 
+/** Jam sekarang di WIB, format "HH:MM" (24 jam). */
+export function jamWIB(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+}
+
 /** Hari dalam seminggu untuk tanggal "YYYY-MM-DD": 1 = Senin ... 7 = Minggu. */
 export function isoWeekday(date: string): number {
   const d = new Date(Date.UTC(+date.slice(0, 4), +date.slice(5, 7) - 1, +date.slice(8, 10))).getUTCDay();

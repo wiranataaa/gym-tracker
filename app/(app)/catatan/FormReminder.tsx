@@ -101,7 +101,7 @@ export function FormReminder({ besok }: { besok: string }) {
       <button disabled={pending || !title.trim()} onClick={simpan} className="w-full rounded-xl bg-emerald-500 py-3 font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-50">
         {pending ? "Saving…" : "Save reminder"}
       </button>
-      <p className="text-xs text-slate-500">Reminders arrive in the morning (around 05:30 WIB), together with your daily message.</p>
+      <p className="text-xs text-slate-500">Day-before and day-of reminders arrive in your morning message (around 05:30 WIB). If you set a time, I also message you right then (checked about every 5 minutes).</p>
     </section>
   );
 }

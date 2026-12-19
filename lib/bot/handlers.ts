@@ -43,6 +43,8 @@ import { tebakSetBebas } from "../ai/setBebas.ts";
 import { bacaKodeSet, kodeSet } from "./kodeSet.ts";
 import { buatKesimpulanSesi } from "../ai/summary.ts";
 import { handleMakanText, handleNutriCallback, handlePhoto, showFavorites, showProgress } from "./nutrition.ts";
+import { callbackTugas, perintahDone, perintahTasks, perintahTodo } from "./tugas.ts";
+import { perintahReview } from "./review.ts";
 import { callbackCatatan, perintahJournal, perintahNote, perintahNotes, perintahRemind, perintahReminders } from "./catatan.ts";
 import { callbackTidur, perintahTidur, sudahBangun } from "./tidur.ts";
 import { callbackUang, catatUangTeks, handleStruk, kelihatanUang, KATA_STRUK, perintahBudget, perintahGoals, perintahHariIni, perintahKas, perintahRingkasan, perintahTagihan, perintahSaldo, perintahUang } from "./uang.ts";
@@ -89,6 +91,8 @@ const HELP = [
   "📝 Notes:",
   "/note a thought #tag · /idea · /quote — save it (hashtags become tags)",
   "/remind tomorrow pay the bill · /remind 25 dec 14:00 lunch · /remind fri call mom — I message you the day before and on the day · /reminders — upcoming",
+  "✅ Tasks: /todo fri 15:00 call the dentist (with a time I ping you right then) · /todo ! renew passport (high priority) · /tasks — open list · /done dentist",
+  "🗓️ /review — your week across gym, money, notes and tasks (also arrives Sunday evening)",
   "/journal how today went — add to today’s journal (or just /journal for mood buttons) · /notes — latest notes",
   "",
   "⚖️ Send a Tanita screenshot with the caption 'tanita' — I read every body composition number (you confirm before saving)",
@@ -704,6 +708,7 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
     if (await callbackTanita(ctx, data)) return;
     if (await callbackDeload(ctx, data)) return;
     if (await callbackCatatan(ctx, today, data)) return;
+    if (await callbackTugas(ctx, today, data)) return;
     if (await callbackTidur(ctx, data)) return;
     if (await callbackUang(ctx, data)) return;
     if (await callbackKalimatBebas(ctx, today, data)) return;
@@ -848,6 +853,17 @@ export async function handleBotInput(input: BotUpdate, ctx: Ctx): Promise<void> 
       case "/reminders":
       case "/pengingat":
         return perintahReminders(ctx, today);
+      case "/todo":
+      case "/tugas":
+        return perintahTodo(ctx, today, rest.join(" "));
+      case "/tasks":
+      case "/todos":
+        return perintahTasks(ctx, today);
+      case "/done":
+      case "/selesaitugas":
+        return perintahDone(ctx, rest.join(" "));
+      case "/review":
+        return perintahReview(ctx);
       case "/journal":
       case "/jurnal":
         return perintahJournal(ctx, today, rest.join(" "));

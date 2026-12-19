@@ -4,7 +4,7 @@ import {
 } from "../catatan/db.ts";
 import { bacaKapan, kapanTeks, perluDikirim, type Ulang } from "../catatan/waktu.ts";
 import type { Keyboard } from "../telegram.ts";
-import { tglPendek, tglSingkat, todayWIB } from "../time.ts";
+import { jamWIB, tglPendek, tglSingkat, todayWIB } from "../time.ts";
 import type { Ctx } from "./handlers.ts";
 import { APP_URL } from "./pagi.ts";
 
@@ -67,10 +67,11 @@ export async function perintahRemind(ctx: Ctx, today: string, teks: string): Pro
   }
   if (!judul) return void (await ctx.send(`What should I remind you about?\n\n${PETUNJUK_REMIND}`));
   if (kapan.tanggal < today) return void (await ctx.send("That date has already passed."));
+  if (kapan.jam && kapan.tanggal === today && kapan.jam < jamWIB()) return void (await ctx.send("That time has already passed today."));
 
   const r = await tambahReminder({ title: judul, date: kapan.tanggal, time: kapan.jam, repeat: ulang });
   const kapanLabel = kapanTeks(r.date, today);
-  const jadwal = r.date === today ? "I’ll remind you today only." : "I’ll remind you the day before and on the day, in the morning.";
+  const jadwal = `${r.date === today ? "I’ll remind you today only." : "I’ll remind you the day before and on the day, in the morning."}${r.time ? ` I’ll also ping you at ${r.time}.` : ""}`;
   await ctx.send(
     `Got it: "${r.title}" on ${tglPendek(r.date)}${r.time ? ` at ${r.time}` : ""}${kapanLabel ? ` (${kapanLabel})` : ""}${ulang !== "none" ? `, repeats ${ulang}` : ""}.\n${jadwal}`,
     [[{ text: "Open Reminders", url: `${APP_URL}/catatan/pengingat` }]],

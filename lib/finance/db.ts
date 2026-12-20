@@ -315,6 +315,21 @@ export async function tambahSumberPemasukan(nama: string): Promise<{ ok: true; i
   return { ok: true, id: (data as { id: number }).id };
 }
 
+/**
+ * Ganti nama kategori/pos. Riwayat transaksi ikut memakai nama baru (terhubung lewat id). Nama lama tetap
+ * dikenali bot sebagai kata kunci, dan nama baru ditambahkan sebagai kata kunci.
+ */
+export async function ubahNamaKategori(id: number, namaBaru: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  const nama = namaBaru.trim().replace(/\s+/g, " ").slice(0, 30);
+  if (!nama) return { ok: false, error: "Give the category a name" };
+  const { data, error: errBaca } = await db().from("fin_categories").select("keywords").eq("id", id).maybeSingle();
+  if (errBaca || !data) return { ok: false, error: "Category not found" };
+  const kata = [...new Set([...((data as { keywords: string[] }).keywords ?? []), nama.toLowerCase()])].filter((k) => k.length >= 2 && k.length <= 30).slice(0, 30);
+  const { error } = await db().from("fin_categories").update({ name: nama, keywords: kata }).eq("id", id);
+  if (error) return { ok: false, error: error.code === "23505" ? "A category with that name already exists" : "Couldn’t rename the category" };
+  return { ok: true };
+}
+
 /** Sembunyikan pos yang belum pernah dipakai (yang sudah punya transaksi dibiarkan supaya riwayat tetap rapi). */
 export async function sembunyikanKategori(id: number): Promise<{ ok: true } | { ok: false; error: string }> {
   const { count } = await db().from("fin_transactions").select("id", { count: "exact", head: true }).eq("category_id", id);

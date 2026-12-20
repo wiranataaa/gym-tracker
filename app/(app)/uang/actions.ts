@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import {
   aturBudgetBulan, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
-  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, setorKeGoal, ubahGoal, ubahTx, getTx, aturJatuhTempo, tambahSumberPemasukan, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, aturKasFloat, type Akun,
+  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, setorKeGoal, ubahGoal, ubahTx, getTx, aturJatuhTempo, tambahSumberPemasukan, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, ubahNamaKategori, aturKasFloat, type Akun,
 } from "@/lib/finance/db.ts";
 import { bacaMetode } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
@@ -262,6 +262,18 @@ export async function tambahPosApp(input: { name: string; icon: string; keywords
   if (n != null) await aturBudgetBulan(input.bulan, r.id, n);
   refresh();
   return { ok: true, pesan: "Category added" };
+}
+
+export async function ubahNamaPosApp(id: number, nama: string): Promise<Result> {
+  await requireOwner();
+  if (!validId(id)) return { ok: false, error: "Invalid category" };
+  const n = (nama ?? "").trim();
+  if (!n) return { ok: false, error: "Give the category a name" };
+  if (n.length > 30) return { ok: false, error: "Name too long (30 characters max)" };
+  const r = await ubahNamaKategori(id, n);
+  if (!r.ok) return r;
+  refresh();
+  return { ok: true };
 }
 
 export async function sembunyikanPosApp(id: number): Promise<Result> {

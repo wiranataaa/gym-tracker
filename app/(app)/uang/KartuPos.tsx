@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import type { PosBudget } from "@/lib/finance/budget.ts";
 import { fmtRp } from "@/lib/finance/uang.ts";
-import { aturBudgetBulanApp, sembunyikanPosApp } from "./actions.ts";
+import { aturBudgetBulanApp, sembunyikanPosApp, ubahNamaPosApp } from "./actions.ts";
 import { labelBulan } from "./util.ts";
 
 export type KartuPosData = {
@@ -26,6 +26,30 @@ export function KartuPos({ d, bulan, mulai = 1 }: { d: KartuPosData; bulan: stri
   const [nilai, setNilai] = useState(p ? String(p.budget) : "");
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [ganti, setGanti] = useState(false);
+  const [namaBaru, setNamaBaru] = useState(d.nama);
+
+  const simpanNama = () => {
+    setError(null);
+    start(async () => {
+      const r = await ubahNamaPosApp(d.kategoriId, namaBaru);
+      if (!r.ok) setError(r.error);
+      else setGanti(false);
+    });
+  };
+
+  const formNama = ganti && (
+    <div className="mt-3 space-y-1.5">
+      <div className="flex gap-2">
+        <input value={namaBaru} onChange={(e) => setNamaBaru(e.target.value)} onKeyDown={(e) => e.key === "Enter" && simpanNama()} maxLength={30} placeholder="New name" className="min-w-0 flex-1 rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60" />
+        <button disabled={pending || !namaBaru.trim() || namaBaru.trim() === d.nama} onClick={simpanNama} className="rounded-xl bg-emerald-500 px-4 text-sm font-semibold text-emerald-950 disabled:opacity-50">
+          {pending ? "…" : "Rename"}
+        </button>
+      </div>
+      <p className="text-xs text-slate-500">Past entries move to the new name too. The bot still understands the old name.</p>
+      {error && <p className="text-sm text-red-300">{error}</p>}
+    </div>
+  );
 
   const simpan = () => {
     setError(null);
@@ -56,10 +80,16 @@ export function KartuPos({ d, bulan, mulai = 1 }: { d: KartuPosData; bulan: stri
           <span className="min-w-0 truncate">
             {d.nama}
           </span>
-          <button onClick={() => setEdit(!edit)} className="shrink-0 text-xs underline text-slate-400">
-            {edit ? "Close" : "Set budget"}
-          </button>
+          <span className="flex shrink-0 gap-3 text-xs text-slate-400">
+            <button onClick={() => { setGanti(!ganti); setNamaBaru(d.nama); setError(null); }} className="underline">
+              {ganti ? "Close" : "Rename"}
+            </button>
+            <button onClick={() => setEdit(!edit)} className="underline">
+              {edit ? "Close" : "Set budget"}
+            </button>
+          </span>
         </div>
+        {formNama}
         {edit && d.terpakaiBulan === 0 && (
           <button
             disabled={pending}
@@ -122,10 +152,16 @@ export function KartuPos({ d, bulan, mulai = 1 }: { d: KartuPosData; bulan: stri
 
       <div className="mt-2 flex items-center justify-between text-xs text-slate-500">
         <span>{p.dariBulan !== bulan ? `Carried over from ${labelBulan(p.dariBulan, mulai)}` : "Set for this month"}</span>
-        <button onClick={() => setEdit(!edit)} className="underline">
-          {edit ? "Close" : "Change budget"}
-        </button>
+        <span className="flex gap-3">
+          <button onClick={() => { setGanti(!ganti); setNamaBaru(d.nama); setError(null); }} className="underline">
+            {ganti ? "Close" : "Rename"}
+          </button>
+          <button onClick={() => setEdit(!edit)} className="underline">
+            {edit ? "Close" : "Change budget"}
+          </button>
+        </span>
       </div>
+      {formNama}
       {form}
     </div>
   );

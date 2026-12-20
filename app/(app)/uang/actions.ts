@@ -42,6 +42,27 @@ export async function catatUangApp(teks: string): Promise<Result> {
   return { ok: true, pesan: `${fmtRp(r.jumlah)} saved${r.tenor && r.tenor > 1 ? ` over ${r.tenor} months` : ""}` };
 }
 
+/** Catat belanja dari form (tanpa struk): sumber dana dan kategori dipilih sendiri. */
+export async function catatBelanjaApp(input: { jumlah: string; catatan: string; akunId: number; kategoriId: number; tanggal: string; tenor: number }): Promise<Result> {
+  await requireOwner();
+  const jumlah = bacaRp(input.jumlah ?? "");
+  if (jumlah == null) return { ok: false, error: "Type the amount like 300rb or 300.000" };
+  if (!validId(input.akunId) || !validId(input.kategoriId)) return { ok: false, error: "Choose a category and what you paid with" };
+  if (!tanggalOk(input.tanggal) || input.tanggal > todayWIB()) return { ok: false, error: "Pick today or an earlier date" };
+  const [akun, kategori] = await Promise.all([listAkun(), listKategori()]);
+  const sumber = akun.find((x) => x.id === input.akunId);
+  if (!sumber) return { ok: false, error: "That account no longer exists" };
+  if (!kategori.some((c) => c.id === input.kategoriId && c.kind === "expense")) return { ok: false, error: "That category no longer exists" };
+  const tenor = sumber.kind === "paylater" && Number.isInteger(input.tenor) && input.tenor > 1 && input.tenor <= 36 ? input.tenor : 1;
+  const catatan = (input.catatan ?? "").trim().slice(0, 80) || null;
+  const tx = await buatTx({ tanggal: input.tanggal, jenis: "expense", jumlah, akunId: sumber.id, keAkunId: null, kategoriId: input.kategoriId, catatan, metode: sumber.kind === "cash" ? "cash" : null, sumber: "web" });
+  const gagal = tenor > 1 ? await pasangCicilan(tx, tenor) : null;
+  await ingatKategori(catatan, input.kategoriId);
+  refresh();
+  if (gagal) return { ok: false, error: `${fmtRp(jumlah)} saved, but not as installments. ${gagal}` };
+  return { ok: true, pesan: `${fmtRp(jumlah)} saved, paid with ${sumber.name}${tenor > 1 ? `, over ${tenor} months` : ""}.` };
+}
+
 export async function ubahTxApp(id: number, patch: { kategoriId?: number | null; akunId?: number; metode?: string | null; cicilan?: number }): Promise<Result> {
   await requireOwner();
   if (!validId(id)) return { ok: false, error: "Invalid data" };

@@ -6,6 +6,7 @@ import { signedPhotoUrls } from "@/lib/nutrition/db.ts";
 import { tglPendek, todayWIB } from "@/lib/time.ts";
 import { catatanSetup } from "../CatatanSetup.tsx";
 import { DaftarTx, type TxView } from "../DaftarTx.tsx";
+import { FormBelanja } from "../FormBelanja.tsx";
 import { FormCatat } from "../FormCatat.tsx";
 import { FotoStruk } from "../FotoStruk.tsx";
 import { NavBulan } from "../NavBulan.tsx";
@@ -31,7 +32,10 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
   };
   const namaAkun = (id: number | null) => k.akun.find((a) => a.id === id)?.name ?? "?";
 
-  const txBulan = k.txs.filter((t) => bulanDari(t.tanggal, mulai) === bulan).sort((a, z) => (a.tanggal === z.tanggal ? z.id - a.id : a.tanggal < z.tanggal ? 1 : -1));
+  // Catatan sebelum tanggal mulai resmi ditampilkan di bulan pertama, supaya tetap bisa dilihat dan dihapus
+  const bulanPertama = k.mulai != null && bulan === bulanDari(k.mulai, mulai);
+  const praMulai = (tanggal: string) => bulanPertama && tanggal < k.mulai!;
+  const txBulan = k.txs.filter((t) => bulanDari(t.tanggal, mulai) === bulan || praMulai(t.tanggal)).sort((a, z) => (a.tanggal === z.tanggal ? z.id - a.id : a.tanggal < z.tanggal ? 1 : -1));
   const fotos = await signedPhotoUrls(txBulan.map((t) => t.fotoPath ?? "").filter(Boolean));
   const txViews: TxView[] = txBulan.map((t) => ({
     id: t.id, tanggal: t.tanggal, tanggalLabel: tglPendek(t.tanggal), jenis: t.jenis, jumlah: t.jumlah, akunId: t.akunId, akunNama: namaAkun(t.akunId),
@@ -46,7 +50,10 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
     bank: k.akun.filter((a) => a.kind !== "paylater").map((a) => ({ id: a.id, label: `${a.name}` })),
   };
 
-  const hariIni = k.txs.filter((t) => t.tanggal === today && t.jenis === "expense").reduce((a, t) => a + t.jumlah, 0);
+  const belanjaHariIni = k.txs.filter((t) => t.tanggal === today && t.jenis === "expense");
+  const hariIni = belanjaHariIni.reduce((a, t) => a + t.jumlah, 0);
+  const hariIniPaylater = belanjaHariIni.filter((t) => k.akun.find((x) => x.id === t.akunId)?.kind === "paylater").reduce((a, t) => a + t.jumlah, 0);
+  const adaPraMulai = txBulan.some((t) => praMulai(t.tanggal));
 
   return (
     <div className="space-y-4">
@@ -57,18 +64,30 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
 
       {berjalan && (
         <>
-          <p className="px-1 text-sm text-slate-400">Spent today: <b className="text-slate-100">{fmtRp(hariIni)}</b></p>
-          <FotoStruk
-            akun={k.akun.map((a) => ({ id: a.id, nama: a.name, paylater: a.kind === "paylater", kas: a.kind === "cash" }))}
-            kategori={katPilihan.expense}
-            hariIni={today}
-          />
-          <FormCatat />
+          <p className="px-1 text-sm text-slate-400">
+            Spent today: <b className="text-slate-100">{fmtRp(hariIni)}</b>
+            {hariIniPaylater > 0 ? ` (${fmtRp(hariIniPaylater)} on paylater, not paid yet)` : ""}
+          </p>
+          <FormBelanja akun={k.akun.map((a) => ({ id: a.id, nama: a.name, paylater: a.kind === "paylater" }))} kategori={katPilihan.expense} hariIni={today} />
+          <details className="rounded-2xl border border-white/5 bg-white/[0.02] p-3">
+            <summary className="cursor-pointer text-sm text-slate-400">Other ways: receipt photo or one line of text</summary>
+            <div className="mt-3 space-y-3">
+              <FotoStruk
+                akun={k.akun.map((a) => ({ id: a.id, nama: a.name, paylater: a.kind === "paylater", kas: a.kind === "cash" }))}
+                kategori={katPilihan.expense}
+                hariIni={today}
+              />
+              <FormCatat />
+            </div>
+          </details>
         </>
       )}
 
       <div>
         <p className="mb-2 px-1 text-sm font-medium text-slate-300">Entries</p>
+        {adaPraMulai && (
+          <p className="mb-2 px-1 text-xs text-amber-200">Entries dated before {tglPendek(k.mulai!)} change your account balances but don’t count in this month’s budget.</p>
+        )}
         <DaftarTx items={txViews} kategori={katPilihan} akun={akunPilihan} />
       </div>
     </div>

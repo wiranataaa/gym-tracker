@@ -119,3 +119,14 @@ export function hitungPos(kat: KatPos[], budget: Map<number, BudgetBulan>, txs: 
   const terpakai = pos.reduce((a, p) => a + p.terpakai, 0);
   return { pos, total: { totalBudget, terpakai, sisa: totalBudget - terpakai, tanpaBudget, jumlahLewat: pos.filter((p) => p.status === "lewat").length } };
 }
+
+export type SisaTabung = { pemasukan: number; dibudget: number; diLuarBudget: number; kelebihan: number; sisa: number };
+
+/**
+ * Berapa yang bisa ditabung bulan ini kalau budget dipatuhi: pemasukan dikurangi total budget,
+ * dikurangi belanja di luar budget, dan dikurangi belanja yang sudah melewati budget pos-nya.
+ */
+export function sisaUntukTabungan(pemasukan: number, total: TotalPos, pos: { budget: number; terpakai: number }[]): SisaTabung {
+  const kelebihan = pos.reduce((a, p) => a + Math.max(0, p.terpakai - p.budget), 0);
+  return { pemasukan, dibudget: total.totalBudget, diLuarBudget: total.tanpaBudget, kelebihan, sisa: pemasukan - total.totalBudget - total.tanpaBudget - kelebihan };
+}

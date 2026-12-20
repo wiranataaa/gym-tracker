@@ -1,4 +1,5 @@
 import { requireOwner } from "@/lib/auth.ts";
+import { sisaUntukTabungan } from "@/lib/finance/budget.ts";
 import { budgetSiap } from "@/lib/finance/db.ts";
 import { bulanDari, geserBulan } from "@/lib/finance/hitung.ts";
 import { ambilKeadaan, bulanBerjalan } from "@/lib/finance/keadaan.ts";
@@ -7,6 +8,7 @@ import { todayWIB } from "@/lib/time.ts";
 import { catatanSetup } from "../CatatanSetup.tsx";
 import { KartuPos, type KartuPosData } from "../KartuPos.tsx";
 import { NavBulan } from "../NavBulan.tsx";
+import { RingkasanBudget } from "../RingkasanBudget.tsx";
 import { TambahPos } from "../TambahPos.tsx";
 import { labelBulan, pilihBulan } from "../util.ts";
 
@@ -48,6 +50,8 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
         <h1 className="text-2xl font-semibold">Budget</h1>
         <NavBulan dasar="/uang/budget" bulan={bulan} bulanIni={bulanIni} bulanMaks={bulanMaks} mulai={mulai} />
       </div>
+
+      <RingkasanBudget s={sisaUntukTabungan(k.pemasukan.total, t, k.pos)} perkiraanGaji={k.pemasukan.perkiraan} rencanaGoal={k.tabungan.totalAlokasi} />
 
       <div className="space-y-1 px-1">
         <p className="text-sm font-medium text-slate-300">{labelBulan(bulan, mulai)}</p>

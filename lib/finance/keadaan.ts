@@ -1,7 +1,7 @@
 import type { Fungsi } from "./metode.ts";
 import { hitungTabungan, sumberPemasukan, type Tabungan } from "./alokasi.ts";
 import { budgetEfektif, hitungPos, type BudgetBulan, type PosBudget, type TotalPos } from "./budget.ts";
-import { ambilJatuhTempo, ambilKasFloat, listCicilan, listEntri, ambilPengaturan, goalDenganTerkumpul, listAkun, listBudgetRows, listKategori, semuaTx, type Akun, type Goal, type Kategori, type Tx } from "./db.ts";
+import { ambilJatuhTempo, ambilKasFloat, listCicilan, listEntri, listJatahGoal, ambilPengaturan, goalDenganTerkumpul, listAkun, listBudgetRows, listKategori, semuaTx, type Akun, type Goal, type Kategori, type Tx } from "./db.ts";
 import { hitungTagihan, type RencanaCicilan, type RingkasTagihan } from "./tagihan.ts";
 import { akhirSiklus, awalSiklus, bulanDari, labelSiklus, hariKe } from "./hitung.ts";
 import {
@@ -38,6 +38,8 @@ export type Keadaan = {
   gajiBulanan: number | null;
   /** jatah tiap goal di siklus ini (rencana bulanan atau yang sudah disetor) */
   tabungan: Tabungan;
+  /** jatah tiap goal yang direncanakan untuk siklus yang dilihat (null = SQL 027 belum dijalankan) */
+  jatahGoal: Map<number, number> | null;
   /** pemasukan siklus ini per sumber (+ gaji yang diharapkan kalau belum masuk) */
   pemasukan: ReturnType<typeof sumberPemasukan>;
   /** tanggal jatuh tempo tiap paylater */
@@ -58,7 +60,7 @@ export async function bulanBerjalan(today: string): Promise<{ bulan: string; mul
 
 /** bulan = siklus yang dilihat ("YYYY-MM" bulan awalnya); kalau kosong dipakai siklus berjalan. tanggalAcuan = ambil siklus yang memuat tanggal itu. */
 export async function ambilKeadaan(today: string, bulanPilih?: string, tanggalAcuan?: string): Promise<Keadaan> {
-  const [akun, kategori, txs, goals, pengaturan, budgetRows, kasFloat, jatuhTempo, rencana, entriGoal] = await Promise.all([listAkun(), listKategori(), semuaTx(), goalDenganTerkumpul(), ambilPengaturan(), listBudgetRows(), ambilKasFloat(), ambilJatuhTempo(), listCicilan(), listEntri()]);
+  const [akun, kategori, txs, goals, pengaturan, budgetRows, kasFloat, jatuhTempo, rencana, entriGoal, jatah] = await Promise.all([listAkun(), listKategori(), semuaTx(), goalDenganTerkumpul(), ambilPengaturan(), listBudgetRows(), ambilKasFloat(), ambilJatuhTempo(), listCicilan(), listEntri(), listJatahGoal()]);
   const mulai = pengaturan.mulaiPencatatan;
   const siklusMulai = pengaturan.mulaiSiklus;
   const acuan = hariAcuan(today, mulai);
@@ -66,6 +68,7 @@ export async function ambilKeadaan(today: string, bulanPilih?: string, tanggalAc
   const saldo = hitungSaldo(akun.map((a) => ({ id: a.id, name: a.name, kind: a.kind, openingIdr: a.openingIdr })), txs);
   const kekayaan = ringkasKekayaan(saldo);
   const budget = budgetEfektif(budgetRows, bulan);
+  const jatahBulan = new Map(jatah.rows.filter((r) => r.bulan === bulan).map((r) => [r.goalId, r.jumlah]));
   const { pos, total } = hitungPos(
     kategori.filter((c) => c.kind === "expense").map((c) => ({ id: c.id, name: c.name, icon: c.icon, tetap: c.tetap, mingguan: c.mingguan })),
     budget,
@@ -93,7 +96,9 @@ export async function ambilKeadaan(today: string, bulanPilih?: string, tanggalAc
     kasFloat,
     siklus: { mulai: siklusMulai, bulan, awal: awalSiklus(bulan, siklusMulai), akhir: akhirSiklus(bulan, siklusMulai), label: labelSiklus(bulan, siklusMulai), berjalan: bulanDari(acuan, siklusMulai) === bulan && hariKe(bulan, acuan, siklusMulai) > 0 },
     gajiBulanan: pengaturan.gajiBulanan,
-    tabungan: hitungTabungan(goals, entriGoal, awalSiklus(bulan, siklusMulai), akhirSiklus(bulan, siklusMulai), mulai != null && bulanDari(mulai, siklusMulai) === bulan),
+    jatahGoal: jatah.siap ? jatahBulan : null,
+    // rencana per goal = jatah yang dibagi untuk siklus ini (bukan angka tetap bulanan lagi)
+    tabungan: hitungTabungan(goals.map((g) => ({ ...g, bulanan: jatahBulan.get(g.id) ?? null })), entriGoal, awalSiklus(bulan, siklusMulai), akhirSiklus(bulan, siklusMulai), mulai != null && bulanDari(mulai, siklusMulai) === bulan),
     pemasukan: sumberPemasukan(txs, kategori, bulan, siklusMulai, pengaturan.gajiBulanan, bulan >= bulanDari(acuan, siklusMulai)),
     jatuhTempo,
     rencana,

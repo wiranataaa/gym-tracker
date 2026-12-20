@@ -3,7 +3,7 @@ import type { SisaTabung } from "@/lib/finance/budget.ts";
 import { fmtRp } from "@/lib/finance/uang.ts";
 
 /** Kartu di atas Budget: total yang dibudget bulan itu dan sisa yang bisa ditabung. Angka dari kode. */
-export function RingkasanBudget({ s, perkiraanGaji, rencanaGoal }: { s: SisaTabung; perkiraanGaji: number; rencanaGoal: number }) {
+export function RingkasanBudget({ s, perkiraanGaji }: { s: SisaTabung; perkiraanGaji: number }) {
   const adaPemasukan = s.pemasukan > 0;
   const kurang = s.sisa < 0;
   return (
@@ -32,11 +32,6 @@ export function RingkasanBudget({ s, perkiraanGaji, rencanaGoal }: { s: SisaTabu
             {s.diLuarBudget > 0 && <p>− {fmtRp(s.diLuarBudget)} spent outside the budget</p>}
             {s.kelebihan > 0 && <p>− {fmtRp(s.kelebihan)} spent over budget</p>}
           </div>
-          {!kurang && rencanaGoal > 0 && (
-            <p className="mt-2 text-xs text-slate-300">
-              Goals already take {fmtRp(rencanaGoal)} of it{s.sisa >= rencanaGoal ? `, so ${fmtRp(s.sisa - rencanaGoal)} is still free.` : `, which is ${fmtRp(rencanaGoal - s.sisa)} more than what’s left.`}
-            </p>
-          )}
         </div>
       )}
     </section>

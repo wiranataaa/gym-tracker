@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import {
   aturBudgetBulan, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
-  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, setorKeGoal, ubahGoal, ubahTx, getTx, aturJatuhTempo, tambahSumberPemasukan, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, ubahNamaKategori, aturKasFloat, type Akun,
+  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, setorKeGoal, ubahGoal, ubahTx, getTx, aturJatuhTempo, tambahSumberPemasukan, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, ubahNamaKategori, listGoals, simpanJatahGoal, aturKasFloat, type Akun,
 } from "@/lib/finance/db.ts";
 import { bacaMetode } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
@@ -145,7 +145,31 @@ export async function buatRingkasanUangApp(kind: "week" | "month", period: strin
   return r;
 }
 
-export async function buatGoalApp(input: { name: string; icon: string; target: string; deadline: string; akunId: number | null; bulanan: string }): Promise<Result> {
+/** Bagi sisa bulan itu ke goal-goal (rencana; uang belum dipindahkan). Kosong / 0 = tanpa jatah. */
+export async function simpanJatahGoalApp(bulan: string, isi: { goalId: number; teks: string }[]): Promise<Result> {
+  await requireOwner();
+  const maks = geserBulan((await bulanBerjalan(todayWIB())).bulan, 1);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(bulan) || bulan > maks) return { ok: false, error: "Invalid month" };
+  if (!Array.isArray(isi) || isi.length > 50) return { ok: false, error: "Invalid data" };
+  const aktif = new Set((await listGoals()).filter((g) => !g.isDone).map((g) => g.id));
+  const rapi: { goalId: number; jumlah: number | null }[] = [];
+  for (const i of isi) {
+    if (!aktif.has(i.goalId)) return { ok: false, error: "That goal no longer exists" };
+    const t = (i.teks ?? "").trim();
+    const n = t === "" || t === "0" ? null : bacaRp(t);
+    if (t !== "" && t !== "0" && n == null) return { ok: false, error: "Type amounts like 500.000 or 500rb" };
+    rapi.push({ goalId: i.goalId, jumlah: n });
+  }
+  try {
+    await simpanJatahGoal(bulan, rapi);
+  } catch {
+    return { ok: false, error: "Couldn’t save. Run supabase/027_money_jatah_goal.sql in Supabase first" };
+  }
+  refresh();
+  return { ok: true, pesan: "Saved" };
+}
+
+export async function buatGoalApp(input: { name: string; icon: string; target: string; deadline: string; akunId: number | null }): Promise<Result> {
   await requireOwner();
   const name = (input.name ?? "").trim();
   if (!name) return { ok: false, error: "Give the goal a name" };
@@ -154,41 +178,31 @@ export async function buatGoalApp(input: { name: string; icon: string; target: s
   const deadline = input.deadline ? input.deadline : null;
   if (deadline && !tanggalOk(deadline)) return { ok: false, error: "Invalid deadline" };
   if (input.akunId != null && !validId(input.akunId)) return { ok: false, error: "Invalid account" };
-  const bulanan = bacaBulanan(input.bulanan);
-  if (bulanan === undefined) return { ok: false, error: "Type the monthly amount like 1,5jt (or leave it empty)" };
   try {
-    await buatGoal({ name, icon: input.icon, targetIdr: target, deadline, akunId: input.akunId, bulanan });
+    await buatGoal({ name, icon: input.icon, targetIdr: target, deadline, akunId: input.akunId });
   } catch {
-    return { ok: false, error: "Couldn’t save. If you filled the monthly amount, run 023_money_goal_bulanan.sql in Supabase first" };
+    return { ok: false, error: "Couldn’t save the goal" };
   }
   refresh();
   return { ok: true };
 }
 
-export async function ubahGoalApp(id: number, input: { name: string; icon: string; target: string; deadline: string; isDone: boolean; akunId: number | null; bulanan: string }): Promise<Result> {
+export async function ubahGoalApp(id: number, input: { name: string; icon: string; target: string; deadline: string; isDone: boolean; akunId: number | null }): Promise<Result> {
   await requireOwner();
   if (!validId(id)) return { ok: false, error: "Invalid goal" };
   const name = (input.name ?? "").trim();
   const target = bacaRp(input.target ?? "");
   if (!name || target == null) return { ok: false, error: "Check the name and target" };
   if (input.deadline && !tanggalOk(input.deadline)) return { ok: false, error: "Invalid deadline" };
-  const bulanan = bacaBulanan(input.bulanan);
-  if (bulanan === undefined) return { ok: false, error: "Type the monthly amount like 1,5jt (or leave it empty)" };
   try {
-    await ubahGoal(id, { name, icon: input.icon, targetIdr: target, deadline: input.deadline || null, isDone: input.isDone, akunId: input.akunId != null && validId(input.akunId) ? input.akunId : null, bulanan });
+    await ubahGoal(id, { name, icon: input.icon, targetIdr: target, deadline: input.deadline || null, isDone: input.isDone, akunId: input.akunId != null && validId(input.akunId) ? input.akunId : null });
   } catch {
-    return { ok: false, error: "Couldn’t save. Run 023_money_goal_bulanan.sql in Supabase first" };
+    return { ok: false, error: "Couldn’t save the goal" };
   }
   refresh();
   return { ok: true };
 }
 
-/** Kosong/0 = tanpa rencana (null); angka tak terbaca = undefined. */
-function bacaBulanan(teks: string | undefined): number | null | undefined {
-  const t = (teks ?? "").trim();
-  if (t === "" || t === "0") return null;
-  return bacaRp(t) ?? undefined;
-}
 
 export async function hapusGoalApp(id: number): Promise<Result> {
   await requireOwner();

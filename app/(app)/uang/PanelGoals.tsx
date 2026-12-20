@@ -120,7 +120,7 @@ function KartuGoal({ g, akun, pos }: { g: GoalView; akun: AkunGoal[]; pos: PosGo
       </p>
       {g.bulanan != null && g.bulanan > 0 && (
         <p className="mt-1 text-xs text-sky-200">
-          This month: {fmtRp(g.disetorSiklus)} of {fmtRp(g.bulanan)} planned
+          This month: {fmtRp(g.disetorSiklus)} of {fmtRp(g.bulanan)} planned (from Budget)
           {g.disetorSiklus >= g.bulanan ? " · done" : ` · ${fmtRp(g.bulanan - g.disetorSiklus)} still to set aside`}
         </p>
       )}
@@ -164,14 +164,13 @@ function FormGoal({ g, akun, onSelesai }: { g?: GoalView; akun: AkunGoal[]; onSe
   const [deadline, setDeadline] = useState(g?.deadline ?? "");
   const [selesai, setSelesai] = useState(g?.isDone ?? false);
   const [akunId, setAkunId] = useState<number | "">(g?.akunId ?? "");
-  const [bulanan, setBulanan] = useState(g?.bulanan ? String(g.bulanan) : "");
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
   function simpan() {
     setError(null);
     start(async () => {
-      const r = g ? await ubahGoalApp(g.id, { name: nama, icon, target, deadline, isDone: selesai, akunId: akunId === "" ? null : akunId, bulanan }) : await buatGoalApp({ name: nama, icon, target, deadline, akunId: akunId === "" ? null : akunId, bulanan });
+      const r = g ? await ubahGoalApp(g.id, { name: nama, icon, target, deadline, isDone: selesai, akunId: akunId === "" ? null : akunId }) : await buatGoalApp({ name: nama, icon, target, deadline, akunId: akunId === "" ? null : akunId });
       if (!r.ok) setError(r.error);
       else onSelesai();
     });
@@ -185,10 +184,6 @@ function FormGoal({ g, akun, onSelesai }: { g?: GoalView; akun: AkunGoal[]; onSe
         <input value={nama} onChange={(e) => setNama(e.target.value)} maxLength={40} placeholder="Name, e.g. MacBook" className={input} />
       </div>
       <input value={target} onChange={(e) => setTarget(e.target.value)} inputMode="decimal" placeholder="Target, e.g. 25jt" className={input} />
-      <label className="block text-xs text-slate-400">
-        Set aside each month (optional). Used for the “this month” progress on the goal card.
-        <input value={bulanan} onChange={(e) => setBulanan(e.target.value)} inputMode="decimal" placeholder="e.g. 1,5jt" className={`${input} mt-1`} />
-      </label>
       <label className="block text-xs text-slate-400">
         Deadline (optional)
         <input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} className={`${input} mt-1`} />

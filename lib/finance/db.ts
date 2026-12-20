@@ -409,8 +409,25 @@ export async function listGoals(): Promise<Goal[]> {
   return (hasil.data as unknown as GoalRow[]).map(toGoal);
 }
 
-export async function aturGoalBulanan(id: number, jumlah: number | null): Promise<void> {
-  must(await db().from("fin_goals").update({ monthly_idr: jumlah == null ? null : Math.round(jumlah) }).eq("id", id).select("id"));
+// Jatah goal per siklus bulan (SQL 027): dibagi dari sisa setelah budget, boleh beda tiap bulan.
+
+export type JatahGoal = { bulan: string; goalId: number; jumlah: number };
+
+/** `siap: false` = SQL 027 belum dijalankan. */
+export async function listJatahGoal(): Promise<{ siap: boolean; rows: JatahGoal[] }> {
+  const { data, error } = await db().from("fin_goal_plans").select("month,goal_id,amount_idr").limit(5000);
+  if (error || !data) return { siap: false, rows: [] };
+  return { siap: true, rows: (data as { month: string; goal_id: number; amount_idr: number }[]).map((r) => ({ bulan: r.month, goalId: r.goal_id, jumlah: Number(r.amount_idr) })) };
+}
+
+/** Simpan jatah satu bulan: jumlah null atau 0 menghapus jatah goal itu. */
+export async function simpanJatahGoal(bulan: string, isi: { goalId: number; jumlah: number | null }[]): Promise<void> {
+  const simpan = isi.filter((i) => i.jumlah != null && i.jumlah > 0);
+  const hapus = isi.filter((i) => i.jumlah == null || i.jumlah <= 0).map((i) => i.goalId);
+  if (simpan.length > 0) {
+    must(await db().from("fin_goal_plans").upsert(simpan.map((i) => ({ month: bulan, goal_id: i.goalId, amount_idr: Math.round(i.jumlah!), updated_at: new Date().toISOString() })), { onConflict: "month,goal_id" }).select("month"));
+  }
+  if (hapus.length > 0) must(await db().from("fin_goal_plans").delete().eq("month", bulan).in("goal_id", hapus).select("month"));
 }
 
 export async function listEntri(): Promise<GoalEntry[]> {

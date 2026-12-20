@@ -106,7 +106,7 @@ export async function simpanStrukApp(input: StrukSimpan): Promise<{ ok: true; en
         const tx = await buatTx({ tanggal: input.tanggal, jenis: "expense", jumlah: g.jumlah, akunId: input.akunId, kategoriId: g.kategoriId, catatan: catatanGrup(toko, g), metode, sumber: "foto", fotoPath: foto });
         if (tenor > 1) gagal ||= (await pasangCicilan(tx, tenor)) ?? "";
       }
-      revalidatePath("/uang");
+      revalidatePath("/uang/overview");
       revalidatePath("/uang/harian");
       revalidatePath("/uang/budget");
       revalidatePath("/uang/income");
@@ -119,7 +119,7 @@ export async function simpanStrukApp(input: StrukSimpan): Promise<{ ok: true; en
   const tx = await buatTx({ tanggal: input.tanggal, jenis: "expense", jumlah, akunId: input.akunId, kategoriId: input.kategoriId, catatan, metode, sumber: "foto", fotoPath: foto });
   if (tenor > 1) gagal = (await pasangCicilan(tx, tenor)) ?? "";
   if (input.kategoriId && catatan) await ingatKategori(catatan, input.kategoriId);
-  revalidatePath("/uang");
+  revalidatePath("/uang/overview");
   revalidatePath("/uang/harian");
   revalidatePath("/uang/budget");
   revalidatePath("/uang/income");

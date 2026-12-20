@@ -1,8 +1,6 @@
 import { requireOwner } from "@/lib/auth.ts";
 import { sisaUntukTabungan } from "@/lib/finance/budget.ts";
 import { budgetSiap } from "@/lib/finance/db.ts";
-import { progresGoal } from "@/lib/finance/hitung.ts";
-import { BagiSisa } from "../BagiSisa.tsx";
 import { bulanDari, geserBulan } from "@/lib/finance/hitung.ts";
 import { ambilKeadaan, bulanBerjalan } from "@/lib/finance/keadaan.ts";
 import { fmtRp } from "@/lib/finance/uang.ts";
@@ -46,9 +44,6 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   const tanpa = kartu.filter((x) => !x.pos);
   const masaDepan = bulan > bulanIni;
   const tabung = sisaUntukTabungan(k.pemasukan.total, t, k.pos);
-  const goalAktif = k.goals
-    .filter((g) => !g.isDone)
-    .map((g) => ({ id: g.id, nama: g.name, jatah: k.jatahGoal?.get(g.id) ?? null, disetor: k.tabungan.items.find((i) => i.goalId === g.id)?.disetor ?? 0, perBulan: progresGoal(g, today).perBulan }));
 
   return (
     <div className="space-y-4">
@@ -59,20 +54,6 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
 
       <RingkasanBudget s={tabung} perkiraanGaji={k.pemasukan.perkiraan} />
 
-      {tabung.pemasukan > 0 && goalAktif.length > 0 && (
-        k.jatahGoal ? (
-          <BagiSisa
-            key={`${bulan}-${goalAktif.map((g) => g.jatah ?? 0).join("-")}`}
-            bulan={bulan}
-            sisa={tabung.sisa}
-            goals={goalAktif}
-          />
-        ) : (
-          <div className="rounded-2xl border border-amber-300/20 bg-amber-400/10 p-4 text-sm text-slate-300">
-            To share the leftover between your goals, run <b>supabase/027_money_jatah_goal.sql</b> in Supabase first.
-          </div>
-        )
-      )}
 
       <div className="space-y-1 px-1">
         <p className="text-sm font-medium text-slate-300">{labelBulan(bulan, mulai)}</p>

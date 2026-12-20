@@ -1,3 +1,4 @@
+-- TIDAK DIPAKAI LAGI (20 Des 2026): pembagian per bulan dihapus dari app. Tabelnya boleh dibiarkan.
 -- =====================================================================
 -- Daily Tracker — Migrasi 027: jatah goal per bulan (dibagi setelah budget)
 --  * fin_goal_plans: berapa sisa bulan itu yang direncanakan untuk tiap goal. Beda tiap bulan.

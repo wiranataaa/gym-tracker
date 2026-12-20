@@ -22,7 +22,6 @@ export type GoalView = {
   akunId: number | null;
   akunNama: string | null;
   /** rencana tabungan per siklus bulan (null = belum diatur) */
-  bulanan: number | null;
   /** sudah disetor di siklus ini */
   disetorSiklus: number;
 };
@@ -118,12 +117,7 @@ function KartuGoal({ g, akun, pos }: { g: GoalView; akun: AkunGoal[]; pos: PosGo
             ? `${g.terlambat ? "Past the deadline. " : ""}Set aside ${fmtRp(g.perBulan)} per month for ${g.bulanTersisa} month${g.bulanTersisa === 1 ? "" : "s"} (until ${g.deadlineLabel})`
             : `${fmtRp(g.sisa)} to go · no deadline`}
       </p>
-      {g.bulanan != null && g.bulanan > 0 && (
-        <p className="mt-1 text-xs text-sky-200">
-          This month: {fmtRp(g.disetorSiklus)} of {fmtRp(g.bulanan)} planned (from Budget)
-          {g.disetorSiklus >= g.bulanan ? " · done" : ` · ${fmtRp(g.bulanan - g.disetorSiklus)} still to set aside`}
-        </p>
-      )}
+      {g.disetorSiklus > 0 && <p className="mt-1 text-xs text-sky-200">This month: {fmtRp(g.disetorSiklus)} set aside</p>}
       {g.akunNama && <p className="mt-0.5 text-xs text-slate-500">Kept in {g.akunNama}</p>}
       <div className="mt-3 flex gap-2">
         <input value={jumlah} onChange={(e) => setJumlah(e.target.value)} inputMode="decimal" placeholder="amount, e.g. 1jt" className="min-w-0 flex-1 rounded-xl bg-black/30 px-3 py-2.5 text-sm text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60" />

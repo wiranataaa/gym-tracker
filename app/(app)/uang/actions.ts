@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireOwner } from "@/lib/auth.ts";
 import {
   aturBudgetBulan, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
-  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, setorKeGoal, ubahGoal, ubahTx, getTx, aturJatuhTempo, tambahSumberPemasukan, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, ubahNamaKategori, listGoals, simpanJatahGoal, aturKasFloat, type Akun,
+  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, setorKeGoal, ubahGoal, ubahTx, getTx, aturJatuhTempo, tambahSumberPemasukan, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, ubahNamaKategori, aturKasFloat, type Akun,
 } from "@/lib/finance/db.ts";
 import { bacaMetode } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
@@ -20,7 +20,7 @@ import { POLA_GAJI } from "@/lib/finance/alokasi.ts";
 type Result = { ok: true; pesan?: string } | { ok: false; error: string };
 
 const refresh = () => {
-  for (const p of ["/uang", "/uang/harian", "/uang/income", "/uang/budget", "/uang/goals", "/uang/rekening"]) revalidatePath(p);
+  for (const p of ["/uang/overview", "/uang/harian", "/uang/income", "/uang/budget", "/uang/goals", "/uang/rekening"]) revalidatePath(p);
 };
 const validId = (n: number) => Number.isInteger(n) && n > 0;
 const tanggalOk = (t: string) => /^\d{4}-\d{2}-\d{2}$/.test(t) && !Number.isNaN(Date.parse(t));
@@ -164,30 +164,6 @@ export async function buatRingkasanUangApp(kind: "week" | "month", period: strin
   const r = await buatRingkasanUang(kind, String(period ?? ""), todayWIB());
   if (r.ok) refresh();
   return r;
-}
-
-/** Bagi sisa bulan itu ke goal-goal (rencana; uang belum dipindahkan). Kosong / 0 = tanpa jatah. */
-export async function simpanJatahGoalApp(bulan: string, isi: { goalId: number; teks: string }[]): Promise<Result> {
-  await requireOwner();
-  const maks = geserBulan((await bulanBerjalan(todayWIB())).bulan, 1);
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(bulan) || bulan > maks) return { ok: false, error: "Invalid month" };
-  if (!Array.isArray(isi) || isi.length > 50) return { ok: false, error: "Invalid data" };
-  const aktif = new Set((await listGoals()).filter((g) => !g.isDone).map((g) => g.id));
-  const rapi: { goalId: number; jumlah: number | null }[] = [];
-  for (const i of isi) {
-    if (!aktif.has(i.goalId)) return { ok: false, error: "That goal no longer exists" };
-    const t = (i.teks ?? "").trim();
-    const n = t === "" || t === "0" ? null : bacaRp(t);
-    if (t !== "" && t !== "0" && n == null) return { ok: false, error: "Type amounts like 500.000 or 500rb" };
-    rapi.push({ goalId: i.goalId, jumlah: n });
-  }
-  try {
-    await simpanJatahGoal(bulan, rapi);
-  } catch {
-    return { ok: false, error: "Couldn’t save. Run supabase/027_money_jatah_goal.sql in Supabase first" };
-  }
-  refresh();
-  return { ok: true, pesan: "Saved" };
 }
 
 export async function buatGoalApp(input: { name: string; icon: string; target: string; deadline: string; akunId: number | null }): Promise<Result> {

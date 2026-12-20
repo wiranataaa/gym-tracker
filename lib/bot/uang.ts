@@ -366,7 +366,7 @@ export async function perintahGoals(ctx: Ctx): Promise<void> {
   if (!(await siap(ctx))) return;
   const today = ctx.today ?? todayWIB();
   const k = await ambilKeadaan(today);
-  if (k.goals.length === 0) return void (await ctx.send("No goals yet. Add them in the app: Money → Goals.", [[{ text: "🎯 Open Goals", url: `${APP_URL}/uang` }]]));
+  if (k.goals.length === 0) return void (await ctx.send("No goals yet. Add them in the app: Money → Goals.", [[{ text: "🎯 Open Goals", url: `${APP_URL}/uang/goals` }]]));
   const lines: string[] = ["🎯 Goals", ""];
   for (const g of k.goals.filter((x) => !x.isDone)) lines.push(`${g.icon} ${g.name}`, ...barisGoal(g, today), "");
   if (k.perluPerBulan > 0) {

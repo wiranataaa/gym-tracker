@@ -1,40 +1,60 @@
-import { baca } from "../catatan/db.ts";
-import { db, must } from "../supabase.ts";
+import { db } from "../supabase.ts";
 
-// Kunci app (passkey). Tabel dari SQL 026; kalau belum dijalankan, kunci dianggap mati.
+// Kunci app (passcode). Kolom passcode dari SQL 028; kalau belum dijalankan, kunci dianggap mati
+// (supaya tidak ada layar kunci yang tidak bisa dibuka).
 
-export type Passkey = { id: number; credentialId: string; publicKey: string; counter: number; transports: string[]; name: string; createdAt: string; lastUsedAt: string | null };
-type Row = { id: number; credential_id: string; public_key: string; counter: number; transports: string[]; name: string; created_at: string; last_used_at: string | null };
-const toPasskey = (r: Row): Passkey => ({ id: r.id, credentialId: r.credential_id, publicKey: r.public_key, counter: Number(r.counter), transports: r.transports ?? [], name: r.name, createdAt: r.created_at, lastUsedAt: r.last_used_at });
+export type PengaturanKunci = {
+  /** tabel app_lock ada (SQL 026) */
+  siap: boolean;
+  /** kolom passcode ada (SQL 028) */
+  pinSiap: boolean;
+  aktif: boolean;
+  idleMenit: number;
+  adaPin: boolean;
+  panjangPin: number;
+};
 
-export type PengaturanKunci = { siap: boolean; aktif: boolean; idleMenit: number };
+const KOSONG: PengaturanKunci = { siap: false, pinSiap: false, aktif: false, idleMenit: 5, adaPin: false, panjangPin: 0 };
 
 export async function ambilPengaturanKunci(): Promise<PengaturanKunci> {
-  return baca<PengaturanKunci>(async () => {
-    const r = must(await db().from("app_lock").select("enabled,idle_minutes").eq("id", 1).maybeSingle()) as { enabled: boolean; idle_minutes: number } | null;
-    return { siap: true, aktif: r?.enabled ?? false, idleMenit: r?.idle_minutes ?? 5 };
-  }, { siap: false, aktif: false, idleMenit: 5 });
+  const penuh = await db().from("app_lock").select("enabled,idle_minutes,pin_hash,pin_length").eq("id", 1).maybeSingle();
+  if (!penuh.error) {
+    const r = penuh.data as { enabled: boolean; idle_minutes: number; pin_hash: string | null; pin_length: number | null } | null;
+    return { siap: true, pinSiap: true, aktif: r?.enabled ?? false, idleMenit: r?.idle_minutes ?? 5, adaPin: !!r?.pin_hash, panjangPin: r?.pin_length ?? 0 };
+  }
+  // SQL 028 belum dijalankan: baca kolom lama saja
+  const lama = await db().from("app_lock").select("enabled,idle_minutes").eq("id", 1).maybeSingle();
+  if (lama.error) return KOSONG;
+  const r = lama.data as { enabled: boolean; idle_minutes: number } | null;
+  return { ...KOSONG, siap: true, aktif: r?.enabled ?? false, idleMenit: r?.idle_minutes ?? 5 };
 }
 
 export async function simpanPengaturanKunci(aktif: boolean, idleMenit: number): Promise<void> {
-  must(await db().from("app_lock").upsert({ id: 1, enabled: aktif, idle_minutes: idleMenit }, { onConflict: "id" }));
+  const { error } = await db().from("app_lock").upsert({ id: 1, enabled: aktif, idle_minutes: idleMenit }, { onConflict: "id" });
+  if (error) throw error;
 }
 
-export async function listPasskey(): Promise<Passkey[]> {
-  return baca(async () => {
-    const rows = must(await db().from("passkeys").select("*").order("created_at")) as Row[];
-    return rows.map(toPasskey);
-  }, []);
+export type RahasiaPin = { hash: string | null; gagal: number; terkunciSampai: number | null };
+
+/** Hash passcode dan hitungan salah. Hanya dipakai di server. */
+export async function ambilRahasiaPin(): Promise<RahasiaPin> {
+  const { data, error } = await db().from("app_lock").select("pin_hash,pin_failed,pin_locked_until").eq("id", 1).maybeSingle();
+  if (error || !data) return { hash: null, gagal: 0, terkunciSampai: null };
+  const r = data as { pin_hash: string | null; pin_failed: number | null; pin_locked_until: string | null };
+  return { hash: r.pin_hash, gagal: r.pin_failed ?? 0, terkunciSampai: r.pin_locked_until ? new Date(r.pin_locked_until).getTime() : null };
 }
 
-export async function tambahPasskey(p: { credentialId: string; publicKey: string; counter: number; transports: string[]; name: string }): Promise<void> {
-  must(await db().from("passkeys").insert({ credential_id: p.credentialId, public_key: p.publicKey, counter: p.counter, transports: p.transports, name: p.name.trim().slice(0, 60) || "My phone" }));
+/** Passcode baru: sekaligus menyalakan kunci dan mengosongkan hitungan salah. */
+export async function simpanPin(hash: string, panjang: number, idleMenit: number): Promise<void> {
+  const { error } = await db()
+    .from("app_lock")
+    .upsert({ id: 1, enabled: true, idle_minutes: idleMenit, pin_hash: hash, pin_length: panjang, pin_failed: 0, pin_locked_until: null }, { onConflict: "id" });
+  if (error) throw error;
 }
 
-export async function catatPakaiPasskey(credentialId: string, counter: number): Promise<void> {
-  await db().from("passkeys").update({ counter, last_used_at: new Date().toISOString() }).eq("credential_id", credentialId);
-}
-
-export async function hapusPasskey(id: number): Promise<void> {
-  must(await db().from("passkeys").delete().eq("id", id));
+export async function catatPercobaanPin(gagal: number, terkunciSampai: number | null): Promise<void> {
+  await db()
+    .from("app_lock")
+    .update({ pin_failed: gagal, pin_locked_until: terkunciSampai ? new Date(terkunciSampai).toISOString() : null })
+    .eq("id", 1);
 }

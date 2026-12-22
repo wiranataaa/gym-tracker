@@ -6,7 +6,7 @@ import { GearGym, HeaderKiri, MenuBawah } from "./_components/Shell.tsx";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const kunci = await statusKunci();
   // Terkunci: tampilkan hanya layar kunci (isi halaman tidak ikut dikirim)
-  if (kunci.terkunci) return <LayarKunci />;
+  if (kunci.terkunci) return <LayarKunci panjang={kunci.panjangPin} />;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col">

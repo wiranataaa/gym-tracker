@@ -1,6 +1,6 @@
 import { requireOwner } from "@/lib/auth.ts";
 import { keluar } from "../actions.ts";
-import { ambilPengaturanKunci, listPasskey } from "@/lib/kunci/db.ts";
+import { ambilPengaturanKunci } from "@/lib/kunci/db.ts";
 import { KartuKunci } from "./KartuKunci.tsx";
 import { TombolKembali } from "../_components/TombolKembali.tsx";
 import { ambilPengaturan, biayaBulanIni } from "@/lib/pengaturan/db.ts";
@@ -24,7 +24,7 @@ const EKSPOR = [
 export default async function PengaturanPage() {
   await requireOwner();
   const today = todayWIB();
-  const [awal, biaya, deload, program, gerakan, kunci, passkeys] = await Promise.all([ambilPengaturan(), biayaBulanIni(today), cekDeload(today), daftarProgram(), semuaGerakan(), ambilPengaturanKunci(), listPasskey()]);
+  const [awal, biaya, deload, program, gerakan, kunci] = await Promise.all([ambilPengaturan(), biayaBulanIni(today), cekDeload(today), daftarProgram(), semuaGerakan(), ambilPengaturanKunci()]);
 
   return (
     <div className="space-y-4">
@@ -77,7 +77,7 @@ export default async function PengaturanPage() {
         </div>
       </section>
 
-      <KartuKunci siap={kunci.siap} aktif={kunci.aktif} idleMenit={kunci.idleMenit} hp={passkeys.map((p) => ({ id: p.id, nama: p.name, dibuat: p.createdAt.slice(0, 10), terakhir: p.lastUsedAt ? p.lastUsedAt.slice(0, 10) : null }))} />
+      <KartuKunci siap={kunci.siap && kunci.pinSiap} aktif={kunci.aktif && kunci.adaPin} adaPin={kunci.adaPin} panjangPin={kunci.panjangPin} idleMenit={kunci.idleMenit} />
 
       <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
         <p className="font-medium">Account</p>

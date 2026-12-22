@@ -15,9 +15,9 @@ export async function GET(request: Request) {
         data: { user },
       } = await supabase.auth.getUser();
       if (isOwnerEmail(user?.email)) {
-        // Login Google baru = bukti pemilik: kalau kunci app nyala, langsung terbuka (jalan keluar kalau Face ID bermasalah)
+        // Login Google baru = bukti pemilik: kalau kunci app nyala, langsung terbuka (jalan keluar kalau lupa passcode)
         const kunci = await ambilPengaturanKunci();
-        if (kunci.siap && kunci.aktif) await setBuka(kunci.idleMenit);
+        if (kunci.siap && kunci.aktif && kunci.adaPin) await setBuka(kunci.idleMenit);
         return NextResponse.redirect(`${url.origin}/`);
       }
       // Login Google berhasil, tapi bukan email pemilik: keluarkan lagi

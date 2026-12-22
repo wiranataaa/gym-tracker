@@ -86,7 +86,7 @@ export type ImageType = "image/jpeg" | "image/png" | "image/webp";
 
 export async function estimateFromPhoto(base64: string, mediaType: ImageType, caption?: string): Promise<EstimateResult> {
   const text = caption?.trim()
-    ? `Estimate the calories and nutrition of the food in this photo. Note from the owner: "${caption.trim()}"`
+    ? `Estimate the calories and nutrition of the food in this photo. Note from the owner (use it for portions and hidden ingredients, and trust it over a guess from the photo): "${caption.trim().slice(0, 500)}"`
     : "Estimate the calories and nutrition of the food in this photo.";
   return ask(
     [

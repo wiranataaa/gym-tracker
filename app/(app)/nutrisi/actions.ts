@@ -73,7 +73,7 @@ export async function hitungMakanFoto(formData: FormData): Promise<Result> {
   if (!(file instanceof File)) return { ok: false, error: "Pick a photo first." };
   if (!(FOTO_TIPE as readonly string[]).includes(file.type)) return { ok: false, error: "Use a JPG, PNG, or WebP image." };
   if (file.size > FOTO_MAKS_BYTE) return { ok: false, error: "Photo is too big (4 MB max)." };
-  const catatan = String(formData.get("catatan") ?? "").trim().slice(0, 200);
+  const catatan = String(formData.get("catatan") ?? "").trim().slice(0, 500);
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   const mime = file.type as (typeof FOTO_TIPE)[number];

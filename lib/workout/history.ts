@@ -218,3 +218,17 @@ export async function getProgress(exerciseId: number): Promise<Progress> {
 
   return { points, bestE1rm, heaviest };
 }
+
+/** Sesi selesai di rentang tanggal, untuk kalender latihan. */
+export async function sesiSelesaiRentang(dari: string, sampai: string): Promise<{ id: number; date: string }[]> {
+  const rows = must(
+    await db().from("workout_sessions").select("id,session_date").eq("status", "selesai").gte("session_date", dari).lte("session_date", sampai).order("session_date").order("id"),
+  ) as { id: number; session_date: string }[];
+  return rows.map((r) => ({ id: r.id, date: r.session_date }));
+}
+
+/** Tanggal latihan paling awal (batas mundur kalender). */
+export async function tanggalSesiPertama(): Promise<string | null> {
+  const rows = must(await db().from("workout_sessions").select("session_date").eq("status", "selesai").order("session_date").limit(1)) as { session_date: string }[];
+  return rows[0]?.session_date ?? null;
+}

@@ -1,23 +1,40 @@
 import Link from "next/link";
 import { requireOwner } from "@/lib/auth.ts";
-import { fmtKg, tglSingkat } from "@/lib/time.ts";
-import { exercisesWithData, getProgress } from "@/lib/workout/history.ts";
+import { geserBulan } from "@/lib/finance/hitung.ts";
+import { daftarKardioBebas } from "@/lib/kardio/db.ts";
+import { fmtKg, tglSingkat, todayWIB } from "@/lib/time.ts";
+import { exercisesWithData, getProgress, sesiSelesaiRentang, tanggalSesiPertama } from "@/lib/workout/history.ts";
+import { bulanValid, jumlahHari, susunKalender } from "@/lib/workout/kalender.ts";
 import { GrafikGaris } from "../_components/GrafikGaris.tsx";
+import { KalenderLatihan } from "./KalenderLatihan.tsx";
 import { TabProgres } from "./TabProgres.tsx";
 
-export default async function ProgresPage({ searchParams }: { searchParams: Promise<{ g?: string }> }) {
+export default async function ProgresPage({ searchParams }: { searchParams: Promise<{ g?: string; bulan?: string }> }) {
   await requireOwner();
-  const { g } = await searchParams;
+  const { g, bulan: bulanDiminta } = await searchParams;
+
+  // Bulan yang ditampilkan di kalender: tidak bisa melewati bulan ini atau mundur sebelum latihan pertama
+  const today = todayWIB();
+  const bulanIni = today.slice(0, 7);
+  const bulanPertama = (await tanggalSesiPertama())?.slice(0, 7) ?? bulanIni;
+  const bulan = bulanValid(bulanDiminta) && bulanDiminta <= bulanIni && bulanDiminta >= bulanPertama ? bulanDiminta : bulanIni;
+  const awal = `${bulan}-01`;
+  const akhir = `${bulan}-${jumlahHari(bulan)}`;
+  const [sesiBulan, kardioBulan] = await Promise.all([sesiSelesaiRentang(awal, akhir), daftarKardioBebas(awal, akhir)]);
+  const kalender = susunKalender(bulan, { sesi: sesiBulan, kardio: kardioBulan.map((k) => k.tanggal), today });
 
   const list = await exercisesWithData();
   const selectedId = list.find((e) => String(e.id) === g)?.id ?? list[0]?.id;
   const selected = list.find((e) => e.id === selectedId);
   const progress = selectedId ? await getProgress(selectedId) : null;
+  const alamat = (bulanTujuan: string) => `/progres?bulan=${bulanTujuan}${g && selectedId ? `&g=${selectedId}` : ""}`;
 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold">Progress</h1>
       <TabProgres aktif="gerakan" />
+
+      <KalenderLatihan kalender={kalender} sebelum={bulan > bulanPertama ? alamat(geserBulan(bulan, -1)) : null} sesudah={bulan < bulanIni ? alamat(geserBulan(bulan, 1)) : null} />
 
       {!selected || !progress ? (
         <div className="rounded-2xl border border-white/5 bg-white/[0.04] p-5 text-center text-sm text-slate-400">
@@ -29,7 +46,8 @@ export default async function ProgresPage({ searchParams }: { searchParams: Prom
             {list.map((e) => (
               <Link
                 key={e.id}
-                href={`/progres?g=${e.id}`}
+                href={`/progres?g=${e.id}&bulan=${bulan}`}
+                scroll={false}
                 className={`shrink-0 rounded-full px-3.5 py-2 text-sm ${e.id === selected.id ? "bg-emerald-500 font-semibold text-emerald-950" : "bg-white/10"}`}
               >
                 {e.name}

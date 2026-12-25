@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { validasiKomposisi, waktuUkur, type KomposisiBaca } from "./tanitaValid.ts";
+import { luruskanTahun } from "../time.ts";
+import { lengkapiKomposisi, validasiKomposisi, waktuUkur, type KomposisiBaca } from "./tanitaValid.ts";
 
 // Data asli dari timbangan Tanita Nata (30 Okt 2026), sudah dikoreksi dari pergeseran baris
 const asli: KomposisiBaca = {
@@ -54,4 +55,24 @@ test("waktuUkur: pakai tanggal+jam dari layar (WIB), fallback ke sekarang", () =
   assert.equal(waktuUkur({ tanggal: null, jam: null }, now), now.toISOString());
   assert.equal(waktuUkur({ tanggal: "2027-01-01", jam: "10:00" }, now), now.toISOString()); // masa depan ditolak
   assert.equal(waktuUkur({ tanggal: "ngawur", jam: null }, now), now.toISOString());
+});
+
+test("BMI dan body fat yang tidak terbaca dihitung dari angka lain", () => {
+  const r = lengkapiKomposisi({ ...asli, bmi: null, bodyFatPct: null }, 178);
+  assert.deepEqual([r.data.bmi, r.data.bodyFatPct, r.dihitung], [22.4, 19.5, ["BMI", "Body fat"]]);
+  assert.deepEqual(lengkapiKomposisi(asli, 178), { data: asli, dihitung: [] });
+});
+
+test("body fat yang tertukar (angka BMI masuk ke body fat) ketahuan dari massa otot dan tulang", () => {
+  const v = validasiKomposisi({ ...asli, beratKg: 76.05, bodyFatPct: 24, muscleMassKg: 57.85, boneMassKg: 3.2, bmi: 24, bodyWaterPct: 55.3 }, 178);
+  assert.equal(v.masalah.length, 1);
+  assert.ok(v.masalah[0].includes("19.7%"));
+});
+
+test("luruskanTahun: tahun tebakan AI dibetulkan, tanggal wajar dibiarkan", () => {
+  assert.equal(luruskanTahun("2025-12-25", "2026-12-25"), "2026-12-25");
+  assert.equal(luruskanTahun("2027-12-20", "2026-12-25"), "2026-12-20");
+  assert.equal(luruskanTahun("2025-12-30", "2027-01-02"), "2026-12-30");
+  assert.equal(luruskanTahun("2026-10-30", "2026-12-25"), "2026-10-30");
+  assert.equal(luruskanTahun("", "2026-12-25"), "");
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { IKON_METODE, LABEL_METODE, METODE, type Metode } from "@/lib/finance/metode.ts";
 import { alokasiStruk } from "@/lib/finance/split.ts";
 import { bacaRp, fmtRp } from "@/lib/finance/uang.ts";
@@ -10,7 +10,7 @@ import { bacaStrukApp, batalStrukApp, simpanStrukApp, type StrukBaca } from "./s
 type Tahap = "diam" | "membaca" | "periksa";
 type Baca = Extract<StrukBaca, { ok: true }>;
 export type PilihanAkun = { id: number; nama: string; paylater: boolean; kas: boolean };
-export type PilihanKat = { id: number; label: string };
+export type PilihanKat = { id: number; label: string; /** pos ini tagihan paylater: memilihnya berarti membayar tagihan */ tagihanAkunId?: number };
 type ItemUi = { nama: string; harga: number; kategoriId: number | null; awal: number | null };
 
 const chip = (aktif: boolean) => `rounded-full px-3.5 py-2 text-sm ${aktif ? "bg-emerald-500 font-semibold text-emerald-950" : "bg-white/10 text-slate-200"}`;
@@ -31,15 +31,29 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
   const [bulan, setBulan] = useState(1);
   const [pesan, setPesan] = useState<{ jenis: "error" | "ok"; teks: string } | null>(null);
   const [pending, start] = useTransition();
+  const [foto, setFoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!foto) return setPreview(null);
+    const url = URL.createObjectURL(foto);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [foto]);
 
   const kas = akun.find((a) => a.kas) ?? null;
-  const lewatPaylater = akun.find((a) => a.id === akunId)?.paylater ?? false;
   const namaKat = (id: number | null) => kategori.find((c) => c.id === id)?.label ?? "Uncategorized";
 
   const total = bacaRp(jumlah) ?? 0;
   const split = useMemo(() => alokasiStruk(items.map((i) => ({ nama: i.nama, harga: i.harga, kategoriId: i.kategoriId })), total), [items, total]);
   const bisaPecah = items.length >= 2 && split.grup.length >= 2;
   const pecahAktif = pecah && bisaPecah;
+  // Pos tagihan paylater hanya bisa dibayar dari bank atau cash
+  const tagihanKat = (id: number | null) => akun.find((a) => a.id === kategori.find((c) => c.id === id)?.tagihanAkunId);
+  const tagihan = pecahAktif ? split.grup.map((x) => tagihanKat(x.kategoriId)).find(Boolean) : tagihanKat(kategoriId);
+  const sumber = tagihan ? akun.filter((a) => !a.paylater) : akun;
+  const dipilih = sumber.find((a) => a.id === akunId) ?? null;
+  const lewatPaylater = dipilih?.paylater ?? false;
 
   async function pilihFoto(file: File | undefined) {
     if (!file) return;
@@ -47,6 +61,7 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
     setTahap("membaca");
     try {
       const kecil = await perkecilFoto(file, 1600, "struk.jpg");
+      setFoto(kecil);
       const fd = new FormData();
       fd.set("foto", kecil);
       const r = await bacaStrukApp(fd);
@@ -79,6 +94,7 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
     const path = hasil?.fotoPath ?? null;
     setTahap("diam");
     setHasil(null);
+    setFoto(null);
     if (path) void batalStrukApp(path);
   }
 
@@ -96,11 +112,11 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
   }
 
   function simpan() {
-    if (!hasil || akunId == null) return;
+    if (!hasil || !dipilih) return;
     setPesan(null);
     start(async () => {
       const r = await simpanStrukApp({
-        fotoPath: hasil.fotoPath, jumlah, catatan, toko: hasil.toko, tanggal, kategoriId, akunId, metode, bulan: lewatPaylater ? bulan : 1,
+        fotoPath: hasil.fotoPath, jumlah, catatan, toko: hasil.toko, tanggal, kategoriId, akunId: dipilih.id, metode, bulan: lewatPaylater ? bulan : 1,
         item: pecahAktif ? items.map((i) => ({ nama: i.nama, harga: i.harga, kategoriId: i.kategoriId, diubah: i.kategoriId !== i.awal })) : null,
       });
       if (!r.ok) {
@@ -110,6 +126,7 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
       setPesan({ jenis: "ok", teks: r.entri > 1 ? `Saved as ${r.entri} entries. They’re in the list below.` : "Saved. It’s in the list below." });
       setTahap("diam");
       setHasil(null);
+      setFoto(null);
     });
   }
 
@@ -117,14 +134,14 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="font-medium">Add from a receipt or payment proof</p>
+      <p className="font-medium">Scan a receipt</p>
 
       {tahap === "diam" && (
         <>
-          <p className="text-xs text-slate-400">Pick a photo of a receipt, a QRIS payment screen, or a transfer proof. I read the items and the total, you check it and choose how you paid before saving. A receipt with different kinds of items can be split by category.</p>
+          <p className="text-xs text-slate-400">Take or pick a photo of a receipt, QRIS screen, or transfer proof. The AI reads the shop, items and total, then you choose the budget category and what you paid with. Nothing is saved until you tap Save.</p>
           <input ref={input} type="file" accept="image/*" onChange={(e) => pilihFoto(e.target.files?.[0])} className="hidden" id="foto-struk" />
-          <label htmlFor="foto-struk" className="block cursor-pointer rounded-xl bg-white/10 px-4 py-3.5 text-center font-medium active:bg-white/20">
-            Choose photo
+          <label htmlFor="foto-struk" className="block cursor-pointer rounded-xl bg-emerald-500 px-4 py-3.5 text-center font-semibold text-emerald-950 active:scale-[0.98]">
+            Take or choose photo
           </label>
         </>
       )}
@@ -133,6 +150,15 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
 
       {tahap === "periksa" && hasil && (
         <div className="space-y-4">
+          <div className="flex items-start gap-3 rounded-xl bg-black/20 p-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {preview && <img src={preview} alt="Your receipt" className="h-20 w-16 shrink-0 rounded-lg object-cover" />}
+            <div className="min-w-0">
+              <p className="truncate font-medium">{hasil.toko || "Receipt"}</p>
+              <p className="text-xl font-semibold">{fmtRp(hasil.jumlah)}</p>
+              <p className="text-xs text-slate-400">{hasil.item.length > 0 ? `${hasil.item.length} ${hasil.item.length === 1 ? "item" : "items"} read` : "No item list on this one"}</p>
+            </div>
+          </div>
           {hasil.keyakinan !== "tinggi" && (
             <p className="rounded-xl bg-amber-400/10 p-3 text-xs text-amber-100">
               {hasil.keyakinan === "rendah" ? "Low" : "Medium"} confidence on the total. Compare it with the photo before saving.
@@ -159,7 +185,7 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
                 <input type="checkbox" checked={pecahAktif} disabled={!bisaPecah} onChange={(e) => setPecah(e.target.checked)} className="size-4 accent-emerald-500" />
                 Split by category{bisaPecah ? ` (${split.grup.length} entries)` : " (all items share one category)"}
               </label>
-              <details open={pecahAktif}>
+              <details open>
                 <summary className="cursor-pointer text-xs text-slate-400">{items.length} items on the receipt</summary>
                 <div className="mt-2 space-y-2">
                   {items.map((it, idx) => (
@@ -215,10 +241,16 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
             </label>
           )}
 
+          {tagihan && (
+            <p className="rounded-xl bg-sky-400/10 px-3 py-2 text-xs text-sky-200">
+              {tagihan.nama} is a bill, so that part is saved as a payment: your debt goes down and the budget is marked paid.
+            </p>
+          )}
+
           <div>
             <p className="mb-1.5 text-xs text-slate-400">Paid from</p>
             <div className="flex flex-wrap gap-2">
-              {akun.map((a) => (
+              {sumber.map((a) => (
                 <button key={a.id} onClick={() => pilihAkun(a)} className={chip(akunId === a.id)}>
                   {ikonAkun(a)} {a.nama}
                 </button>
@@ -254,13 +286,14 @@ export function FotoStruk({ akun, kategori, hariIni }: { akun: PilihanAkun[]; ka
           </div>
 
           <div className="grid grid-cols-2 gap-2">
-            <button disabled={pending || akunId == null} onClick={simpan} className="rounded-xl bg-emerald-500 py-3.5 font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-60">
+            <button disabled={pending || !dipilih} onClick={simpan} className="rounded-xl bg-emerald-500 py-3.5 font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-60">
               {pending ? "Saving…" : pecahAktif ? `Save ${split.grup.length} entries` : "Save"}
             </button>
             <button disabled={pending} onClick={batal} className="rounded-xl bg-white/10 py-3.5 disabled:opacity-60">
               Cancel
             </button>
           </div>
+          {!dipilih && <p className="text-xs text-slate-500">Choose what you paid from to save.</p>}
         </div>
       )}
 

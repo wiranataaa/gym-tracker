@@ -36,6 +36,34 @@ const RENTANG: { kunci: keyof KomposisiBaca; nama: string; min: number; maks: nu
   { kunci: "metabolicAge", nama: "Metabolic age", min: 10, maks: 90, satuan: "" },
 ];
 
+/**
+ * Lemak dari massa: berat = lemak + otot + tulang (begitu cara Tanita membaginya). Dipakai buat memeriksa
+ * dan melengkapi hasil baca. null kalau angkanya tidak lengkap atau tidak masuk akal.
+ */
+export function lemakDariMassa(d: Pick<KomposisiBaca, "beratKg" | "muscleMassKg" | "boneMassKg">): number | null {
+  if (d.beratKg == null || d.muscleMassKg == null || d.boneMassKg == null || d.beratKg <= 0) return null;
+  const pct = ((d.beratKg - d.muscleMassKg - d.boneMassKg) / d.beratKg) * 100;
+  return pct >= 3 && pct <= 60 ? Math.round(pct * 10) / 10 : null;
+}
+
+/** Isi angka yang tidak terbaca tapi bisa dihitung pasti dari angka lain (BMI, body fat). */
+export function lengkapiKomposisi(d: KomposisiBaca, tinggiCm: number): { data: KomposisiBaca; dihitung: string[] } {
+  const data = { ...d };
+  const dihitung: string[] = [];
+  if (data.bmi == null && data.beratKg != null && tinggiCm > 0) {
+    data.bmi = Math.round((data.beratKg / (tinggiCm / 100) ** 2) * 10) / 10;
+    dihitung.push("BMI");
+  }
+  if (data.bodyFatPct == null) {
+    const lemak = lemakDariMassa(data);
+    if (lemak != null) {
+      data.bodyFatPct = lemak;
+      dihitung.push("Body fat");
+    }
+  }
+  return { data, dihitung };
+}
+
 export function validasiKomposisi(d: KomposisiBaca, tinggiCm: number): HasilValidasi {
   const masalah: string[] = [];
   const peringatan: string[] = [];
@@ -55,6 +83,12 @@ export function validasiKomposisi(d: KomposisiBaca, tinggiCm: number): HasilVali
     if (Math.abs(hitung - d.bmi) > 1.2) {
       masalah.push(`BMI ${d.bmi} doesn’t match weight ${d.beratKg} kg and height ${tinggiCm} cm (should be about ${hitung.toFixed(1)}). Some numbers may be swapped.`);
     }
+  }
+
+  // Lemak + otot + tulang harus sama dengan berat
+  const lemak = lemakDariMassa(d);
+  if (d.bodyFatPct != null && lemak != null && Math.abs(lemak - d.bodyFatPct) > 1) {
+    masalah.push(`Body fat ${d.bodyFatPct}% doesn’t match the weight, muscle and bone mass (should be about ${lemak}%). Check those numbers.`);
   }
 
   if (d.beratKg != null && d.muscleMassKg != null && d.muscleMassKg >= d.beratKg) {

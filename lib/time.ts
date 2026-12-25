@@ -46,6 +46,20 @@ export function addDays(date: string, n: number): string {
   return new Date(t).toISOString().slice(0, 10);
 }
 
+/**
+ * Betulkan tahun tanggal hasil baca foto. Layar dan struk sering tidak mencantumkan tahun, jadi AI menebaknya.
+ * Tanggal di masa depan atau lebih dari 300 hari lalu diganti ke kejadian terakhir tanggal-bulan itu.
+ */
+export function luruskanTahun(date: string, today: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return date;
+  if (date <= today && date >= addDays(today, -300)) return date;
+  for (let th = +today.slice(0, 4), i = 0; i < 2; i++, th--) {
+    const calon = `${th}${date.slice(4)}`;
+    if (calon <= today && addDays(calon, 0) === calon) return calon;
+  }
+  return date;
+}
+
 /** Tampilan berat: 62.5 (tanpa nol berlebih). */
 export function fmtKg(n: number): string {
   return String(Number(n.toFixed(2)));

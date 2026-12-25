@@ -1,5 +1,5 @@
 import type { StrukData } from "../ai/struk.ts";
-import { addDays } from "../time.ts";
+import { addDays, luruskanTahun } from "../time.ts";
 import { metodeDariTeks, type Metode } from "./metode.ts";
 import { akunDariTeks, kunciIngatan, parsePesan, tebakKategori, type AkunRef, type KatRef } from "./parse.ts";
 import type { ItemStruk } from "./split.ts";
@@ -45,7 +45,8 @@ export function siapkanDariStruk(
     .filter((i) => i.nama && i.harga > 0)
     .map((i) => ({ nama: i.nama, harga: i.harga, kategoriId: o.ingat.get(kunciIngatan(i.nama)) ?? tebakKategori(i.nama, "expense", o.kategori, o.ingat) ?? poinAi(i.ai) ?? kategoriId }));
 
-  const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(d.tanggal) && d.tanggal <= o.today && d.tanggal >= addDays(o.today, -60) ? d.tanggal : o.today;
+  const tgl = luruskanTahun(d.tanggal, o.today);
+  const tanggal = /^\d{4}-\d{2}-\d{2}$/.test(tgl) && tgl <= o.today && tgl >= addDays(o.today, -60) ? tgl : o.today;
   return {
     jumlah: Math.round(d.jumlah_rp),
     catatan,

@@ -16,6 +16,9 @@ import { KartuTanita } from "./KartuTanita.tsx";
 
 const SUMBER: Record<string, string> = { manual: "app", telegram: "Telegram", foto_tanita: "Tanita photo" };
 
+// Server action "baca foto Tanita" jalan di route ini: kasih waktu cukup buat panggilan AI
+export const maxDuration = 60;
+
 export default async function BadanPage() {
   await requireOwner();
   const today = todayWIB();
@@ -64,7 +67,7 @@ export default async function BadanPage() {
 
       <FormTimbang awal={terakhir?.weightKg ?? 71} />
 
-      <KartuTanita />
+      <KartuTanita hariIni={today} />
 
       <KartuFoto grup={grupView} banding={bandingView} sudahHariIni={sudahHariIni} hariSejak={hariSejakFoto(today, fotoGrup[0]?.tanggal ?? null)} />
 

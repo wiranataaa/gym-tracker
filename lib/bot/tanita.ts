@@ -48,14 +48,15 @@ export async function handleTanita(ctx: Ctx, fileId: string, caption?: string): 
     return;
   }
 
-  const hasil = await bacaTanita(Buffer.from(file.bytes).toString("base64"), file.mime as ImageType);
+  const tinggi = await tinggiCm();
+  const hasil = await bacaTanita(Buffer.from(file.bytes).toString("base64"), file.mime as ImageType, tinggi);
   if (!hasil.ok) {
     await ctx.send(`😅 ${hasil.reason}`);
     return;
   }
 
   const kondisi = kondisiDariCaption(caption);
-  const v = validasiKomposisi(hasil.data, await tinggiCm());
+  const v = validasiKomposisi(hasil.data, tinggi);
   const id = await buatDraftTanita(hasil.data, kondisi);
 
   const lines = [
@@ -67,6 +68,7 @@ export async function handleTanita(ctx: Ctx, fileId: string, caption?: string): 
   ];
   if (v.masalah.length > 0) lines.push("", "⚠️ Some numbers look suspicious:", ...v.masalah.map((m) => `• ${m}`), "Send a clearer photo, or fix it in the app (Body tab → Read from photo).");
   if (v.peringatan.length > 0) lines.push("", ...v.peringatan.map((p) => `ℹ️ ${p}`));
+  if (hasil.dihitung.length > 0) lines.push("", `ℹ️ Couldn’t read ${hasil.dihitung.join(" and ")}, so I worked it out from the other numbers.`);
   if (hasil.catatan) lines.push("", `Reader note: ${hasil.catatan}`);
 
   const kb: Keyboard = [

@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { todayWIB } from "../time.ts";
 import { logUsage } from "./usage.ts";
 
 // Baca struk belanja atau bukti bayar (QRIS, e-wallet, m-banking) dari foto.
@@ -14,7 +15,7 @@ export const Struk = z.object({
     .number()
     .describe("The TOTAL actually paid, in whole rupiah, exactly as printed (Indonesian format: Rp 25.000 = 25000, Rp 1.250.500 = 1250500). 0 if you can't read it"),
   toko: z.string().describe("Merchant or recipient name as printed, short. Empty if unknown"),
-  tanggal: z.string().describe("Date printed on it as YYYY-MM-DD. Empty if not visible"),
+  tanggal: z.string().describe("Date printed on it as YYYY-MM-DD. If no year is printed, use the most recent such date before or on today. Empty if not visible"),
   kategori: z.string().describe("Best matching category name. Must be exactly one of the allowed names, or empty"),
   metode: z.string().describe("Payment method exactly as printed, keeping the bank or wallet name together with the channel (e.g. \"BCA QRIS\", \"GoPay Later\", \"Cash\", \"Debit BCA\"). Empty if not visible"),
   catatan: z.string().describe("Very short note of what was bought, max 6 words, e.g. 'groceries Indomaret'. Empty if unclear"),
@@ -63,7 +64,7 @@ export async function bacaStruk(base64: string, mediaType: ImageType, kategori: 
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
-            { type: "text", text: caption?.trim() ? `Read this receipt or payment proof. Note from the owner: "${caption.trim().slice(0, 200)}"` : "Read this receipt or payment proof." },
+            { type: "text", text: `Read this receipt or payment proof. Today is ${todayWIB()}.${caption?.trim() ? ` Note from the owner: "${caption.trim().slice(0, 200)}"` : ""}` },
           ],
         },
       ],

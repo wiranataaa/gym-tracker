@@ -45,6 +45,10 @@ test("tanggal aneh atau di masa depan diganti hari ini", () => {
   assert.equal(siapkanDariStruk({ ...dasar, tanggal: "" }, o)!.tanggal, "2026-12-14");
 });
 
+test("tahun yang salah tebak dibetulkan", () => {
+  assert.equal(siapkanDariStruk({ ...dasar, tanggal: "2025-12-12" }, o)!.tanggal, "2026-12-12");
+});
+
 test("bukan struk atau jumlah nol ditolak", () => {
   assert.equal(siapkanDariStruk({ ...dasar, ada_transaksi: false }, o), null);
   assert.equal(siapkanDariStruk({ ...dasar, jumlah_rp: 0 }, o), null);

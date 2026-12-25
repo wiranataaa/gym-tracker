@@ -47,6 +47,7 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
   const pilih = (arr: { id: number; icon?: string; name: string }[]) => arr.map((c) => ({ id: c.id, label: `${c.name}` }));
   const katPilihan = { expense: pilih(k.kategori.filter((c) => c.kind === "expense")), income: pilih(k.kategori.filter((c) => c.kind === "income")) };
   const tagihanPos = tautanTagihan(k.kategori.filter((c) => c.kind === "expense"), k.akun);
+  const katBelanja = katPilihan.expense.map((c) => ({ ...c, tagihanAkunId: tagihanPos.get(c.id) }));
   const akunPilihan = {
     semua: k.akun.map((a) => ({ id: a.id, label: `${a.name}` })),
     bank: k.akun.filter((a) => a.kind !== "paylater").map((a) => ({ id: a.id, label: `${a.name}` })),
@@ -70,15 +71,16 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
             Spent today: <b className="text-slate-100">{fmtRp(hariIni)}</b>
             {hariIniPaylater > 0 ? ` (${fmtRp(hariIniPaylater)} on paylater, not paid yet)` : ""}
           </p>
-          <FormBelanja akun={k.akun.map((a) => ({ id: a.id, nama: a.name, paylater: a.kind === "paylater", utang: a.kind === "paylater" ? (k.saldo.find((x) => x.id === a.id)?.saldo ?? 0) : 0 }))} kategori={katPilihan.expense.map((c) => ({ ...c, tagihanAkunId: tagihanPos.get(c.id) }))} hariIni={today} />
+          <FotoStruk
+            akun={k.akun.map((a) => ({ id: a.id, nama: a.name, paylater: a.kind === "paylater", kas: a.kind === "cash" }))}
+            kategori={katBelanja}
+            hariIni={today}
+          />
+          <p className="px-1 pt-1 text-sm font-medium text-slate-300">No receipt? Type it in</p>
+          <FormBelanja akun={k.akun.map((a) => ({ id: a.id, nama: a.name, paylater: a.kind === "paylater", utang: a.kind === "paylater" ? (k.saldo.find((x) => x.id === a.id)?.saldo ?? 0) : 0 }))} kategori={katBelanja} hariIni={today} />
           <details className="rounded-2xl border border-white/5 bg-white/[0.02] p-3">
-            <summary className="cursor-pointer text-sm text-slate-400">Other ways: receipt photo or one line of text</summary>
-            <div className="mt-3 space-y-3">
-              <FotoStruk
-                akun={k.akun.map((a) => ({ id: a.id, nama: a.name, paylater: a.kind === "paylater", kas: a.kind === "cash" }))}
-                kategori={katPilihan.expense}
-                hariIni={today}
-              />
+            <summary className="cursor-pointer text-sm text-slate-400">Or write it in one line</summary>
+            <div className="mt-3">
               <FormCatat />
             </div>
           </details>

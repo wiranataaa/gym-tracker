@@ -205,7 +205,7 @@ export function FormBelanja({ akun, kategori, hariIni }: { akun: SumberDana[]; k
           </div>
         ) : (
           <label htmlFor="bukti-belanja" className="block cursor-pointer rounded-xl border border-dashed border-white/15 px-3 py-3 text-center text-sm text-slate-300 active:bg-white/10">
-            Attach photo (optional)
+            Attach proof (optional, only stored, not read)
           </label>
         )}
       </div>

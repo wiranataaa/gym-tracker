@@ -2,7 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import type { Kondisi } from "@/lib/body/db.ts";
-import type { KomposisiBaca } from "@/lib/body/tanitaValid.ts";
+import { validasiKomposisi, type KomposisiBaca } from "@/lib/body/tanitaValid.ts";
 import { InputAngka } from "../_components/InputAngka.tsx";
 import { perkecilFoto } from "../_components/perkecilFoto.ts";
 import { PILIHAN } from "./FormTimbang.tsx";
@@ -22,18 +22,23 @@ const KOLOM: { kunci: keyof KomposisiBaca; label: string; satuan: string }[] = [
   { kunci: "metabolicAge", label: "Metabolic age", satuan: "" },
 ];
 
+const isian = "mt-1 w-full rounded-xl bg-black/30 px-3 py-2.5 text-base text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60";
+
 type Tahap = "diam" | "membaca" | "periksa";
 
-export function KartuTanita() {
+export function KartuTanita({ hariIni }: { hariIni: string }) {
   const input = useRef<HTMLInputElement>(null);
   const [tahap, setTahap] = useState<Tahap>("diam");
   const [data, setData] = useState<KomposisiBaca | null>(null);
-  const [masalah, setMasalah] = useState<string[]>([]);
-  const [peringatan, setPeringatan] = useState<string[]>([]);
+  const [tinggi, setTinggi] = useState(0);
+  const [dihitung, setDihitung] = useState<string[]>([]);
   const [catatan, setCatatan] = useState("");
   const [kondisi, setKondisi] = useState<Kondisi>("sebelum_latihan");
   const [pesan, setPesan] = useState<{ jenis: "error" | "ok"; teks: string } | null>(null);
   const [pending, start] = useTransition();
+
+  // Diperiksa ulang tiap angka dikoreksi, jadi peringatannya hilang begitu angkanya benar
+  const { masalah, peringatan } = data ? validasiKomposisi(data, tinggi) : { masalah: [], peringatan: [] };
 
   async function pilihFoto(file: File | undefined) {
     if (!file) return;
@@ -50,8 +55,8 @@ export function KartuTanita() {
         return;
       }
       setData(r.data);
-      setMasalah(r.masalah);
-      setPeringatan(r.peringatan);
+      setTinggi(r.tinggiCm);
+      setDihitung(r.dihitung);
       setCatatan(r.catatan);
       setTahap("periksa");
     } catch {
@@ -75,7 +80,7 @@ export function KartuTanita() {
         setPesan({ jenis: "error", teks: r.error });
         return;
       }
-      setPesan({ jenis: "ok", teks: r.duplikat ? "A weigh-in at that time is already logged, so it wasn’t saved twice." : "Saved. The chart and body composition below are updated." });
+      setPesan({ jenis: "ok", teks: r.pesan });
       setTahap("diam");
       setData(null);
     });
@@ -99,12 +104,16 @@ export function KartuTanita() {
 
       {tahap === "periksa" && data && (
         <div className="space-y-3">
-          {data.tanggal && (
-            <p className="text-xs text-slate-400">
-              Time on screen: {data.tanggal}
-              {data.jam ? ` ${data.jam}` : ""}
-            </p>
-          )}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="block text-xs text-slate-400">
+              Date
+              <input type="date" value={data.tanggal ?? hariIni} max={hariIni} onChange={(e) => setData((d) => (d ? { ...d, tanggal: e.target.value || null } : d))} className={isian} />
+            </label>
+            <label className="block text-xs text-slate-400">
+              Time
+              <input type="time" value={data.jam ?? ""} onChange={(e) => setData((d) => (d ? { ...d, jam: e.target.value || null } : d))} className={isian} />
+            </label>
+          </div>
           {masalah.length > 0 && (
             <div className="rounded-xl bg-red-500/10 p-3 text-sm text-red-200">
               <p className="mb-1 font-medium">Some numbers look suspicious, fix them first:</p>
@@ -116,6 +125,7 @@ export function KartuTanita() {
             </div>
           )}
           {peringatan.length > 0 && <p className="rounded-xl bg-amber-400/10 p-3 text-xs text-amber-100">{peringatan.join(" ")}</p>}
+          {dihitung.length > 0 && <p className="rounded-xl bg-sky-400/10 p-3 text-xs text-sky-200">Couldn’t read {dihitung.join(" and ")}, so it’s worked out from the other numbers. Compare it with your screenshot.</p>}
           {catatan && <p className="text-xs text-slate-500">Reader note: {catatan}</p>}
 
           <div className="grid grid-cols-2 gap-2">
@@ -125,7 +135,7 @@ export function KartuTanita() {
                 <InputAngka
                   value={data[k.kunci] as number | null}
                   onChange={(n) => ubah(k.kunci, n)}
-                  className="mt-1 w-full rounded-xl bg-black/30 px-3 py-2.5 text-base text-slate-100 outline-none ring-1 ring-white/10 focus:ring-emerald-400/60"
+                  className={isian}
                 />
               </label>
             ))}

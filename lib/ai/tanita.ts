@@ -1,7 +1,8 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
-import type { KomposisiBaca } from "../body/tanitaValid.ts";
+import { lengkapiKomposisi, validasiKomposisi, type KomposisiBaca } from "../body/tanitaValid.ts";
+import { luruskanTahun, todayWIB } from "../time.ts";
 import type { ImageType } from "./nutrition.ts";
 import { logUsage } from "./usage.ts";
 
@@ -12,7 +13,7 @@ export const MODEL = "claude-sonnet-5-5";
 
 const Hasil = z.object({
   terbaca: z.boolean().describe("false if this image is not a Tanita body composition result screen"),
-  tanggal: z.string().describe("Date at the top of the screen as YYYY-MM-DD, or empty string if none"),
+  tanggal: z.string().describe("Date at the top of the screen as YYYY-MM-DD, or empty string if none. If no year is shown, use the year of the most recent such date before or on today"),
   jam: z.string().describe("Time in the Time row as HH:MM, or empty string"),
   berat_kg: z.number().nullable(),
   body_fat_pct: z.number().nullable(),
@@ -28,7 +29,7 @@ const Hasil = z.object({
   catatan: z.string().describe("Anything doubtful while reading (blurry or cut-off numbers, etc.), in English, or empty string"),
 });
 
-export type HasilBacaTanita = { ok: true; data: KomposisiBaca; catatan: string } | { ok: false; reason: string };
+export type HasilBacaTanita = { ok: true; data: KomposisiBaca; catatan: string; /** nama angka yang dihitung kode karena tidak terbaca */ dihitung: string[] } | { ok: false; reason: string };
 
 const SYSTEM = `You read a phone screenshot or photo showing a Tanita RD-953AS scale result (the "Body Comp" page in the Tanita app). Your only job is to copy the numbers, not to judge them.
 
@@ -47,24 +48,53 @@ IMPORTANT: this app screen DISPLAYS VALUES SHIFTED ONE ROW DOWN from their label
 11. BMR (kcal)
 12. Metabolic Age (age)
 
-Units help confirm the order: value 2 ends in kg (weight), 3 in %, 4 in kg, 9 in kg, 10 in %, 11 kcal, 12 age. The small colored badges (Healthy, Average, etc.) are only ratings, ignore them. If a value truly can't be read, use null; don't guess. If the image isn't a Tanita screen, set terbaca=false.`;
+Units help confirm the order: value 2 ends in kg (weight), 3 in %, 4 in kg, 9 in kg, 10 in %, 11 kcal, 12 age. Different metrics can show the same number (for example BMI 24.0 and metabolic age 24): report each one in its own field. BMI always has one decimal and sits between the muscle score and the muscle quality. The small colored badges (Healthy, Average, etc.) are only ratings, ignore them. If a value truly can't be read, use null; don't guess. If the image isn't a Tanita screen, set terbaca=false.`;
 
 const nilai = (n: number | null): number | null => (n == null || !Number.isFinite(n) ? null : n);
 
-export async function bacaTanita(base64: string, mediaType: ImageType): Promise<HasilBacaTanita> {
+/**
+ * Baca layar Tanita. Kalau hasil pertama ada yang kosong atau tidak cocok hitungannya, dibaca sekali lagi
+ * lebih teliti. Sisa yang kosong dilengkapi kode kalau bisa dihitung.
+ */
+export async function bacaTanita(base64: string, mediaType: ImageType, tinggiCm: number): Promise<HasilBacaTanita> {
+  const mulai = Date.now();
+  const nilaiMasalah = (d: KomposisiBaca) => {
+    const v = validasiKomposisi(d, tinggiCm);
+    return { ...v, jumlah: v.masalah.length * 10 + Object.values(d).filter((x) => x == null).length };
+  };
+  let hasil = await bacaSekali(base64, mediaType);
+  if (hasil.ok) {
+    const v = nilaiMasalah(hasil.data);
+    if (v.masalah.length + v.peringatan.length > 0 && Date.now() - mulai < 20_000) {
+      const ulang = await bacaSekali(base64, mediaType, [...v.masalah, ...v.peringatan]);
+      if (ulang.ok && nilaiMasalah(ulang.data).jumlah < v.jumlah) hasil = ulang;
+    }
+  }
+  if (!hasil.ok) return hasil;
+  return { ...hasil, ...lengkapiKomposisi(hasil.data, tinggiCm) };
+}
+
+type SekaliBaca = { ok: true; data: KomposisiBaca; catatan: string } | { ok: false; reason: string };
+
+async function bacaSekali(base64: string, mediaType: ImageType, masalah: string[] = []): Promise<SekaliBaca> {
+  const today = todayWIB();
+  const teliti = masalah.length > 0;
   try {
-    const client = new Anthropic({ timeout: 40_000, maxRetries: 1 });
+    const client = new Anthropic(teliti ? { timeout: 30_000, maxRetries: 0 } : { timeout: 25_000, maxRetries: 1 });
     const response = await client.messages.parse({
       model: MODEL,
       max_tokens: 3000,
       system: SYSTEM,
-      output_config: { effort: "low", format: zodOutputFormat(Hasil) },
+      output_config: { effort: teliti ? "medium" : "low", format: zodOutputFormat(Hasil) },
       messages: [
         {
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
-            { type: "text", text: "Read the Tanita scale result in this image." },
+            {
+              type: "text",
+              text: `Read the Tanita scale result in this image. Today is ${today}.${teliti ? ` An earlier reading had problems: ${masalah.join(" ")} Read every value again carefully, from top to bottom.` : ""}`,
+            },
           ],
         },
       ],
@@ -80,7 +110,7 @@ export async function bacaTanita(base64: string, mediaType: ImageType): Promise<
       ok: true,
       catatan: h.catatan,
       data: {
-        tanggal: h.tanggal || null,
+        tanggal: h.tanggal ? luruskanTahun(h.tanggal, today) : h.jam ? today : null,
         jam: h.jam || null,
         beratKg: nilai(h.berat_kg),
         bodyFatPct: nilai(h.body_fat_pct),

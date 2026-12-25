@@ -11,7 +11,7 @@ if (!path) throw new Error("Kasih path gambar: node --env-file=.env.local script
 const ext = extname(path).toLowerCase();
 const mime = ext === ".png" ? "image/png" : ext === ".webp" ? "image/webp" : "image/jpeg";
 
-const hasil = await bacaTanita(readFileSync(path).toString("base64"), mime);
+const hasil = await bacaTanita(readFileSync(path).toString("base64"), mime, 178);
 if (!hasil.ok) {
   console.log("GAGAL:", hasil.reason);
   process.exit(1);

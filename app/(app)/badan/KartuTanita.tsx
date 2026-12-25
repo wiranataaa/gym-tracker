@@ -92,7 +92,7 @@ export function KartuTanita({ hariIni }: { hariIni: string }) {
 
       {tahap === "diam" && (
         <>
-          <p className="text-xs text-slate-400">Pick a screenshot or photo of the &quot;Body Comp&quot; page in the Tanita app. All numbers are read automatically (including the row-shift fix) and you check them before saving.</p>
+          <p className="text-xs text-slate-400">Pick a photo of the result on the scale’s phone (&quot;Data entry completed&quot;) or the &quot;Body Comp&quot; page. The AI reads the numbers and you check them before saving.</p>
           <input ref={input} type="file" accept="image/*" onChange={(e) => pilihFoto(e.target.files?.[0])} className="hidden" id="foto-tanita" />
           <label htmlFor="foto-tanita" className="block cursor-pointer rounded-xl bg-white/10 px-4 py-3.5 text-center font-medium active:bg-white/20">
             Choose photo

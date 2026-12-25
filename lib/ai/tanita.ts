@@ -31,24 +31,17 @@ const Hasil = z.object({
 
 export type HasilBacaTanita = { ok: true; data: KomposisiBaca; catatan: string; /** nama angka yang dihitung kode karena tidak terbaca */ dihitung: string[] } | { ok: false; reason: string };
 
-const SYSTEM = `You read a phone screenshot or photo showing a Tanita RD-953AS scale result (the "Body Comp" page in the Tanita app). Your only job is to copy the numbers, not to judge them.
+const SYSTEM = `You read a phone screenshot or photo showing a Tanita RD-953AS scale result. Your only job is to copy the numbers, not to judge them.
 
-IMPORTANT: this app screen DISPLAYS VALUES SHIFTED ONE ROW DOWN from their labels. Labels are on the left and values on the right, but a label's value appears level with the label BELOW it. So do NOT pair a number with the label on the same row. Correct method: read all VALUES in the right column from top to bottom, then map them in order to this metric list:
+The Tanita app shows the result on one of TWO pages, with DIFFERENT row orders. First decide which page it is from the title and the order of the labels.
 
-1. Time (e.g. 17:52)
-2. Weight (kg)
-3. Body Fat %
-4. Muscle Mass (kg)
-5. Muscle Score (small number, often 0)
-6. BMI
-7. Muscle Quality
-8. Visc. Fat Lv (visceral fat)
-9. Bone Mass (kg)
-10. Body Water %
-11. BMR (kcal)
-12. Metabolic Age (age)
+PAGE A, titled "Data entry completed". Labels from top to bottom: Date, Weight, BMI, Body Fat %, Muscle Mass, Muscle Score, Muscle Quality, Visc. Fat Lv, Bone Mass, Body Water %, BMR (Metabolic Age may follow, often hidden behind an ad). Here BMI comes BEFORE body fat. Date and time are together in the first value, e.g. "Fri, Dec 25 12:12".
 
-Units help confirm the order: value 2 ends in kg (weight), 3 in %, 4 in kg, 9 in kg, 10 in %, 11 kcal, 12 age. Different metrics can show the same number (for example BMI 24.0 and metabolic age 24): report each one in its own field. BMI always has one decimal and sits between the muscle score and the muscle quality. The small colored badges (Healthy, Average, etc.) are only ratings, ignore them. If a value truly can't be read, use null; don't guess. If the image isn't a Tanita screen, set terbaca=false.`;
+PAGE B, "Body Comp". Labels from top to bottom: Time, Weight, Body Fat %, Muscle Mass, Muscle Score, BMI, Muscle Quality, Visc. Fat Lv, Bone Mass, Body Water %, BMR, Metabolic Age. The date is at the top of the screen.
+
+IMPORTANT: on both pages a value is printed LOWER than its own label, so it can look level with the label BELOW it. Do NOT pair a number with the label at the same height. Correct method: read all VALUES in the right column from top to bottom, then map them in order to the label order of that page (first value to first label, and so on).
+
+Units confirm the mapping: weight, muscle mass and bone mass end in kg, body fat and body water in %, BMR in kcal. BMI has one decimal and NO unit, so a number without % is never the body fat. Different metrics can show the same number (for example BMI 24.0 and metabolic age 24): report each in its own field. Arrows next to labels and small colored badges (Healthy, Average, etc.) are only ratings, ignore them. If a metric is not visible or truly can't be read, use null; don't guess and don't reuse another metric's number. If the image isn't a Tanita result, set terbaca=false.`;
 
 const nilai = (n: number | null): number | null => (n == null || !Number.isFinite(n) ? null : n);
 
@@ -104,7 +97,7 @@ async function bacaSekali(base64: string, mediaType: ImageType, masalah: string[
     if (response.stop_reason === "refusal") return { ok: false, reason: "The AI refused this image." };
     if (!response.parsed_output) return { ok: false, reason: "Couldn’t read the AI answer. Try again." };
     const h = response.parsed_output;
-    if (!h.terbaca) return { ok: false, reason: "That doesn’t look like a Tanita result screen. Send a screenshot of the Body Comp page." };
+    if (!h.terbaca) return { ok: false, reason: "That doesn’t look like a Tanita result screen. Send a photo of the Tanita result page." };
 
     return {
       ok: true,

@@ -101,7 +101,8 @@ export function validasiKomposisi(d: KomposisiBaca, tinggiCm: number): HasilVali
     masalah.push("Body fat plus body water is over 100%.");
   }
 
-  const kosong = RENTANG.filter((r) => r.kunci !== "beratKg" && d[r.kunci] == null).map((r) => r.nama);
+  // Metabolic age memang tidak selalu tampil (halaman "Data entry completed"), jadi tidak dianggap gagal baca
+  const kosong = RENTANG.filter((r) => r.kunci !== "beratKg" && r.kunci !== "metabolicAge" && d[r.kunci] == null).map((r) => r.nama);
   if (kosong.length > 0) peringatan.push(`Couldn’t read: ${kosong.join(", ")}.`);
 
   if (d.tanggal && !/^\d{4}-\d{2}-\d{2}$/.test(d.tanggal)) peringatan.push("Unclear date format, using the current time.");

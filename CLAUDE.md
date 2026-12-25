@@ -194,7 +194,7 @@ Samakan dengan proyek Nata yang lain biar familiar:
 
 ### 6.5 Komposisi badan dan timbangan
 - `/timbang 71.4` untuk input cepat berat badan (idealnya tiap pagi, atau minimal 3x seminggu).
-- **Foto layar app Tanita** → Claude vision membaca semua metrik. **Penting:** layar app Tanita RD-953AS di HP Nata menampilkan nilai **bergeser satu baris** dari labelnya. Prompt vision harus diberi tahu ini dan memakai urutan metrik di bagian 3. Tampilkan hasil baca untuk dikonfirmasi sebelum disimpan.
+- **Foto layar app Tanita** → Claude vision membaca semua metrik. **Penting:** layar app Tanita RD-953AS di HP Nata menampilkan nilai **bergeser satu baris** dari labelnya. Prompt vision harus diberi tahu ini dan memakai urutan metrik di bagian 3. Tampilkan hasil baca untuk dikonfirmasi sebelum disimpan. Ada dua halaman dengan urutan beda (25 Des 2026): "Data entry completed" (BMI sebelum Body Fat, metabolic age sering tidak tampil) dan "Body Comp" (urutan bagian 3). Tahun tanggal, BMI kosong, dan kecocokan body fat dengan massa otot + tulang diperiksa kode (`lib/body/tanitaValid.ts`, `luruskanTahun`).
 - **Panduan kondisi timbang** (ditampilkan di bot & dashboard): pagi hari, setelah ke toilet, sebelum makan/minum, sebelum olahraga. Hasil BIA (body fat, air, otot) sangat dipengaruhi hidrasi, jadi kondisi harus sama tiap kali.
 - Simpan **kondisi saat timbang**; grafik bisa menandai data yang tidak diambil dalam kondisi standar.
 - Pengingat timbang komposisi badan lengkap: tiap **Minggu pagi**.

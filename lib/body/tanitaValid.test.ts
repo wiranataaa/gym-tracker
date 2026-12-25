@@ -76,3 +76,7 @@ test("luruskanTahun: tahun tebakan AI dibetulkan, tanggal wajar dibiarkan", () =
   assert.equal(luruskanTahun("2026-10-30", "2026-12-25"), "2026-10-30");
   assert.equal(luruskanTahun("", "2026-12-25"), "");
 });
+
+test("metabolic age yang tidak tampil di layar bukan peringatan", () => {
+  assert.deepEqual(validasiKomposisi({ ...asli, metabolicAge: null }, 178), { masalah: [], peringatan: [] });
+});

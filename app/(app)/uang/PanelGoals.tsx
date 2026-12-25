@@ -105,7 +105,7 @@ function KartuGoal({ g, akun, pos }: { g: GoalView; akun: AkunGoal[]; pos: PosGo
         <p className="shrink-0 text-sm text-slate-300">{g.persen}%</p>
       </div>
       <div className="mt-2 h-3 overflow-hidden rounded-full bg-white/10">
-        <div className={`h-full rounded-full ${g.tercapai ? "bg-emerald-300" : "bg-emerald-400"}`} style={{ width: `${g.persen}%` }} />
+        <div className={`h-full rounded-full ${g.tercapai ? "bg-emerald-300" : "bg-emerald-400"}`} style={{ width: `${g.terkumpul > 0 ? Math.max(g.persen, 2) : 0}%` }} />
       </div>
       <p className="mt-2 text-sm">
         <b>{fmtRp(g.terkumpul)}</b> <span className="text-slate-400">of {fmtRp(g.target)}</span>

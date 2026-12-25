@@ -133,3 +133,12 @@ test("saldo per fungsi rekening, paylater nggak dihitung", () => {
   const f = totalPerFungsi(saldo, new Map([[1, "daily" as const], [2, "savings" as const], [5, "daily" as const]]));
   assert.deepEqual(f, { daily: 3_000_000, savings: 3_000_000, emergency: 0, other: 0 });
 });
+
+test("progresGoal: persen kecil tetap kelihatan", () => {
+  const persen = (terkumpul: number, targetIdr: number) => progresGoal({ id: 1, name: "x", isDone: false, targetIdr, terkumpul, deadline: null }, "2026-12-26").persen;
+  assert.equal(persen(500_000, 100_000_000), 0.5);
+  assert.equal(persen(500_000, 6_000_000), 8.3);
+  assert.equal(persen(2_550_000, 6_000_000), 42);
+  assert.equal(persen(0, 100_000_000), 0);
+  assert.equal(persen(7_000_000, 6_000_000), 100);
+});

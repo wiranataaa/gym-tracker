@@ -198,7 +198,9 @@ export function bulanSampai(today: string, deadline: string): number {
 
 export function progresGoal(g: GoalHitung, today: string): ProgresGoal {
   const sisa = Math.max(0, g.targetIdr - g.terkumpul);
-  const persen = g.targetIdr > 0 ? Math.min(100, Math.floor((g.terkumpul / g.targetIdr) * 100)) : 0;
+  // Di bawah 10% pakai satu angka desimal supaya setoran kecil ke target besar tetap kelihatan (500rb dari 100jt = 0.5%)
+  const mentah = g.targetIdr > 0 ? Math.max(0, Math.min(100, (g.terkumpul / g.targetIdr) * 100)) : 0;
+  const persen = mentah < 10 ? Math.floor(mentah * 10) / 10 : Math.floor(mentah);
   const tercapai = g.terkumpul >= g.targetIdr;
   if (!g.deadline || tercapai) return { persen, sisa, tercapai, bulanTersisa: null, perBulan: null, terlambat: false };
   const bulan = bulanSampai(today, g.deadline);

@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { tautanTagihan } from "@/lib/finance/budget.ts";
 import { uploadPhoto } from "@/lib/nutrition/db.ts";
 import { requireOwner } from "@/lib/auth.ts";
 import {
@@ -65,9 +66,12 @@ export async function catatBelanjaApp(form: FormData): Promise<Result> {
   const [akun, kategori] = await Promise.all([listAkun(), listKategori()]);
   const sumber = akun.find((x) => x.id === akunId);
   if (!sumber) return { ok: false, error: "That account no longer exists" };
-  const tagihan = bayar ? akun.find((x) => x.id === keAkunId && x.kind === "paylater") : null;
-  if (bayar && (!tagihan || sumber.kind === "paylater")) return { ok: false, error: "Pay a paylater bill from a bank or cash account" };
   if (!bayar && !kategori.some((c) => c.id === kategoriId && c.kind === "expense")) return { ok: false, error: "That category no longer exists" };
+  // Memilih pos tagihan paylater di tab Spending juga berarti membayar tagihan itu
+  const idTagihan = bayar ? keAkunId : tautanTagihan(kategori.filter((c) => c.kind === "expense"), akun).get(kategoriId);
+  const tagihan = idTagihan == null ? null : (akun.find((x) => x.id === idTagihan && x.kind === "paylater") ?? null);
+  if (bayar && !tagihan) return { ok: false, error: "That paylater no longer exists" };
+  if (tagihan && sumber.kind === "paylater") return { ok: false, error: "Pay a paylater bill from a bank or cash account" };
 
   // Semua isian sudah benar, baru fotonya diunggah
   const file = form.get("foto");
@@ -85,12 +89,12 @@ export async function catatBelanjaApp(form: FormData): Promise<Result> {
 
   const catatan = teks("catatan").trim().slice(0, 80) || null;
   const tenorMinta = Number(teks("tenor"));
-  const tenor = !bayar && sumber.kind === "paylater" && Number.isInteger(tenorMinta) && tenorMinta > 1 && tenorMinta <= 36 ? tenorMinta : 1;
+  const tenor = !tagihan && sumber.kind === "paylater" && Number.isInteger(tenorMinta) && tenorMinta > 1 && tenorMinta <= 36 ? tenorMinta : 1;
   let gagal: string | null = null;
   try {
     const tx = await buatTx(
-      bayar
-        ? { tanggal, jenis: "transfer", jumlah, akunId: sumber.id, keAkunId: tagihan!.id, catatan: catatan ?? `${tagihan!.name} bill`, sumber: "web", fotoPath }
+      tagihan
+        ? { tanggal, jenis: "transfer", jumlah, akunId: sumber.id, keAkunId: tagihan.id, catatan: catatan ?? `${tagihan.name} bill`, sumber: "web", fotoPath }
         : { tanggal, jenis: "expense", jumlah, akunId: sumber.id, keAkunId: null, kategoriId, catatan, metode: sumber.kind === "cash" ? "cash" : null, sumber: "web", fotoPath },
     );
     if (tenor > 1) gagal = await pasangCicilan(tx, tenor);
@@ -99,11 +103,11 @@ export async function catatBelanjaApp(form: FormData): Promise<Result> {
     if (fotoPath) await hapusFotoUang(fotoPath);
     return { ok: false, error: "Couldn’t save. Try again." };
   }
-  if (!bayar) await ingatKategori(catatan, kategoriId);
+  if (!tagihan) await ingatKategori(catatan, kategoriId);
   refresh();
   if (gagal) return { ok: false, error: `${fmtRp(jumlah)} saved, but not as installments. ${gagal}` };
-  if (bayar) return { ok: true, pesan: `${fmtRp(jumlah)} payment to ${tagihan!.name} saved, from ${sumber.name}.` };
-  return { ok: true, pesan: `${fmtRp(jumlah)} saved, paid with ${sumber.name}${tenor > 1 ? `, over ${tenor} months` : ""}.` };
+  if (tagihan) return { ok: true, pesan: `${fmtRp(jumlah)} payment to ${tagihan.name} saved, from ${sumber.name}. Your budget is updated.` };
+  return { ok: true, pesan: `${fmtRp(jumlah)} saved, paid with ${sumber.name}${tenor > 1 ? `, over ${tenor} months` : ""}. Your budget is updated.` };
 }
 
 export async function ubahTxApp(id: number, patch: { kategoriId?: number | null; akunId?: number; metode?: string | null; cicilan?: number }): Promise<Result> {

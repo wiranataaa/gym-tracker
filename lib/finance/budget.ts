@@ -60,6 +60,23 @@ export type TotalPos = {
   jumlahLewat: number;
 };
 
+const rapikanNama = (s: string) => s.toLowerCase().replace(/tagihan|bill/g, "").replace(/[^a-z0-9]/g, "");
+
+/**
+ * Pos budget yang sebenarnya tagihan paylater (namanya sama dengan akun paylater, mis. "Shopee Paylater"
+ * dan "ShopeePayLater"): id pos -> id akun paylater. Pembayaran ke akun itu menandai pos-nya terbayar.
+ */
+export function tautanTagihan(kat: { id: number; name: string }[], akun: { id: number; name: string; kind: string; aliases?: string[] }[]): Map<number, number> {
+  const paylater = akun.filter((a) => a.kind === "paylater").map((a) => ({ id: a.id, nama: [a.name, ...(a.aliases ?? [])].map(rapikanNama) }));
+  const out = new Map<number, number>();
+  for (const k of kat) {
+    const nama = rapikanNama(k.name);
+    const cocok = nama ? paylater.find((a) => a.nama.includes(nama)) : undefined;
+    if (cocok) out.set(k.id, cocok.id);
+  }
+  return out;
+}
+
 export function terpakaiPerPos(txs: TxHitung[], bulan: string, mulai = 1): Map<number | null, number> {
   const peta = new Map<number | null, number>();
   for (const t of txs) {
@@ -69,8 +86,13 @@ export function terpakaiPerPos(txs: TxHitung[], bulan: string, mulai = 1): Map<n
   return peta;
 }
 
-export function hitungPos(kat: KatPos[], budget: Map<number, BudgetBulan>, txs: TxHitung[], bulan: string, today: string, mulai = 1): { pos: PosBudget[]; total: TotalPos } {
+export function hitungPos(kat: KatPos[], budget: Map<number, BudgetBulan>, txs: TxHitung[], bulan: string, today: string, mulai = 1, tagihan: Map<number, number> = new Map()): { pos: PosBudget[]; total: TotalPos } {
   const pakai = terpakaiPerPos(txs, bulan, mulai);
+  // Pos tagihan paylater: pembayaran (transfer ke akun paylater itu) di siklus ini ikut dihitung sebagai terbayar
+  for (const [kategoriId, akunId] of tagihan) {
+    const dibayar = txs.filter((t) => t.jenis === "transfer" && t.keAkunId === akunId && bulanDari(t.tanggal, mulai) === bulan).reduce((a, t) => a + t.jumlah, 0);
+    if (dibayar > 0 && budget.has(kategoriId)) pakai.set(kategoriId, (pakai.get(kategoriId) ?? 0) + dibayar);
+  }
   const berjalan = bulanDari(today, mulai) === bulan;
   const hariBulan = hariSiklus(bulan, mulai);
   const hariLewat = berjalan ? hariKe(bulan, today, mulai) : hariBulan;

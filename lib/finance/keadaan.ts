@@ -1,6 +1,6 @@
 import type { Fungsi } from "./metode.ts";
 import { hitungTabungan, sumberPemasukan, type Tabungan } from "./alokasi.ts";
-import { budgetEfektif, hitungPos, type BudgetBulan, type PosBudget, type TotalPos } from "./budget.ts";
+import { budgetEfektif, hitungPos, tautanTagihan, type BudgetBulan, type PosBudget, type TotalPos } from "./budget.ts";
 import { ambilJatuhTempo, ambilKasFloat, listCicilan, listEntri, ambilPengaturan, goalDenganTerkumpul, listAkun, listBudgetRows, listKategori, semuaTx, type Akun, type Goal, type Kategori, type Tx } from "./db.ts";
 import { hitungTagihan, type RencanaCicilan, type RingkasTagihan } from "./tagihan.ts";
 import { akhirSiklus, awalSiklus, bulanDari, labelSiklus, hariKe } from "./hitung.ts";
@@ -73,6 +73,7 @@ export async function ambilKeadaan(today: string, bulanPilih?: string, tanggalAc
     bulan,
     acuan,
     siklusMulai,
+    tautanTagihan(kategori.filter((c) => c.kind === "expense"), akun),
   );
   return {
     akun,

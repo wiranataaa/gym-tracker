@@ -6,7 +6,7 @@ import { perkecilFoto } from "../_components/perkecilFoto.ts";
 import { catatBelanjaApp } from "./actions.ts";
 
 export type SumberDana = { id: number; nama: string; paylater: boolean; /** utang paylater saat ini */ utang: number };
-export type KategoriPilih = { id: number; label: string };
+export type KategoriPilih = { id: number; label: string; /** pos ini tagihan paylater: memilihnya berarti membayar tagihan */ tagihanAkunId?: number };
 
 const input = "mt-1 w-full rounded-xl bg-black/30 px-3 py-3 text-base text-slate-100 outline-none ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-emerald-400/60";
 const keping = (dipilih: boolean) => `rounded-full px-3.5 py-2 text-sm ${dipilih ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/40" : "bg-white/5 text-slate-400"}`;
@@ -38,7 +38,8 @@ export function FormBelanja({ akun, kategori, hariIni }: { akun: SumberDana[]; k
   }, [foto]);
 
   const bayar = mode === "bayar";
-  const sumber = bayar ? akun.filter((a) => !a.paylater) : akun;
+  const posTagihan = bayar ? undefined : akun.find((a) => a.id === kategori.find((c) => c.id === kategoriId)?.tagihanAkunId);
+  const sumber = bayar || posTagihan ? akun.filter((a) => !a.paylater) : akun;
   const tagihan = akun.filter((a) => a.paylater);
   const dipilih = akun.find((a) => a.id === akunId);
   const tujuan = akun.find((a) => a.id === keAkunId);
@@ -140,7 +141,16 @@ export function FormBelanja({ akun, kategori, hariIni }: { akun: SumberDana[]; k
       {!bayar && (
         <label className="block text-xs text-slate-400">
           Category
-          <select value={kategoriId} onChange={(e) => setKategoriId(e.target.value ? Number(e.target.value) : "")} className={input}>
+          <select
+            value={kategoriId}
+            onChange={(e) => {
+              const id = e.target.value ? Number(e.target.value) : "";
+              setKategoriId(id);
+              // Pos tagihan tidak bisa dibayar pakai paylater
+              if (kategori.find((c) => c.id === id)?.tagihanAkunId && dipilih?.paylater) setAkunId("");
+            }}
+            className={input}
+          >
             <option value="">Choose…</option>
             {kategori.map((c) => (
               <option key={c.id} value={c.id}>
@@ -150,8 +160,13 @@ export function FormBelanja({ akun, kategori, hariIni }: { akun: SumberDana[]; k
           </select>
         </label>
       )}
+      {posTagihan && (
+        <p className="rounded-xl bg-sky-400/10 px-3 py-2 text-xs text-sky-200">
+          This is your {posTagihan.nama} bill, so it’s saved as a payment: your debt goes down ({fmtRp(posTagihan.utang)} now) and the budget is marked paid.
+        </p>
+      )}
       <div>
-        <p className="mb-1.5 text-xs text-slate-400">{bayar ? "Paid from" : "Paid with"}</p>
+        <p className="mb-1.5 text-xs text-slate-400">{bayar || posTagihan ? "Paid from" : "Paid with"}</p>
         <div className="flex flex-wrap gap-1.5">
           {sumber.map((a) => (
             <button key={a.id} type="button" onClick={() => setAkunId(a.id)} className={keping(akunId === a.id)}>

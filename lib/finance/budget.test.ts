@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { awalMinggu, budgetEfektif, hitungPos, type KatPos } from "./budget.ts";
+import { awalMinggu, budgetEfektif, hitungPos, tautanTagihan, type KatPos } from "./budget.ts";
 import type { TxHitung } from "./hitung.ts";
 
 const tx = (tanggal: string, kategoriId: number | null, jumlah: number, jenis: TxHitung["jenis"] = "expense"): TxHitung => ({ tanggal, jenis, jumlah, akunId: 1, keAkunId: null, kategoriId });
@@ -78,4 +78,38 @@ test("bulan lalu: tanpa per hari dan tanpa minggu", () => {
   const budget = budgetEfektif([{ bulan: "2026-11", kategoriId: 5, jumlah: 800_000 }], "2026-11");
   const p = hitungPos(kat, budget, [tx("2026-11-05", 5, 100_000)], "2026-11", "2026-12-17").pos[0];
   assert.deepEqual([p.perHari, p.minggu, p.cepat], [null, null, false]);
+});
+
+test("tautanTagihan: pos bernama sama dengan paylater ditautkan", () => {
+  const akun = [
+    { id: 1, name: "BCA", kind: "bank" },
+    { id: 6, name: "ShopeePayLater", kind: "paylater", aliases: ["spaylater"] },
+    { id: 5, name: "GoPay Later", kind: "paylater" },
+  ];
+  const t = tautanTagihan(
+    [
+      { id: 35, name: "Shopee Paylater" },
+      { id: 33, name: "Gopay Later bill" },
+      { id: 39, name: "Spinjam" },
+      { id: 8, name: "Shopping" },
+      { id: 40, name: "BCA" },
+    ],
+    akun,
+  );
+  assert.deepEqual([...t].sort(), [[33, 5], [35, 6]]);
+});
+
+test("hitungPos: bayar tagihan paylater menandai pos-nya terbayar, hanya di siklus itu", () => {
+  const kat = [{ id: 35, name: "Shopee Paylater", icon: "", tetap: true, mingguan: false }];
+  const budget = new Map([[35, { jumlah: 154_113, dariBulan: "2026-12" }]]);
+  const bayar = (tanggal: string, jumlah: number, ke: number) => ({ tanggal, jenis: "transfer" as const, jumlah, akunId: 1, keAkunId: ke, kategoriId: null });
+  const tautan = new Map([[35, 6]]);
+  const lunas = hitungPos(kat, budget, [bayar("2026-12-25", 154_113, 6)], "2026-12", "2026-12-25", 25, tautan);
+  assert.equal(lunas.pos[0].lunas, true);
+  assert.equal(lunas.pos[0].terpakai, 154_113);
+  assert.equal(lunas.total.tanpaBudget, 0);
+  // transfer ke akun lain, di siklus sebelumnya, atau tanpa tautan tidak dihitung
+  for (const [tx, peta] of [[bayar("2026-12-25", 154_113, 5), tautan], [bayar("2026-12-24", 154_113, 6), tautan], [bayar("2026-12-25", 154_113, 6), new Map()]] as const) {
+    assert.equal(hitungPos(kat, budget, [tx], "2026-12", "2026-12-25", 25, peta).pos[0].terpakai, 0);
+  }
 });

@@ -43,7 +43,7 @@ export default async function BudgetPage({ searchParams }: { searchParams: Promi
   const adaBudget = kartu.filter((x) => x.pos);
   const tanpa = kartu.filter((x) => !x.pos);
   const masaDepan = bulan > bulanIni;
-  const tabung = sisaUntukTabungan(k.pemasukan.total, t, k.pos);
+  const tabung = sisaUntukTabungan(k.pemasukan.total, t, k.pos, k.tabungan.bersih);
 
   return (
     <div className="space-y-4">

@@ -20,3 +20,9 @@ test("belanja di luar budget dan kelebihan per pos ikut mengurangi", () => {
 test("budget lebih besar dari pemasukan = sisa negatif", () => {
   assert.equal(sisaUntukTabungan(3_000_000, total(4_000_000), []).sisa, -1_000_000);
 });
+
+test("yang sudah disisihkan ke goals mengurangi sisa, pemakaian dari goal mengembalikan", () => {
+  const r = sisaUntukTabungan(10_000_000, total(6_000_000), [], [{ nama: "Nikah", jumlah: 500_000 }, { nama: "Libur", jumlah: -200_000 }]);
+  assert.equal(r.sisa, 3_700_000);
+  assert.equal(r.keGoals.length, 2);
+});

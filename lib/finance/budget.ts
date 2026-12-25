@@ -142,13 +142,15 @@ export function hitungPos(kat: KatPos[], budget: Map<number, BudgetBulan>, txs: 
   return { pos, total: { totalBudget, terpakai, sisa: totalBudget - terpakai, tanpaBudget, jumlahLewat: pos.filter((p) => p.status === "lewat").length } };
 }
 
-export type SisaTabung = { pemasukan: number; dibudget: number; diLuarBudget: number; kelebihan: number; sisa: number };
+export type SisaTabung = { pemasukan: number; dibudget: number; diLuarBudget: number; kelebihan: number; /** yang sudah disisihkan ke goals di siklus ini, per goal */ keGoals: { nama: string; jumlah: number }[]; /** sisa yang belum disisihkan */ sisa: number };
 
 /**
  * Berapa yang bisa ditabung bulan ini kalau budget dipatuhi: pemasukan dikurangi total budget,
- * dikurangi belanja di luar budget, dan dikurangi belanja yang sudah melewati budget pos-nya.
+ * dikurangi belanja di luar budget, dikurangi belanja yang sudah melewati budget pos-nya, dan dikurangi
+ * yang sudah disisihkan ke goals (jadi sisanya adalah yang masih bisa dibagi).
  */
-export function sisaUntukTabungan(pemasukan: number, total: TotalPos, pos: { budget: number; terpakai: number }[]): SisaTabung {
+export function sisaUntukTabungan(pemasukan: number, total: TotalPos, pos: { budget: number; terpakai: number }[], keGoals: { nama: string; jumlah: number }[] = []): SisaTabung {
   const kelebihan = pos.reduce((a, p) => a + Math.max(0, p.terpakai - p.budget), 0);
-  return { pemasukan, dibudget: total.totalBudget, diLuarBudget: total.tanpaBudget, kelebihan, sisa: pemasukan - total.totalBudget - total.tanpaBudget - kelebihan };
+  const disisihkan = keGoals.reduce((a, g) => a + g.jumlah, 0);
+  return { pemasukan, dibudget: total.totalBudget, diLuarBudget: total.tanpaBudget, kelebihan, keGoals, sisa: pemasukan - total.totalBudget - total.tanpaBudget - kelebihan - disisihkan };
 }

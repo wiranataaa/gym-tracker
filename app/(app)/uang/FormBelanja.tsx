@@ -1,80 +1,166 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { fmtRp } from "@/lib/finance/uang.ts";
+import { perkecilFoto } from "../_components/perkecilFoto.ts";
 import { catatBelanjaApp } from "./actions.ts";
 
-export type SumberDana = { id: number; nama: string; paylater: boolean };
+export type SumberDana = { id: number; nama: string; paylater: boolean; /** utang paylater saat ini */ utang: number };
 export type KategoriPilih = { id: number; label: string };
 
 const input = "mt-1 w-full rounded-xl bg-black/30 px-3 py-3 text-base text-slate-100 outline-none ring-1 ring-white/10 placeholder:text-slate-600 focus:ring-emerald-400/60";
+const keping = (dipilih: boolean) => `rounded-full px-3.5 py-2 text-sm ${dipilih ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/40" : "bg-white/5 text-slate-400"}`;
 
-/** Catat belanja tanpa struk: isi jumlah, buat apa, kategori, dan WAJIB pilih dibayar pakai apa. */
+/**
+ * Catat tanpa baca AI: belanja (pilih sumber dana), atau bayar tagihan paylater (transfer dari rekening, bukan
+ * belanja baru). Keduanya bisa dilampiri foto bukti, yang hanya disimpan, tidak dibaca.
+ */
 export function FormBelanja({ akun, kategori, hariIni }: { akun: SumberDana[]; kategori: KategoriPilih[]; hariIni: string }) {
+  const [mode, setMode] = useState<"belanja" | "bayar">("belanja");
   const [jumlah, setJumlah] = useState("");
   const [catatan, setCatatan] = useState("");
   const [kategoriId, setKategoriId] = useState<number | "">("");
   const [akunId, setAkunId] = useState<number | "">("");
+  const [keAkunId, setKeAkunId] = useState<number | "">("");
   const [tanggal, setTanggal] = useState(hariIni);
   const [tenor, setTenor] = useState(1);
+  const [foto, setFoto] = useState<File | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const [pesan, setPesan] = useState<{ ok: boolean; teks: string } | null>(null);
+  const pilihFile = useRef<HTMLInputElement>(null);
 
+  useEffect(() => {
+    if (!foto) return setPreview(null);
+    const url = URL.createObjectURL(foto);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [foto]);
+
+  const bayar = mode === "bayar";
+  const sumber = bayar ? akun.filter((a) => !a.paylater) : akun;
+  const tagihan = akun.filter((a) => a.paylater);
   const dipilih = akun.find((a) => a.id === akunId);
-  const lengkap = jumlah.trim() !== "" && kategoriId !== "" && akunId !== "";
+  const tujuan = akun.find((a) => a.id === keAkunId);
+  const lengkap = jumlah.trim() !== "" && akunId !== "" && (bayar ? keAkunId !== "" : kategoriId !== "");
+
+  function buangFoto() {
+    setFoto(null);
+    if (pilihFile.current) pilihFile.current.value = "";
+  }
+
+  function gantiMode(m: "belanja" | "bayar") {
+    setMode(m);
+    setAkunId("");
+    setKeAkunId("");
+    setTenor(1);
+    setPesan(null);
+  }
 
   function simpan() {
     if (!lengkap || pending) return;
     setPesan(null);
     start(async () => {
-      const r = await catatBelanjaApp({ jumlah, catatan, akunId: Number(akunId), kategoriId: Number(kategoriId), tanggal, tenor: dipilih?.paylater ? tenor : 1 });
-      if (!r.ok) return setPesan({ ok: false, teks: r.error });
-      setPesan({ ok: true, teks: r.pesan ?? "Saved." });
-      setJumlah("");
-      setCatatan("");
-      setKategoriId("");
-      setAkunId("");
-      setTenor(1);
+      try {
+        const fd = new FormData();
+        fd.set("mode", mode);
+        fd.set("jumlah", jumlah);
+        fd.set("catatan", catatan);
+        fd.set("akunId", String(akunId));
+        fd.set("tanggal", tanggal);
+        if (bayar) fd.set("keAkunId", String(keAkunId));
+        else {
+          fd.set("kategoriId", String(kategoriId));
+          fd.set("tenor", String(dipilih?.paylater ? tenor : 1));
+        }
+        if (foto) fd.set("foto", await perkecilFoto(foto, 1600, "bukti.jpg"));
+        const r = await catatBelanjaApp(fd);
+        if (!r.ok) return setPesan({ ok: false, teks: r.error });
+        setPesan({ ok: true, teks: r.pesan ?? "Saved." });
+        setJumlah("");
+        setCatatan("");
+        setKategoriId("");
+        setAkunId("");
+        setKeAkunId("");
+        setTenor(1);
+        buangFoto();
+      } catch {
+        setPesan({ ok: false, teks: "Couldn’t save. Check your connection, or try another photo." });
+      }
     });
   }
 
   return (
     <section className="space-y-3 rounded-2xl border border-white/5 bg-white/[0.04] p-4">
-      <p className="font-medium">Add spending</p>
+      <div className="grid grid-cols-2 gap-1 rounded-xl bg-white/5 p-1 text-sm">
+        {(
+          [
+            ["belanja", "Spending"],
+            ["bayar", "Pay paylater bill"],
+          ] as const
+        ).map(([m, label]) => (
+          <button key={m} type="button" onClick={() => gantiMode(m)} aria-pressed={mode === m} className={`rounded-lg py-2 ${mode === m ? "bg-white/15 font-medium" : "text-slate-400"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {bayar && <p className="text-xs text-slate-500">Not new spending: it lowers your paylater debt and your bank balance. The purchases were already counted when you made them.</p>}
+
+      {bayar && (
+        <div>
+          <p className="mb-1.5 text-xs text-slate-400">Which bill</p>
+          <div className="flex flex-wrap gap-1.5">
+            {tagihan.map((a) => (
+              <button key={a.id} type="button" onClick={() => setKeAkunId(a.id)} className={keping(keAkunId === a.id)}>
+                {a.nama}
+              </button>
+            ))}
+          </div>
+          {tujuan && (
+            <p className="mt-1.5 text-xs text-slate-400">
+              You owe {fmtRp(tujuan.utang)}.{" "}
+              {tujuan.utang > 0 && (
+                <button type="button" onClick={() => setJumlah(String(tujuan.utang))} className="text-emerald-300 underline">
+                  Use that amount
+                </button>
+              )}
+            </p>
+          )}
+        </div>
+      )}
+
       <label className="block text-xs text-slate-400">
         Amount
         <input value={jumlah} onChange={(e) => setJumlah(e.target.value)} inputMode="decimal" placeholder="e.g. 300rb or 300.000" className={input} />
       </label>
       <label className="block text-xs text-slate-400">
-        What was it (optional)
-        <input value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={80} placeholder="e.g. new shirt" className={input} />
+        {bayar ? "Note (optional)" : "What was it (optional)"}
+        <input value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={80} placeholder={bayar ? "e.g. December bill" : "e.g. new shirt"} className={input} />
       </label>
-      <label className="block text-xs text-slate-400">
-        Category
-        <select value={kategoriId} onChange={(e) => setKategoriId(e.target.value ? Number(e.target.value) : "")} className={input}>
-          <option value="">Choose…</option>
-          {kategori.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.label}
-            </option>
-          ))}
-        </select>
-      </label>
+      {!bayar && (
+        <label className="block text-xs text-slate-400">
+          Category
+          <select value={kategoriId} onChange={(e) => setKategoriId(e.target.value ? Number(e.target.value) : "")} className={input}>
+            <option value="">Choose…</option>
+            {kategori.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
       <div>
-        <p className="mb-1.5 text-xs text-slate-400">Paid with</p>
+        <p className="mb-1.5 text-xs text-slate-400">{bayar ? "Paid from" : "Paid with"}</p>
         <div className="flex flex-wrap gap-1.5">
-          {akun.map((a) => (
-            <button
-              key={a.id}
-              type="button"
-              onClick={() => setAkunId(a.id)}
-              className={`rounded-full px-3.5 py-2 text-sm ${akunId === a.id ? "bg-emerald-400/15 text-emerald-200 ring-1 ring-emerald-300/40" : "bg-white/5 text-slate-400"}`}
-            >
+          {sumber.map((a) => (
+            <button key={a.id} type="button" onClick={() => setAkunId(a.id)} className={keping(akunId === a.id)}>
               {a.nama}
             </button>
           ))}
         </div>
       </div>
-      {dipilih?.paylater && (
+      {!bayar && dipilih?.paylater && (
         <label className="block text-xs text-slate-400">
           Pay over
           <select value={tenor} onChange={(e) => setTenor(Number(e.target.value))} className={input}>
@@ -91,10 +177,28 @@ export function FormBelanja({ akun, kategori, hariIni }: { akun: SumberDana[]; k
         Date
         <input type="date" value={tanggal} max={hariIni} onChange={(e) => setTanggal(e.target.value)} className={input} />
       </label>
+
+      <div>
+        <input ref={pilihFile} type="file" accept="image/*" id="bukti-belanja" className="hidden" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
+        {foto ? (
+          <div className="space-y-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {preview && <img src={preview} alt="Proof of payment" className="max-h-60 w-full rounded-xl bg-black/30 object-contain" />}
+            <button type="button" onClick={buangFoto} className="text-xs text-slate-400 underline">
+              Remove photo
+            </button>
+          </div>
+        ) : (
+          <label htmlFor="bukti-belanja" className="block cursor-pointer rounded-xl border border-dashed border-white/15 px-3 py-3 text-center text-sm text-slate-300 active:bg-white/10">
+            Attach photo (optional)
+          </label>
+        )}
+      </div>
+
       <button disabled={pending || !lengkap} onClick={simpan} className="w-full rounded-xl bg-emerald-500 py-3.5 font-semibold text-emerald-950 active:scale-[0.98] disabled:opacity-50">
-        {pending ? "Saving…" : "Save spending"}
+        {pending ? "Saving…" : bayar ? "Save payment" : "Save spending"}
       </button>
-      {!lengkap && <p className="text-xs text-slate-500">Fill in the amount, category, and what you paid with.</p>}
+      {!lengkap && <p className="text-xs text-slate-500">{bayar ? "Choose the bill, the amount, and the account you paid from." : "Fill in the amount, category, and what you paid with."}</p>}
       {pesan && <p className={`text-sm ${pesan.ok ? "text-emerald-300" : "text-red-300"}`}>{pesan.teks}</p>}
     </section>
   );

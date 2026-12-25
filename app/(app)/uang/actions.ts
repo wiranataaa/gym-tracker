@@ -1,10 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { uploadPhoto } from "@/lib/nutrition/db.ts";
 import { requireOwner } from "@/lib/auth.ts";
 import {
   aturBudgetBulan, aturSaldo, buatGoal, buatTx, hapusGoal, hapusSetoran, hapusTx, ingatanKategori, ingatKategori, jadikanUtama, listAkun,
-  listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, setorKeGoal, ubahGoal, ubahTx, getTx, aturJatuhTempo, tambahSumberPemasukan, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, ubahNamaKategori, aturKasFloat, type Akun,
+  hapusFotoUang, listKategori, nonaktifkanAkun, tambahAkun, tambahSetoran, setorKeGoal, ubahGoal, ubahTx, getTx, aturJatuhTempo, tambahSumberPemasukan, aturGajiBulanan, ambilJatuhTempo, tambahCicilanLama, hapusCicilan, aturMulai, pindahUang, tambahKategori, sembunyikanKategori, ubahNamaKategori, aturKasFloat, type Akun,
 } from "@/lib/finance/db.ts";
 import { bacaMetode } from "@/lib/finance/metode.ts";
 import { parsePesan } from "@/lib/finance/parse.ts";
@@ -42,24 +43,66 @@ export async function catatUangApp(teks: string): Promise<Result> {
   return { ok: true, pesan: `${fmtRp(r.jumlah)} saved${r.tenor && r.tenor > 1 ? ` over ${r.tenor} months` : ""}` };
 }
 
-/** Catat belanja dari form (tanpa struk): sumber dana dan kategori dipilih sendiri. */
-export async function catatBelanjaApp(input: { jumlah: string; catatan: string; akunId: number; kategoriId: number; tanggal: string; tenor: number }): Promise<Result> {
+const FOTO_BUKTI_TIPE = ["image/jpeg", "image/png", "image/webp"];
+const FOTO_BUKTI_MAKS = 4 * 1024 * 1024;
+
+/**
+ * Catat dari form Daily: belanja (sumber dana dan kategori dipilih sendiri) atau bayar tagihan paylater
+ * (transfer dari rekening ke paylater, bukan belanja baru). Foto bukti opsional, hanya disimpan.
+ */
+export async function catatBelanjaApp(form: FormData): Promise<Result> {
   await requireOwner();
-  const jumlah = bacaRp(input.jumlah ?? "");
+  const teks = (k: string) => String(form.get(k) ?? "");
+  const bayar = teks("mode") === "bayar";
+  const jumlah = bacaRp(teks("jumlah"));
   if (jumlah == null) return { ok: false, error: "Type the amount like 300rb or 300.000" };
-  if (!validId(input.akunId) || !validId(input.kategoriId)) return { ok: false, error: "Choose a category and what you paid with" };
-  if (!tanggalOk(input.tanggal) || input.tanggal > todayWIB()) return { ok: false, error: "Pick today or an earlier date" };
+  const akunId = Number(teks("akunId"));
+  const keAkunId = Number(teks("keAkunId"));
+  const kategoriId = Number(teks("kategoriId"));
+  if (!validId(akunId) || (bayar ? !validId(keAkunId) : !validId(kategoriId))) return { ok: false, error: bayar ? "Choose the bill and the account you paid from" : "Choose a category and what you paid with" };
+  const tanggal = teks("tanggal");
+  if (!tanggalOk(tanggal) || tanggal > todayWIB()) return { ok: false, error: "Pick today or an earlier date" };
   const [akun, kategori] = await Promise.all([listAkun(), listKategori()]);
-  const sumber = akun.find((x) => x.id === input.akunId);
+  const sumber = akun.find((x) => x.id === akunId);
   if (!sumber) return { ok: false, error: "That account no longer exists" };
-  if (!kategori.some((c) => c.id === input.kategoriId && c.kind === "expense")) return { ok: false, error: "That category no longer exists" };
-  const tenor = sumber.kind === "paylater" && Number.isInteger(input.tenor) && input.tenor > 1 && input.tenor <= 36 ? input.tenor : 1;
-  const catatan = (input.catatan ?? "").trim().slice(0, 80) || null;
-  const tx = await buatTx({ tanggal: input.tanggal, jenis: "expense", jumlah, akunId: sumber.id, keAkunId: null, kategoriId: input.kategoriId, catatan, metode: sumber.kind === "cash" ? "cash" : null, sumber: "web" });
-  const gagal = tenor > 1 ? await pasangCicilan(tx, tenor) : null;
-  await ingatKategori(catatan, input.kategoriId);
+  const tagihan = bayar ? akun.find((x) => x.id === keAkunId && x.kind === "paylater") : null;
+  if (bayar && (!tagihan || sumber.kind === "paylater")) return { ok: false, error: "Pay a paylater bill from a bank or cash account" };
+  if (!bayar && !kategori.some((c) => c.id === kategoriId && c.kind === "expense")) return { ok: false, error: "That category no longer exists" };
+
+  // Semua isian sudah benar, baru fotonya diunggah
+  const file = form.get("foto");
+  let fotoPath: string | null = null;
+  if (file instanceof File && file.size > 0) {
+    if (!FOTO_BUKTI_TIPE.includes(file.type)) return { ok: false, error: "Use a JPG, PNG, or WebP image." };
+    if (file.size > FOTO_BUKTI_MAKS) return { ok: false, error: "Photo is too big (4 MB max)." };
+    try {
+      fotoPath = await uploadPhoto(new Uint8Array(await file.arrayBuffer()), file.type);
+    } catch (e) {
+      console.error("Upload bukti gagal:", e);
+      return { ok: false, error: "Couldn’t upload the photo. Nothing was saved, try again." };
+    }
+  }
+
+  const catatan = teks("catatan").trim().slice(0, 80) || null;
+  const tenorMinta = Number(teks("tenor"));
+  const tenor = !bayar && sumber.kind === "paylater" && Number.isInteger(tenorMinta) && tenorMinta > 1 && tenorMinta <= 36 ? tenorMinta : 1;
+  let gagal: string | null = null;
+  try {
+    const tx = await buatTx(
+      bayar
+        ? { tanggal, jenis: "transfer", jumlah, akunId: sumber.id, keAkunId: tagihan!.id, catatan: catatan ?? `${tagihan!.name} bill`, sumber: "web", fotoPath }
+        : { tanggal, jenis: "expense", jumlah, akunId: sumber.id, keAkunId: null, kategoriId, catatan, metode: sumber.kind === "cash" ? "cash" : null, sumber: "web", fotoPath },
+    );
+    if (tenor > 1) gagal = await pasangCicilan(tx, tenor);
+  } catch (e) {
+    console.error("Simpan transaksi gagal:", e);
+    if (fotoPath) await hapusFotoUang(fotoPath);
+    return { ok: false, error: "Couldn’t save. Try again." };
+  }
+  if (!bayar) await ingatKategori(catatan, kategoriId);
   refresh();
   if (gagal) return { ok: false, error: `${fmtRp(jumlah)} saved, but not as installments. ${gagal}` };
+  if (bayar) return { ok: true, pesan: `${fmtRp(jumlah)} payment to ${tagihan!.name} saved, from ${sumber.name}.` };
   return { ok: true, pesan: `${fmtRp(jumlah)} saved, paid with ${sumber.name}${tenor > 1 ? `, over ${tenor} months` : ""}.` };
 }
 

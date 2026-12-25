@@ -68,7 +68,7 @@ export default async function HarianPage({ searchParams }: { searchParams: Promi
             Spent today: <b className="text-slate-100">{fmtRp(hariIni)}</b>
             {hariIniPaylater > 0 ? ` (${fmtRp(hariIniPaylater)} on paylater, not paid yet)` : ""}
           </p>
-          <FormBelanja akun={k.akun.map((a) => ({ id: a.id, nama: a.name, paylater: a.kind === "paylater" }))} kategori={katPilihan.expense} hariIni={today} />
+          <FormBelanja akun={k.akun.map((a) => ({ id: a.id, nama: a.name, paylater: a.kind === "paylater", utang: a.kind === "paylater" ? (k.saldo.find((x) => x.id === a.id)?.saldo ?? 0) : 0 }))} kategori={katPilihan.expense} hariIni={today} />
           <details className="rounded-2xl border border-white/5 bg-white/[0.02] p-3">
             <summary className="cursor-pointer text-sm text-slate-400">Other ways: receipt photo or one line of text</summary>
             <div className="mt-3 space-y-3">

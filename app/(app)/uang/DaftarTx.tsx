@@ -77,7 +77,7 @@ function BarisTx({ t, kategori, akun }: { t: TxView; kategori: { expense: Piliha
             {t.jenis === "transfer" ? "Transfer" : t.kategoriLabel}
             {t.catatan ? <span className="text-slate-400"> · {t.catatan}</span> : null}
           </span>
-          <span className="block text-xs text-slate-500">{t.jenis === "transfer" ? `${t.akunNama} → ${t.keAkunNama}` : `${t.akunNama}${t.metode ? ` · ${IKON_METODE[t.metode]} ${LABEL_METODE[t.metode]}` : ""}`}</span>
+          <span className="block text-xs text-slate-500">{t.jenis === "transfer" ? `${t.akunNama} → ${t.keAkunNama}` : `${t.akunNama}${t.metode ? ` · ${IKON_METODE[t.metode]} ${LABEL_METODE[t.metode]}` : ""}`}{t.fotoUrl ? " · photo" : ""}</span>
         </span>
         <span className={`shrink-0 text-sm font-medium ${warna}`}>
           {tanda}
